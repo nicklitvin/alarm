@@ -147,9 +147,11 @@ can't use AppKit, so the item is a small AppKit bundle (`MenuBar/AlarmieMenuBar.
 `AlarmieMenuBar`) embedded in the Mac build's PlugIns folder and loaded at launch by
 `App/Services/MenuBarBridge.swift`; its items open Alarmie's own `alarmapp://` links.
 
-**Quick launcher.** Settings → Mac → Show Quick Launcher puts a small X above every window (an
-`NSPanel` at the floating level, on all Spaces, in `MenuBar/QuickLauncher.swift`). Drag it anywhere
-(the spot is remembered); each arm opens Alarms, Timers, To-Do or Notes, and the hub spins it.
+**Quick launcher.** Settings → Mac → Show Quick Launcher puts a small round blob above every window,
+other apps included (an `NSPanel` at the status-bar level, on all Spaces and over full-screen apps,
+brought back to the front when Alarmie goes to the background; `MenuBar/QuickLauncher.swift`). Drag
+it anywhere (the spot is remembered); its four icons open Alarms, Timers, Notes or To-Do, and the
+hub in the middle spins it.
 
 **Alarms and timers on the Mac.** AlarmKit and ActivityKit don't build for Mac Catalyst, so that
 code is compiled out of the Mac build (`#if !targetEnvironment(macCatalyst)`). On the Mac,

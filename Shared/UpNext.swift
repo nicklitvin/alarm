@@ -72,29 +72,21 @@ enum UpNext {
         }
         result += timers.sorted { timerRank($0) < timerRank($1) }.map { UpNextItem(kind: .timer($0)) }
 
-        // 3–4. Overdue to-dos, then ones due soon. Just-checked-off ones keep their place for a moment.
+        // 3. To-dos in the same order as the To-Do tab: yours without a deadline (in the order you
+        // arranged them), then those with a deadline, soonest first. Just-checked-off ones keep
+        // their place for a moment.
         let justDone = Set(todos.filter { todo in
             guard todo.isDone, let completed = todo.completedAt else { return false }
             return now.timeIntervalSince(completed) < completedLinger
         }.map(\.id))
         let original = Dictionary(uniqueKeysWithValues: todos.map { ($0.id, $0) })
-        let open = todos.filter { !$0.isDone || justDone.contains($0.id) }
-            .map { todo -> TodoItem in var t = todo; t.isDone = false; return t } // sort as if still open
-            .sortedForDisplay
-        let overdue = open.filter { $0.isOverdue(at: now) }
-        let dueSoon = open.filter { todo in
-            guard let due = todo.due, due > now else { return false }
-            return due.timeIntervalSince(now) <= todoSoonWindow
-        }
-        func item(_ todo: TodoItem) -> UpNextItem { UpNextItem(kind: .todo(original[todo.id] ?? todo)) }
-        result += (overdue + dueSoon).map(item)
+        let sections = todos.filter { !$0.isDone || justDone.contains($0.id) }
+            .map { todo -> TodoItem in var t = todo; t.isDone = false; return t } // place as if still open
+            .tabSections
+        result += (sections.todos + sections.deadlines).map { UpNextItem(kind: .todo(original[$0.id] ?? $0)) }
 
-        // 5. Alarms further away than the widget window (Alarm settings) don't show.
+        // Alarms further away than the widget window (Alarm settings) don't show.
         _ = soonAlarmIDs
-
-        // 6. Everything else on the to-do list.
-        let shownTodoIDs = Set((overdue + dueSoon).map(\.id))
-        result += open.filter { !shownTodoIDs.contains($0.id) }.map(item)
         return result
     }
 

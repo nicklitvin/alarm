@@ -8,6 +8,10 @@ enum TodoStorageProbe {
     }
 }
 
+func todoTitlesInOrder(_ items: [UpNextItem]) -> [String] {
+    items.compactMap { if case .todo(let t) = $0.kind { return t.title } else { return nil } }
+}
+
 func check(_ cond: Bool, _ msg: String, line: Int = #line) {
     if cond { print("✓ \(msg)") } else { failures += 1; print("✗ \(msg) (line \(line))") }
 }
@@ -308,8 +312,11 @@ func kinds(_ items: [UpNextItem]) -> [String] {
 }
 let upNext = UpNext.items(alarms: [evening, wakeAlarm], todos: [somedayTodo, laterTodo, soonTodo, overdueTodo],
                           timers: [pausedTimer, runningTimer], now: unNow)
-check(kinds(upNext) == ["soon:Wake", "timer:Tea", "timer:Bread", "todo:Pay bill", "todo:Leave for train", "todo:Dentist", "todo:Read book"],
+// To-dos come in the To-Do tab's order: no deadline first (your order), then deadlines, soonest first.
+check(kinds(upNext) == ["soon:Wake", "timer:Tea", "timer:Bread", "todo:Read book", "todo:Pay bill", "todo:Leave for train", "todo:Dentist"],
       "up next order → \(kinds(upNext))")
+let arranged = [TodoItem(title: "B", sortIndex: 1), TodoItem(title: "A", sortIndex: 0), TodoItem(title: "Due", due: d(2026, 11, 12, 9, 0))]
+check(todoTitlesInOrder(UpNext.items(alarms: [], todos: arranged, timers: [], now: unNow)) == ["A", "B", "Due"], "widget to-dos follow the order you arranged in the app")
 var skippedWake = wakeAlarm; skippedWake.skippedOccurrence = d(2026, 11, 12, 7, 0)
 check(kinds(UpNext.items(alarms: [skippedWake], todos: [], timers: [], now: unNow)).isEmpty,
       "dismissed ring disappears; the following ring (Fri 7:00) is beyond the widget window")
@@ -399,8 +406,8 @@ check(todoTitles(UpNext.items(alarms: [], todos: [withDue, noDue], timers: [], n
 check(UpNext.items(alarms: [wakeAlarm], todos: [], timers: [], now: unNow, options: .init(alarms: false)).isEmpty, "hide alarms")
 var checkedOff = withDue; checkedOff.setDone(true, at: unNow)
 let lingering = UpNext.items(alarms: [], todos: [checkedOff, noDue], timers: [], now: unNow.addingTimeInterval(0.5))
-check(todoTitles(lingering) == ["Has deadline", "No deadline"], "just-completed to-do stays in its place for a moment")
-if case .todo(let t)? = lingering.first?.kind { check(t.isDone, "…shown as done (checkmark)") } else { check(false, "…shown as done (checkmark)") }
+check(todoTitles(lingering) == ["No deadline", "Has deadline"], "just-completed to-do stays in its place for a moment")
+if case .todo(let t)? = lingering.last?.kind { check(t.isDone, "…shown as done (checkmark)") } else { check(false, "…shown as done (checkmark)") }
 check(todoTitles(UpNext.items(alarms: [], todos: [checkedOff, noDue], timers: [], now: unNow.addingTimeInterval(3))) == ["No deadline"], "then it leaves")
 check(UpNext.changeDates(alarms: [], todos: [checkedOff], timers: [], now: unNow).contains(unNow.addingTimeInterval(UpNext.completedLinger)), "widget refreshes when the check is done showing")
 
@@ -465,6 +472,16 @@ check(tenth?.text.hasSuffix("\n10. ") == true && tenth?.caret == 49, "the tenth 
 check(NoteChecklist.appending("bread\neggs", to: "1. milk") == "1. milk\n2. bread\n3. eggs", "adding to a numbered note continues the numbers")
 check(NoteChecklist.firstLineCaret(in: "1. milk") == 3, "Return in the title: after the first number")
 check(NoteChecklist.toggleItem(in: "1. a", at: 0) == nil, "numbers aren't checkboxes")
+
+// One-time alarms that delete themselves after ringing.
+var onceAlarm = AlarmItem(hour: 7, minute: 0, deletesAfterRinging: true)
+onceAlarm.oneTimeDate = d(2026, 11, 30, 7, 0)
+check(!onceAlarm.hasRungOnce(at: d(2026, 11, 30, 6, 59)) && onceAlarm.hasRungOnce(at: d(2026, 11, 30, 7, 0)), "a one-time alarm has rung once its time comes")
+check(!AlarmItem(hour: 7, minute: 0, weekdays: [.monday]).hasRungOnce(at: d(2026, 11, 30, 8, 0)), "repeating alarms never count as rung once")
+if let saved = try? JSONEncoder().encode(onceAlarm), let back = try? JSONDecoder().decode(AlarmItem.self, from: saved) {
+    check(back.deletesAfterRinging, "Delete After It Rings is saved")
+} else { check(false, "Delete After It Rings is saved") }
+check((try? JSONDecoder().decode(AlarmItem.self, from: Data(#"{"hour":7,"minute":0}"#.utf8)))?.deletesAfterRinging == false, "older alarms don't delete themselves")
 
 // "Remind Me Tomorrow": a day after the deadline, not after the tap.
 let snoozeDue = d(2026, 11, 17, 18, 0)

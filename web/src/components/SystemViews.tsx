@@ -48,8 +48,9 @@ function useSystem() {
   // The widgets only show the next alarm within the widget window (Alarm settings).
   const within24h = next && next.date - now <= alarmWindow(data.settings) ? next : undefined
   const items = upNext(data.alarms, data.todos, data.timers, now, data.settings)
+  // Dismissing a one-time alarm's ring turns it off, or removes it if it deletes itself.
   const dismiss = (id: string, date: number) => update((s) => ({
-    ...s, alarms: s.alarms.map((a) => (a.id === id ? (a.weekdays.length ? { ...a, skippedOccurrence: date } : { ...a, isEnabled: false }) : a)),
+    ...s, alarms: s.alarms.flatMap((a) => (a.id !== id ? [a] : a.weekdays.length ? [{ ...a, skippedOccurrence: date }] : a.deletesAfterRinging ? [] : [{ ...a, isEnabled: false }])),
   }))
   const complete = (id: string) => update((s) => ({ ...s, todos: s.todos.map((t) => (t.id === id ? { ...t, isDone: true, completedAt: Date.now() } : t)) }))
   const snooze = (id: string, by: number) => update((s) => ({ ...s, todos: s.todos.map((t) => (t.id === id ? { ...t, due: Date.now() + by, isDone: false } : t)) }))

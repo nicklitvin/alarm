@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.42.0",
+      "build": 96,
+      "date": "2026-11-30",
+      "title": "Self-Deleting Alarms",
+      "notes": [
+        "One-time alarms can delete themselves after they ring: turn on Delete After It Rings when the alarm has no repeat days.",
+        "The Up Next widget lists your to-dos in the same order as the To-Do tab.",
+        "On the Mac, the quick launcher is now one round blob, and it stays above all your windows, including browsers and other apps."
+      ]
+    },
+    {
       "version": "1.41.0",
       "build": 95,
       "date": "2026-11-20",

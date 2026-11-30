@@ -56,10 +56,13 @@ struct AlarmItem: Identifiable, Codable, Hashable, Sendable {
     var revision: Int = 0
     /// What it rings with.
     var sound: AlarmSound = .default
+    /// One-time alarms only: removed once it has rung (or its ring was dismissed), instead of
+    /// staying in the list switched off.
+    var deletesAfterRinging: Bool = false
 
     init(id: UUID = UUID(), hour: Int, minute: Int, label: String = "", weekdays: Set<Weekday> = [],
          isEnabled: Bool = true, skippedOccurrence: Date? = nil, oneTimeDate: Date? = nil, revision: Int = 0,
-         sound: AlarmSound = .default) {
+         sound: AlarmSound = .default, deletesAfterRinging: Bool = false) {
         self.id = id
         self.hour = hour
         self.minute = minute
@@ -70,6 +73,7 @@ struct AlarmItem: Identifiable, Codable, Hashable, Sendable {
         self.oneTimeDate = oneTimeDate
         self.revision = revision
         self.sound = sound
+        self.deletesAfterRinging = deletesAfterRinging
     }
 
     // Tolerates alarms saved by older versions (e.g. without `revision`).
@@ -85,6 +89,12 @@ struct AlarmItem: Identifiable, Codable, Hashable, Sendable {
         oneTimeDate = try c.decodeIfPresent(Date.self, forKey: .oneTimeDate)
         revision = try c.decodeIfPresent(Int.self, forKey: .revision) ?? 0
         sound = (try? c.decodeIfPresent(AlarmSound.self, forKey: .sound)) ?? .default
+        deletesAfterRinging = try c.decodeIfPresent(Bool.self, forKey: .deletesAfterRinging) ?? false
+    }
+
+    /// A one-time alarm whose ring has come: it's turned off, or removed if it deletes itself.
+    func hasRungOnce(at now: Date) -> Bool {
+        isEnabled && !isRepeating && (oneTimeDate ?? .distantPast) <= now
     }
 
     /// How long before an alarm the heads-up notification and the Dismiss button appear (a setting).

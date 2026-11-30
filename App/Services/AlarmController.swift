@@ -116,6 +116,8 @@ final class AlarmController {
 
         if alarm.isRepeating {
             alarms[index].skippedOccurrence = ring
+        } else if alarm.deletesAfterRinging {
+            alarms.remove(at: index) // its one ring is dismissed, so it's done
         } else {
             alarms[index].isEnabled = false
             alarms[index].oneTimeDate = nil
@@ -131,16 +133,20 @@ final class AlarmController {
     /// when an alarm is stopped and on background refresh.
     @discardableResult
     func refresh(now: Date = .now) -> Task<Void, Never> {
+        var rung = Set<UUID>()
         for index in alarms.indices {
             if let skipped = alarms[index].skippedOccurrence, skipped <= now {
                 alarms[index].skippedOccurrence = nil
             }
-            if alarms[index].isEnabled, !alarms[index].isRepeating,
-               (alarms[index].oneTimeDate ?? .distantPast) <= now {
+            if alarms[index].hasRungOnce(at: now) {
                 alarms[index].isEnabled = false
                 alarms[index].oneTimeDate = nil
+                if alarms[index].deletesAfterRinging { rung.insert(alarms[index].id) }
             }
         }
+        // One-time alarms set to delete themselves are gone once they've rung (switching one off
+        // yourself doesn't delete it).
+        alarms.removeAll { rung.contains($0.id) }
         return commit()
     }
 

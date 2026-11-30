@@ -139,6 +139,13 @@ function AlarmEditor({ alarm, onClose }: { alarm?: Alarm; onClose: () => void })
           ))}
         </div>
       </Section>
+      {/* Only for an alarm that rings once. */}
+      {draft.weekdays.length === 0 && (
+        <Section footer={draft.deletesAfterRinging ? "Rings once, then it's removed from your alarms." : 'Rings once, then stays in your alarms, switched off.'}>
+          <div className="row"><span className="grow">Delete After It Rings</span>
+            <Switch label="Delete after it rings" on={!!draft.deletesAfterRinging} onChange={(v) => setDraft((d) => ({ ...d, deletesAfterRinging: v }))} /></div>
+        </Section>
+      )}
       <Section>
         <div className="row"><span>Label</span><input className="input right" placeholder="Alarm" value={draft.label} onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))} /></div>
         <button className="row tappable" style={{ width: '100%', textAlign: 'left' }} onClick={() => setPickingSound(true)}>

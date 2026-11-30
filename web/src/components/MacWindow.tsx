@@ -89,8 +89,9 @@ function QuickLauncher() {
   const [spinning, setSpinning] = useState(false)
   // What was pressed is remembered at pointer-down: with the pointer captured, pointer-up's target is the launcher itself.
   const drag = useRef<{ dx: number; dy: number; moved: boolean; target: HTMLElement | null } | null>(null)
+  // One round blob with a button for each tab around it: top, right, bottom, left.
   const arms: [Tab, string, string, number, number][] = [
-    ['alarms', '⏰', 'Alarms', -1, -1], ['timers', '⏱', 'Timers', 1, -1], ['notes', '🗒', 'Notes', 1, 1], ['todos', '☑︎', 'To-Do', -1, 1],
+    ['alarms', '⏰', 'Alarms', 0, -1], ['timers', '⏱', 'Timers', 1, 0], ['notes', '🗒', 'Notes', 0, 1], ['todos', '☑︎', 'To-Do', -1, 0],
   ]
   const onDown = (e: React.PointerEvent) => {
     drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y, moved: false,
@@ -116,10 +117,10 @@ function QuickLauncher() {
     <div className="launcher" style={{ left: pos.x, top: pos.y }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
       title="Click an arm to open a tab, drag to move">
       <div className={`launcher-x ${spinning ? 'spin' : ''}`} onAnimationEnd={() => setSpinning(false)}>
-        <span className="launcher-bar a" /><span className="launcher-bar b" />
+        <span className="launcher-blob" />
         {arms.map(([tab, glyph, label, dx, dy]) => (
-          <button key={tab} data-arm={tab} aria-label={`Open ${label}`} className="launcher-lobe"
-            style={{ left: 75 + dx * 42 - 22, top: 75 + dy * 42 - 22 }}>{glyph}</button>
+          <button key={tab} data-arm={tab} aria-label={`Open ${label}`} className="launcher-icon"
+            style={{ left: 66 + dx * 35 - 17, top: 66 + dy * 35 - 17 }}>{glyph}</button>
         ))}
         <button data-hub aria-label="Spin" className="launcher-hub" />
       </div>

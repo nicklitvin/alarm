@@ -43,6 +43,17 @@ struct AlarmEditorView: View {
                     Text(repeatFooter)
                 }
 
+                // Only for an alarm that rings once.
+                if draft.weekdays.isEmpty {
+                    Section {
+                        Toggle("Delete After It Rings", isOn: $draft.deletesAfterRinging)
+                    } footer: {
+                        Text(draft.deletesAfterRinging
+                             ? "Rings once, then it's removed from your alarms."
+                             : "Rings once, then stays in your alarms, switched off.")
+                    }
+                }
+
                 Section {
                     HStack {
                         Text("Label")

@@ -12,6 +12,8 @@ export interface Alarm {
   isEnabled: boolean
   skippedOccurrence?: number // epoch ms of a dismissed ring
   sound?: AlarmSound
+  /** One-time alarms: removed once they've rung (or the ring was dismissed). */
+  deletesAfterRinging?: boolean
 }
 
 /** Shared/AlarmSound.swift: Default is the system sound, the rest are bundled tones. */
@@ -571,7 +573,7 @@ export function upNextLayout(items: UpNextItem[], _now?: number): { alarm?: { al
 export const alarmWindow = (settings: Settings) => (settings.alarmWidgetHours ?? 12) * 3600_000
 
 /** A to-do checked off this recently stays (shown checked) before leaving the widget. */
-export const COMPLETED_LINGER = 2000
+export const COMPLETED_LINGER = 1000
 
 export function upNext(allAlarms: Alarm[], allTodos: Todo[], timers: TimerItem[], now: number, settings: Settings): UpNextItem[] {
   const headsUp = alarmWindow(settings) // alarms within the widget window can be dismissed
@@ -604,16 +606,12 @@ export function upNext(allAlarms: Alarm[], allTodos: Todo[], timers: TimerItem[]
   const byID = new Map(todos.map((t) => [t.id, t]))
   // Just-checked-off to-dos keep their place (sorted as if open) and show their check for a moment.
   // Classify as if still open; show the real (checked) to-do.
-  const open = sortTodos(todos.filter((t) => !t.isDone || justDone(t)).map((t) => ({ ...t, isDone: false })))
+  // In the To-Do tab's order: no deadline first (your order), then deadlines soonest first.
+  const sections = todoSections(todos.filter((t) => !t.isDone || justDone(t)).map((t) => ({ ...t, isDone: false })))
   const real = (t: Todo) => ({ kind: 'todo' as const, todo: byID.get(t.id)! })
-  const overdue = open.filter((t) => isOverdue(t, now))
-  const dueSoon = open.filter((t) => t.due !== undefined && t.due > now && t.due - now <= 3 * 3600_000)
-  result.push(...[...overdue, ...dueSoon].map(real))
+  result.push(...[...sections.todos, ...sections.deadlines].map(real))
 
   // Alarms further away than the widget window don't show.
   void soonIDs
-
-  const shown = new Set([...overdue, ...dueSoon].map((t) => t.id))
-  result.push(...open.filter((t) => !shown.has(t.id)).map(real))
   return result
 }

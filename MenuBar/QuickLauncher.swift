@@ -1,11 +1,13 @@
 import AppKit
 import QuartzCore
 
-/// The Mac's quick launcher: an X that floats above every window, like a fidget spinner. Each arm
-/// ends in a round button for one tab (Alarms, Timers, To-Do, Notes); the hub in the middle spins
-/// it. Drag anywhere to move it (the spot is remembered).
+/// The Mac's quick launcher: one round blob that floats above every window (browsers and other
+/// apps included), with a button for each tab around it (Alarms, Timers, Notes, To-Do) and a hub
+/// in the middle that spins it like a fidget spinner. Drag anywhere to move it (the spot is
+/// remembered).
 final class QuickLauncher {
     private var panel: NSPanel?
+    private var observers: [NSObjectProtocol] = []
     private let open: (URL) -> Void
 
     init(open: @escaping (URL) -> Void) { self.open = open }
@@ -17,12 +19,16 @@ final class QuickLauncher {
         let size = LauncherView.size
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: size, height: size),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.level = .floating                  // above ordinary windows, in every app
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // Above ordinary windows of every app (the status bar level, like menu bar extras), on
+        // every Space and over full-screen apps too.
+        panel.level = .statusBar
+        panel.isFloatingPanel = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false                  // the view draws its own soft shadow
-        panel.hidesOnDeactivate = false
+        panel.hidesOnDeactivate = false          // stays when you switch to another app
+        panel.becomesKeyOnlyIfNeeded = true
         panel.isReleasedWhenClosed = false
         panel.contentView = LauncherView(frame: NSRect(x: 0, y: 0, width: size, height: size), open: open)
         panel.setFrameAutosaveName("AlarmieQuickLauncher")
@@ -31,25 +37,41 @@ final class QuickLauncher {
         }
         panel.orderFrontRegardless()
         self.panel = panel
+
+        // Back in front whenever Alarmie goes to the background or the Space changes.
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak panel] _ in
+                panel?.orderFrontRegardless()
+            },
+            NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak panel] _ in
+                panel?.orderFrontRegardless()
+            },
+        ]
     }
 
     func hide() {
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
+        observers = []
         panel?.orderOut(nil)
         panel = nil
     }
 }
 
 private final class LauncherView: NSView {
-    static let size: CGFloat = 150
-    private static let lobeRadius: CGFloat = 22
-    private static let hubRadius: CGFloat = 20
+    static let size: CGFloat = 132
+    private static let blobRadius: CGFloat = 56
+    private static let hubRadius: CGFloat = 16
 
-    /// The four arms, from the top left going clockwise.
-    private static let arms: [(symbol: String, label: String, url: String)] = [
-        ("alarm.fill", "Alarms", "alarmapp://alarms"),
-        ("timer", "Timers", "alarmapp://timers"),
-        ("note.text", "Notes", "alarmapp://notes"),
-        ("checklist", "To-Do", "alarmapp://todos"),
+    /// Around the blob: top, right, bottom, left (angles in degrees, counterclockwise from right).
+    private static let buttons: [(symbol: String, label: String, url: String, angle: CGFloat)] = [
+        ("alarm.fill", "Alarms", "alarmapp://alarms", 90),
+        ("timer", "Timers", "alarmapp://timers", 0),
+        ("note.text", "Notes", "alarmapp://notes", 270),
+        ("checklist", "To-Do", "alarmapp://todos", 180),
     ]
 
     private let open: (URL) -> Void
@@ -63,75 +85,66 @@ private final class LauncherView: NSView {
         wantsLayer = true
         layer?.backgroundColor = .clear
         buildLayers()
-        toolTip = "Alarmie: click an arm to open a tab, drag to move"
+        toolTip = "Alarmie: click an icon to open that tab, drag to move, click the middle to spin"
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    /// Arm centers, at the corners of the X.
-    private func lobeCenter(_ index: Int) -> CGPoint {
-        let c = Self.size / 2, d = Self.size / 2 - Self.lobeRadius - 6
-        let (dx, dy): (CGFloat, CGFloat) = [(-1, -1), (1, -1), (1, 1), (-1, 1)][index]
-        let k = d / sqrt(2) * 1.25
-        return CGPoint(x: c + dx * k, y: c + dy * k)
+    private var center: CGPoint { CGPoint(x: Self.size / 2, y: Self.size / 2) }
+
+    private func iconCenter(_ angle: CGFloat) -> CGPoint {
+        let r = Self.blobRadius * 0.62, a = angle * .pi / 180
+        return CGPoint(x: center.x + r * cos(a), y: center.y + r * sin(a))
     }
 
     private func buildLayers() {
         spinner.frame = bounds
-        spinner.shadowColor = NSColor.black.cgColor
-        spinner.shadowOpacity = 0.25
-        spinner.shadowRadius = 6
-        spinner.shadowOffset = CGSize(width: 0, height: -2)
         layer?.addSublayer(spinner)
 
-        let orange = NSColor.systemOrange.cgColor
-        // The two bars of the X.
-        let center = CGPoint(x: Self.size / 2, y: Self.size / 2)
-        for pair in [(0, 2), (1, 3)] {
-            let bar = CAShapeLayer()
-            let path = CGMutablePath()
-            path.move(to: lobeCenter(pair.0))
-            path.addLine(to: lobeCenter(pair.1))
-            bar.path = path
-            bar.strokeColor = NSColor.systemOrange.withAlphaComponent(0.85).cgColor
-            bar.lineWidth = 16
-            bar.lineCap = .round
-            spinner.addSublayer(bar)
-        }
-        // The arm ends: a round button with the tab's symbol.
-        for (index, arm) in Self.arms.enumerated() {
-            let lobe = CAShapeLayer()
-            let p = lobeCenter(index), r = Self.lobeRadius
-            lobe.path = CGPath(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r), transform: nil)
-            lobe.fillColor = orange
-            lobe.strokeColor = NSColor.white.withAlphaComponent(0.9).cgColor
-            lobe.lineWidth = 2
-            spinner.addSublayer(lobe)
+        // The blob: one soft orange disc with a gentle gradient and shadow.
+        let r = Self.blobRadius
+        let blobRect = CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)
+        let blob = CAGradientLayer()
+        blob.frame = blobRect
+        blob.cornerRadius = r
+        blob.colors = [NSColor(red: 1, green: 0.62, blue: 0.2, alpha: 1).cgColor, NSColor(red: 1, green: 0.42, blue: 0.08, alpha: 1).cgColor]
+        blob.startPoint = CGPoint(x: 0.5, y: 1)
+        blob.endPoint = CGPoint(x: 0.5, y: 0)
+        blob.borderColor = NSColor.white.withAlphaComponent(0.55).cgColor
+        blob.borderWidth = 1.5
+        blob.shadowColor = NSColor.black.cgColor
+        blob.shadowOpacity = 0.3
+        blob.shadowRadius = 8
+        blob.shadowOffset = CGSize(width: 0, height: -3)
+        spinner.addSublayer(blob)
 
-            let config = NSImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
-                .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-            if let image = NSImage(systemSymbolName: arm.symbol, accessibilityDescription: arm.label)?.withSymbolConfiguration(config) {
-                let icon = CALayer()
-                let side: CGFloat = 22
-                icon.frame = CGRect(x: p.x - side / 2, y: p.y - side / 2, width: side, height: side)
-                icon.contents = image
-                icon.contentsGravity = .resizeAspect
-                spinner.addSublayer(icon)
-            }
+        // A white icon for each tab around it.
+        let config = NSImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
+        for button in Self.buttons {
+            guard let image = NSImage(systemSymbolName: button.symbol, accessibilityDescription: button.label)?
+                .withSymbolConfiguration(config) else { continue }
+            let p = iconCenter(button.angle), side: CGFloat = 24
+            let icon = CALayer()
+            icon.frame = CGRect(x: p.x - side / 2, y: p.y - side / 2, width: side, height: side)
+            icon.contents = image
+            icon.contentsGravity = .resizeAspect
+            spinner.addSublayer(icon)
         }
-        // The hub.
+
+        // The hub in the middle.
         let hub = CAShapeLayer()
-        let r = Self.hubRadius
-        hub.path = CGPath(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r), transform: nil)
-        hub.fillColor = NSColor(white: 0.12, alpha: 0.95).cgColor
-        hub.strokeColor = orange
-        hub.lineWidth = 3
+        let h = Self.hubRadius
+        hub.path = CGPath(ellipseIn: CGRect(x: center.x - h, y: center.y - h, width: 2 * h, height: 2 * h), transform: nil)
+        hub.fillColor = NSColor(white: 0.12, alpha: 0.9).cgColor
+        hub.strokeColor = NSColor.white.withAlphaComponent(0.8).cgColor
+        hub.lineWidth = 1.5
         spinner.addSublayer(hub)
         let dot = CAShapeLayer()
-        dot.path = CGPath(ellipseIn: CGRect(x: center.x - 5, y: center.y - 5, width: 10, height: 10), transform: nil)
-        dot.fillColor = orange
+        dot.path = CGPath(ellipseIn: CGRect(x: center.x - 4, y: center.y - 4, width: 8, height: 8), transform: nil)
+        dot.fillColor = NSColor.systemOrange.cgColor
         spinner.addSublayer(dot)
     }
 
@@ -155,22 +168,28 @@ private final class LauncherView: NSView {
         defer { mouseDownPoint = nil }
         guard !dragged else { return }
         let point = convert(event.locationInWindow, from: nil)
-        let center = CGPoint(x: Self.size / 2, y: Self.size / 2)
-        if hypot(point.x - center.x, point.y - center.y) <= Self.hubRadius + 4 {
+        let dx = point.x - center.x, dy = point.y - center.y
+        let distance = hypot(dx, dy)
+        if distance <= Self.hubRadius + 4 {
             spin()
             return
         }
-        for (index, arm) in Self.arms.enumerated() {
-            let p = lobeCenter(index)
-            if hypot(point.x - p.x, point.y - p.y) <= Self.lobeRadius + 6, let url = URL(string: arm.url) {
-                pulse()
-                open(url)
-                return
-            }
+        guard distance <= Self.blobRadius + 4 else { return }
+        // Which quarter of the blob: the nearest icon's direction.
+        let angle = (atan2(dy, dx) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+        let nearest = Self.buttons.min { abs(angleBetween($0.angle, angle)) < abs(angleBetween($1.angle, angle)) }
+        if let nearest, let url = URL(string: nearest.url) {
+            pulse()
+            open(url)
         }
     }
 
-    /// A full turn that slows to a stop, like a flicked fidget spinner.
+    private func angleBetween(_ a: CGFloat, _ b: CGFloat) -> CGFloat {
+        let d = (a - b).truncatingRemainder(dividingBy: 360)
+        return d > 180 ? d - 360 : (d < -180 ? d + 360 : d)
+    }
+
+    /// Two turns that slow to a stop, like a flicked fidget spinner.
     private func spin() {
         spinner.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         spinner.position = CGPoint(x: bounds.midX, y: bounds.midY)
