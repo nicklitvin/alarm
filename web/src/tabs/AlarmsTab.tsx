@@ -139,8 +139,8 @@ function AlarmEditor({ alarm, onClose }: { alarm?: Alarm; onClose: () => void })
           ))}
         </div>
       </Section>
-      {/* Only for an alarm that rings once. */}
-      {draft.weekdays.length === 0 && (
+      {/* Only when editing an alarm that rings once (not in Add Alarm). */}
+      {alarm && draft.weekdays.length === 0 && (
         <Section footer={draft.deletesAfterRinging ? "Rings once, then it's removed from your alarms." : 'Rings once, then stays in your alarms, switched off.'}>
           <div className="row"><span className="grow">Delete After It Rings</span>
             <Switch label="Delete after it rings" on={!!draft.deletesAfterRinging} onChange={(v) => setDraft((d) => ({ ...d, deletesAfterRinging: v }))} /></div>

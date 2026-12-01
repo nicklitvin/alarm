@@ -1,6 +1,25 @@
 {
   "releases": [
     {
+      "version": "1.43.0",
+      "build": 97,
+      "date": "2026-12-01",
+      "title": "Smarter Note Search",
+      "notes": [
+        "Searching notes shows the text around each match, with the match highlighted. Small typos still find your note when nothing matches exactly.",
+        "Touch and hold a picture in a note to copy or delete it. The cursor no longer lands inside pictures.",
+        "Checklist text in notes is centered on its line.",
+        "The stopwatch button is next to Settings in Timers. Swiping a stopwatch moves it together with its laps.",
+        "Swiping to delete says Delete in red everywhere.",
+        "Recently Deleted opens as its own sheet and looks cleaner when it's empty.",
+        "Header buttons are the same, slightly bigger size everywhere.",
+        "The Timers button in the widget opens the Timers tab.",
+        "Delete After It Rings is only offered when you edit an alarm, not in Add Alarm.",
+        "The Notes list no longer bounces when pulled down, and Edit Alarm keeps one background color all the way down.",
+        "Backups older than 14 days are removed."
+      ]
+    },
+    {
       "version": "1.42.0",
       "build": 96,
       "date": "2026-11-30",

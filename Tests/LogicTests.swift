@@ -490,6 +490,23 @@ check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 17, 17, 45)) == d(2026
 check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 20, 9, 0)) == d(2026, 11, 20, 18, 0), "a deadline days ago: the next day at that time that's still ahead")
 check(TodoItem.dayLater(than: nil, now: d(2026, 11, 17, 9, 0)) == d(2026, 11, 18, 9, 0), "no deadline: a day from now")
 
+// Searching notes: the text around the match, highlighted; small typos when nothing matches.
+let searchNotes = [
+    Note(title: "Errands", body: "☐ Pick up the parcel from the post office before noon on Friday\n☐ Buy milk"),
+    Note(title: "Packing list", body: "• Socks\n• Charger\n• Passport"),
+    Note(title: "Ideas", body: "A café with a reading corner"),
+]
+let parcel = NoteSearch.search(searchNotes, query: "parcel")
+check(parcel.map(\.note.title) == ["Errands"], "search finds the note with the word")
+if let hit = parcel.first?.hit, let range = hit.highlight {
+    check((hit.snippet as NSString).substring(with: range) == "parcel" && hit.snippet.contains("post office"), "the preview shows the match and the text around it")
+} else { check(false, "the preview shows the match and the text around it") }
+check(NoteSearch.search(searchNotes, query: "cafe").map(\.note.title) == ["Ideas"], "accents don't matter")
+check(NoteSearch.search(searchNotes, query: "pasport").map(\.note.title) == ["Packing list"], "a small typo still finds it when nothing matches exactly")
+check(NoteSearch.search(searchNotes, query: "chargr socks").map(\.note.title) == ["Packing list"], "every word may be a letter off")
+check(NoteSearch.search(searchNotes, query: "xyzzy").isEmpty && NoteSearch.search(searchNotes, query: "cat").isEmpty, "unrelated words find nothing (short words must match)")
+check(NoteSearch.search(searchNotes, query: "pack").first?.hit.titleHighlight == NSRange(location: 0, length: 4), "a title match is highlighted in the title")
+
 // Pictures in notes
 let picID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
 let picToken = NoteImageText.token(picID)
@@ -533,17 +550,23 @@ good.set("not ours", forKey: "someone.else")
 let snapshot = DataBackup.values(in: good)
 check(snapshot["alarms.v1"] != nil && snapshot["settings.widget.alarms"] != nil && snapshot["someone.else"] == nil, "a backup holds Alarmie's data and settings only")
 check(DataBackup.summary(of: snapshot).text == "1 alarm · 2 to-dos · 1 note", "backup summary counts (deleted notes left out)")
-DataBackup.save(snapshot, in: backupDir, now: trashNow)
+DataBackup.save(snapshot, in: backupDir, now: Date())
 let foundBackups = DataBackup.backups(in: [backupDir])
 check(foundBackups.count == 1 && foundBackups.first?.summary.todos == 2, "today's backup is written and read back")
 check(DataBackup.restoreIfUntouched(fresh, directories: [backupDir]), "an empty, never-used storage gets the backup back at launch")
 check(TodoStorageProbe.count(fresh) == 2 && fresh.bool(forKey: "settings.widget.alarms"), "restored to-dos and settings")
 check(!DataBackup.restoreIfUntouched(fresh, directories: [backupDir]), "only once: after that the storage is marked as used")
 check(!DataBackup.restoreIfUntouched(good, directories: [backupDir]), "storage that already has data is never overwritten")
-DataBackup.save([:], in: backupDir, now: trashNow)
+DataBackup.save([:], in: backupDir, now: Date())
 let kept = ((try? FileManager.default.contentsOfDirectory(atPath: backupDir.path)) ?? []).filter { $0.hasPrefix("before-empty-") }
 check(kept.count == 1, "emptying everything keeps the previous backup aside")
 check(DataBackup.dayFileName(d(2026, 11, 5, 9, 0)) == "backup-2026-11-05.plist", "one backup file per day")
+let staleBackup = backupDir.appendingPathComponent("backup-2026-01-01.plist")
+try? DataBackup.write(snapshot, to: staleBackup)
+try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-15 * 86400)], ofItemAtPath: staleBackup.path)
+DataBackup.prune(backupDir, now: Date())
+check(!FileManager.default.fileExists(atPath: staleBackup.path), "backups older than 14 days are removed")
+check(!DataBackup.backups(in: [backupDir]).isEmpty, "recent backups stay")
 good.removePersistentDomain(forName: goodSuite); fresh.removePersistentDomain(forName: freshSuite)
 try? FileManager.default.removeItem(at: backupDir)
 

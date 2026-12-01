@@ -615,3 +615,58 @@ export function upNext(allAlarms: Alarm[], allTodos: Todo[], timers: TimerItem[]
   void soonIDs
   return result
 }
+
+// Searching notes (NoteSearch in App/Notes/Note.swift): exact matches (ignoring case and accents)
+// first; if no note matches exactly, each word may be a letter off (two for long words).
+export interface SearchHit { snippet: string; highlight?: [number, number]; titleHighlight?: [number, number] }
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const searchableBody = (n: Note) => readableNote(n.body).split('\n')
+  .map((l) => l.slice(prefixLength(l)).trim()).filter((l) => l && l !== '[Image]').join(' · ')
+function exactRange(query: string, text: string): [number, number] | undefined {
+  const i = fold(text).indexOf(fold(query))
+  return i < 0 ? undefined : [i, query.length]
+}
+function editDistance(a: string, b: string): number {
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0]; prev[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const up = prev[j]
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1))
+      diag = up
+    }
+  }
+  return prev[b.length]
+}
+function fuzzyRange(query: string, text: string): [number, number] | undefined {
+  const words = [...text.matchAll(/[\p{L}\p{N}']+/gu)].map((m) => ({ w: fold(m[0]), at: m.index ?? 0, len: m[0].length }))
+  let first: [number, number] | undefined
+  for (const q of query.match(/[\p{L}\p{N}']+/gu) ?? []) {
+    const f = fold(q), allowed = f.length <= 3 ? 0 : f.length <= 6 ? 1 : 2
+    const hit = words.find(({ w }) => w.startsWith(f) || editDistance(f, w) <= allowed || (w.length > f.length && editDistance(f, w.slice(0, f.length)) <= allowed))
+    if (!hit) return undefined
+    first ??= [hit.at, hit.len]
+  }
+  return first
+}
+function snippetAround(text: string, [at, len]: [number, number]): SearchHit {
+  let start = Math.max(0, at - 25), end = Math.min(text.length, at + len + 60)
+  if (start > 0) { const sp = text.slice(start, at).indexOf(' '); if (sp >= 0) start += sp + 1 }
+  if (end < text.length) { const sp = text.slice(at + len, end).lastIndexOf(' '); if (sp >= 0) end = at + len + sp }
+  const prefix = start > 0 ? '…' : '', suffix = end < text.length ? '…' : ''
+  return { snippet: prefix + text.slice(start, end) + suffix, highlight: [prefix.length + at - start, len] }
+}
+export function searchNotes(notes: Note[], query: string): { note: Note; hit: SearchHit }[] {
+  const q = query.trim()
+  if (!q) return []
+  const run = (fuzzy: boolean) => notes.flatMap((note) => {
+    const find = (t: string) => (fuzzy ? fuzzyRange(q, t) : exactRange(q, t))
+    const body = searchableBody(note), title = note.title.trim()
+    const titleHighlight = title ? find(title) : undefined
+    const inBody = find(body)
+    if (inBody) return [{ note, hit: { ...snippetAround(body, inBody), titleHighlight } }]
+    return titleHighlight ? [{ note, hit: { snippet: notePreview(note), titleHighlight } }] : []
+  })
+  const exact = run(false)
+  return exact.length ? exact : run(true)
+}

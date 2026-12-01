@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
 import { Alert, BottomAction, Section, TabHeader } from '../components/ui'
-import { firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
+import { firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore } from '../logic/store'
 
@@ -47,7 +47,10 @@ export function NotesTab() {
   const q = query.trim().toLowerCase()
   // Deleted notes wait in Recently Deleted for 30 days.
   const live = data.notes.filter((n) => !n.deletedAt)
-  const visible = sortNotes(live, sort).filter((n) => !q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))
+  // Searching: matching notes with the text around the match (small typos count when nothing matches exactly).
+  const results = q ? searchNotes(sortNotes(live, sort), query) : null
+  const visible = results ? results.map((r) => r.note) : sortNotes(live, sort)
+  const hits = new Map(results?.map((r) => [r.note.id, r.hit]) ?? [])
 
   const openNote = openID ? data.notes.find((n) => n.id === openID) : undefined
   // Leaving a note you didn't write anything in throws it away.
@@ -69,12 +72,17 @@ export function NotesTab() {
     select(note.id)
   }
 
-  const info = (n: Note) => (
-    <div className="grow">
-      <div className="ellipsis" style={{ fontWeight: 600 }}>{noteTitle(n)}</div>
-      <div className="sub ellipsis">{ago(n.updatedAt, now)}{progressLabel(n)} <span style={{ color: 'var(--tertiary)' }}>{notePreview(n)}</span></div>
-    </div>
-  )
+  const info = (n: Note) => {
+    const hit = hits.get(n.id)
+    return (
+      <div className="grow">
+        <div className="ellipsis" style={{ fontWeight: 600 }}>{highlighted(noteTitle(n), n.title.trim() ? hit?.titleHighlight : undefined)}</div>
+        <div className="sub ellipsis">{ago(n.updatedAt, now)}{progressLabel(n)} {hit
+          ? <span style={{ color: 'var(--secondary)' }}>{highlighted(hit.snippet, hit.highlight)}</span>
+          : <span style={{ color: 'var(--tertiary)' }}>{notePreview(n)}</span>}</div>
+      </div>
+    )
+  }
 
   // Swipe left to delete, right to pin.
   const row = (n: Note) => (
@@ -278,4 +286,11 @@ function shrinkImage(file: File): Promise<string> {
     img.onerror = reject
     img.src = URL.createObjectURL(file)
   })
+}
+
+/** `text` with the search match in bold orange. */
+function highlighted(text: string, range?: [number, number]) {
+  if (!range) return text
+  const [at, len] = range
+  return <>{text.slice(0, at)}<b className="search-match">{text.slice(at, at + len)}</b>{text.slice(at + len)}</>
 }

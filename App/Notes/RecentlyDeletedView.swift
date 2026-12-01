@@ -8,32 +8,36 @@ struct RecentlyDeletedView: View {
     @State private var confirmDeleteAll = false
 
     var body: some View {
-            List {
-                Section {
-                    ForEach(controller.deletedNotes) { note in
-                        Button { chosen = note } label: { row(note) }
-                            .foregroundStyle(.primary)
-                            .swipeActions(edge: .leading) {
-                                Button("Recover", systemImage: "arrow.uturn.backward") { recover(note) }
-                                    .tint(.orange)
-                            }
-                            .swipeActions(edge: .trailing) {
-                                Button("Delete", systemImage: "trash", role: .destructive) { controller.deletePermanently(note.id) }
-                                    .tint(.red)
-                            }
+        Group {
+            if controller.deletedNotes.isEmpty {
+                // Nothing else on screen when it's empty.
+                ContentUnavailableView("No Recently Deleted Notes", systemImage: "trash",
+                                       description: Text("Notes you delete stay here for \(NotesTrash.keepDays) days."))
+            } else {
+                List {
+                    Section {
+                        ForEach(controller.deletedNotes) { note in
+                            Button { chosen = note } label: { row(note) }
+                                .foregroundStyle(.primary)
+                                .swipeActions(edge: .leading) {
+                                    Button("Recover", systemImage: "arrow.uturn.backward") { recover(note) }
+                                        .tint(.orange)
+                                }
+                                .swipeActions(edge: .trailing) {
+                                    Button("Delete", systemImage: "trash", role: .destructive) { controller.deletePermanently(note.id) }
+                                        .tint(.red)
+                                }
+                        }
+                    } footer: {
+                        Text("Notes are removed for good \(NotesTrash.keepDays) days after you delete them. Tap one to recover it.")
                     }
-                } footer: {
-                    Text("Notes are removed for good \(NotesTrash.keepDays) days after you delete them. Tap one to recover it.")
                 }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Color(.systemGroupedBackground))
-            .overlay {
-                if controller.deletedNotes.isEmpty {
-                    ContentUnavailableView("No Recently Deleted Notes", systemImage: "trash")
-                }
-            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGroupedBackground))
             .navigationTitle("Recently Deleted")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {

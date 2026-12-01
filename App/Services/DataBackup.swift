@@ -90,16 +90,25 @@ enum DataBackup {
             try? write(previous, to: directory.appendingPathComponent("before-empty-\(Int(now.timeIntervalSince1970)).plist"))
         }
         try? write(values, to: today)
-        prune(directory)
+        prune(directory, now: now)
     }
 
-    /// Keeps the newest 14 daily backups and 5 "before-empty" copies.
-    static func prune(_ directory: URL) {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+    /// Nothing is kept longer than 14 days: older backups (and "before-empty" copies) are removed,
+    /// and there are never more than 14 daily backups and 5 "before-empty" copies.
+    static func prune(_ directory: URL, now: Date = Date()) {
+        let manager = FileManager.default
+        let names = (try? manager.contentsOfDirectory(atPath: directory.path)) ?? []
+        let oldest = now.addingTimeInterval(-TimeInterval(keepDays * 24 * 3600))
+        var kept: [String] = []
+        for name in names where name.hasSuffix(".plist") && (name.hasPrefix("backup-") || name.hasPrefix("before-empty-")) {
+            let url = directory.appendingPathComponent(name)
+            let modified = (try? manager.attributesOfItem(atPath: url.path)[.modificationDate] as? Date) ?? now
+            if modified < oldest { try? manager.removeItem(at: url) } else { kept.append(name) }
+        }
         for (prefix, keep) in [("backup-", keepDays), ("before-empty-", 5)] {
-            let files = names.filter { $0.hasPrefix(prefix) && $0.hasSuffix(".plist") }.sorted(by: >)
+            let files = kept.filter { $0.hasPrefix(prefix) }.sorted(by: >)
             for name in files.dropFirst(keep) {
-                try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+                try? manager.removeItem(at: directory.appendingPathComponent(name))
             }
         }
     }

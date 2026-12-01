@@ -139,7 +139,7 @@ struct UpNextWidgetView: View {
     /// How far the right column's rows reach into the top and bottom margins.
     private static let rowBleed: CGFloat = 11
 
-    /// The left column: Notes (opens the tab) and New Timer buttons, and the number of open to-dos, which also
+    /// The left column: Notes and Timers buttons (each opens its tab), and the number of open to-dos, which also
     /// tells you how many didn't fit on the right.
     private var summary: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -148,10 +148,10 @@ struct UpNextWidgetView: View {
                     SummaryIcon(systemImage: "note.text")
                 }
                 .accessibilityLabel("Open Notes")
-                Link(destination: DeepLink.newTimer.url) {
+                Link(destination: DeepLink.timers.url) {
                     SummaryIcon(systemImage: "timer")
                 }
-                .accessibilityLabel("New Timer")
+                .accessibilityLabel("Open Timers")
             }
             Spacer(minLength: 0)
             Link(destination: DeepLink.todos.url) {

@@ -8,11 +8,20 @@ struct NotesListView: View {
     @State private var selection: UUID?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    private var visible: [Note] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let notes = controller.sortedNotes.filter { !$0.isEmpty || path.contains($0.id) || selection == $0.id }
-        guard !q.isEmpty else { return notes }
-        return notes.filter { $0.title.lowercased().contains(q) || $0.body.lowercased().contains(q) }
+    private var allNotes: [Note] {
+        controller.sortedNotes.filter { !$0.isEmpty || path.contains($0.id) || selection == $0.id }
+    }
+
+    /// Search results (with the text around each match), or nil when not searching.
+    private var results: [(note: Note, hit: NoteSearch.Hit)]? {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        return q.isEmpty ? nil : NoteSearch.search(allNotes, query: q)
+    }
+
+    private var visible: [Note] { results?.map(\.note) ?? allNotes }
+
+    private var hits: [UUID: NoteSearch.Hit] {
+        Dictionary((results ?? []).map { ($0.note.id, $0.hit) }, uniquingKeysWith: { first, _ in first })
     }
 
     var body: some View {
@@ -83,6 +92,8 @@ struct NotesListView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .contentMargins(.top, 8, for: .scrollContent)
+        // No rubber-band pull when the notes fit (it looked like pull to refresh).
+        .scrollBounceBehavior(.basedOnSize)
         // The same light gray as the other tabs, empty space included.
         .scrollContentBackground(.hidden)
         .background(Color(.systemGroupedBackground))
@@ -137,14 +148,14 @@ struct NotesListView: View {
             if horizontalSizeClass == .regular {
                 // Wide layout: tapping shows the note beside the list; the open one is highlighted.
                 Button { selection = note.id } label: {
-                    NoteRow(note: note)
+                    NoteRow(note: note, hit: hits[note.id])
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .listRowBackground(selection == note.id ? Color.orange.opacity(0.18) : nil)
             } else {
                 NavigationLink(value: note.id) {
-                    NoteRow(note: note)
+                    NoteRow(note: note, hit: hits[note.id])
                 }
             }
         }
@@ -156,6 +167,7 @@ struct NotesListView: View {
         }
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash", role: .destructive) { controller.delete(note.id) }
+                .tint(.red)
         }
     }
 }
@@ -188,11 +200,13 @@ private struct SearchField: View {
 
 private struct NoteRow: View {
     let note: Note
+    /// While searching: the text around the match, shown instead of the preview and highlighted.
+    var hit: NoteSearch.Hit?
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(note.displayTitle)
+                Text(highlighted(note.displayTitle, hit?.titleHighlight))
                     .font(.headline)
                     .lineLimit(1)
                 HStack(spacing: 6) {
@@ -204,7 +218,10 @@ private struct NoteRow: View {
                             .labelStyle(.titleAndIcon)
                             .foregroundStyle(progress.done == progress.total ? Color.orange : Color.secondary)
                     }
-                    if !note.preview.isEmpty {
+                    if let hit, !hit.snippet.isEmpty {
+                        Text(highlighted(hit.snippet, hit.highlight))
+                            .foregroundStyle(.secondary)
+                    } else if !note.preview.isEmpty {
                         Text(note.preview)
                             .foregroundStyle(.tertiary)
                     }
@@ -215,5 +232,16 @@ private struct NoteRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 2)
+    }
+
+    /// `text` with `range` in bold orange (the search match).
+    private func highlighted(_ text: String, _ range: NSRange?) -> AttributedString {
+        var result = AttributedString(text)
+        guard let range, let swiftRange = Range(range, in: text),
+              let lower = AttributedString.Index(swiftRange.lowerBound, within: result),
+              let upper = AttributedString.Index(swiftRange.upperBound, within: result) else { return result }
+        result[lower..<upper].foregroundColor = .orange
+        result[lower..<upper].inlinePresentationIntent = .stronglyEmphasized
+        return result
     }
 }

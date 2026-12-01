@@ -129,6 +129,7 @@ struct NoteEditorView: View {
                     }
                 } label: {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .imageScale(.large) // the same size as the tabs' header buttons
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .sensoryFeedback(.success, trigger: copied) { _, now in now }
@@ -140,6 +141,7 @@ struct NoteEditorView: View {
                     confirmClear = true
                 } label: {
                     Image(systemName: "eraser")
+                        .imageScale(.large)
                 }
                 .accessibilityLabel("Clear Note")
                 .disabled(text.isEmpty)
@@ -149,6 +151,7 @@ struct NoteEditorView: View {
                     confirmDelete = true
                 } label: {
                     Image(systemName: "trash")
+                        .imageScale(.large)
                 }
                 .accessibilityLabel("Delete Note")
             }

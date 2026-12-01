@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
-import { Section, Sheet, TabHeader, Wheel } from '../components/ui'
+import { BottomAction, Section, Sheet, TabHeader, Wheel } from '../components/ui'
 import { addRecent, clock, compactDuration, durationName, formatStopwatch, newTimerChoices, stopwatchElapsed, stopwatchIsReset, uid, type RecentTimer, type Stopwatch, type TimerItem } from '../logic/model'
 import { useStore } from '../logic/store'
 
@@ -28,30 +28,37 @@ export function TimersTab() {
 
   return (
     <>
-      <TabHeader title="Timers" tab="timers" detail={detail} />
+      {/* The stopwatch shares the pill with the settings button. */}
+      <TabHeader title="Timers" tab="timers" detail={detail}
+        actions={[{ icon: '⏱', label: 'Start Stopwatch', disabled: !stopwatchIsReset(sw), onClick: () => setSw(() => ({ accumulated: 0, laps: [], startedAt: Date.now() })) }]} />
       {/* In the Mac window: the stopwatch in its own column, timers as cards beside it. */}
       <div className="timers-wide">
       {!stopwatchIsReset(sw) && (
         <Section header="Stopwatch">
-          <SwipeRow trailing={{ label: 'Reset', color: 'var(--red)', onAction: () => setSw(() => ({ accumulated: 0, laps: [] })) }}>
-            <div className="grow"><StopwatchTime sw={sw} /></div>
-            {sw.startedAt !== undefined ? (
-              <>
-                <button className="circle-btn" aria-label="Lap" onClick={() => setSw((s) => ({ ...s, laps: [...s.laps, stopwatchElapsed(s, Date.now())] }))}>⚑</button>
-                <button className="circle-btn" aria-label="Pause" onClick={() => setSw((s) => ({ accumulated: stopwatchElapsed(s, Date.now()), laps: s.laps }))}>❚❚</button>
-              </>
-            ) : (
-              <>
-                <button className="circle-btn" aria-label="Reset" onClick={() => setSw(() => ({ accumulated: 0, laps: [] }))}>↺</button>
-                <button className="circle-btn" aria-label="Resume" onClick={() => setSw((s) => ({ ...s, startedAt: Date.now() }))}>▶</button>
-              </>
-            )}
-          </SwipeRow>
-          {sw.laps.map((total, i) => ({ n: i + 1, split: total - (i > 0 ? sw.laps[i - 1] : 0) })).reverse().map((lap) => (
-            <div className="row" key={lap.n} style={{ fontSize: 15 }}>
-              <span className="grow muted">Lap {lap.n}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatStopwatch(lap.split)}</span>
+          {/* One swipe row, laps included, so swiping moves the whole stopwatch. */}
+          <SwipeRow trailing={{ label: 'Delete', color: 'var(--red)', onAction: () => setSw(() => ({ accumulated: 0, laps: [] })) }}>
+            <div className="grow">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="grow"><StopwatchTime sw={sw} /></div>
+                {sw.startedAt !== undefined ? (
+                  <>
+                    <button className="circle-btn" aria-label="Lap" onClick={() => setSw((s) => ({ ...s, laps: [...s.laps, stopwatchElapsed(s, Date.now())] }))}>⚑</button>
+                    <button className="circle-btn" aria-label="Pause" onClick={() => setSw((s) => ({ accumulated: stopwatchElapsed(s, Date.now()), laps: s.laps }))}>❚❚</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="circle-btn" aria-label="Reset" onClick={() => setSw(() => ({ accumulated: 0, laps: [] }))}>↺</button>
+                    <button className="circle-btn" aria-label="Resume" onClick={() => setSw((s) => ({ ...s, startedAt: Date.now() }))}>▶</button>
+                  </>
+                )}
+              </div>
+              {sw.laps.map((total, i) => ({ n: i + 1, split: total - (i > 0 ? sw.laps[i - 1] : 0) })).reverse().map((lap) => (
+                <div className="lap-line" key={lap.n}>
+                  <span className="grow muted">Lap {lap.n}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatStopwatch(lap.split)}</span>
+                </div>
+              ))}
             </div>
-          ))}
+          </SwipeRow>
         </Section>
       )}
       {timers.length > 0 && (
@@ -61,7 +68,7 @@ export function TimersTab() {
             const progress = t.duration ? left / t.duration : 0
             const title = t.label || durationName(t.duration)
             return (
-              <SwipeRow key={t.id} trailing={{ label: 'Cancel', color: 'var(--red)', onAction: () => set(t.id, () => null) }}>
+              <SwipeRow key={t.id} trailing={{ label: 'Delete', color: 'var(--red)', onAction: () => set(t.id, () => null) }}>
                 <svg className="ring" viewBox="0 0 44 44" aria-hidden>
                   <circle cx="22" cy="22" r="19" fill="none" stroke="color-mix(in srgb, var(--orange) 18%, transparent)" strokeWidth="5" />
                   <circle cx="22" cy="22" r="19" fill="none" stroke="var(--orange)" strokeWidth="5" strokeLinecap="round"
@@ -87,10 +94,7 @@ export function TimersTab() {
       )}
 
       {/* New Timer, and Stopwatch beside it while the stopwatch isn't in use. */}
-      <div className="bottom-action two">
-        <button className="btn prominent" onClick={() => setCreating(true)}>＋ New Timer</button>
-        {stopwatchIsReset(sw) && <button className="btn gray" onClick={() => setSw(() => ({ accumulated: 0, laps: [], startedAt: Date.now() }))}>⏱ Stopwatch</button>}
-      </div>
+      <BottomAction label="New Timer" onClick={() => setCreating(true)} />
       {creating && <NewTimerSheet recent={newTimerChoices(data.recents, data.settings.timerQuickTimes, data.settings.timerUsesRecentTimes)} title={data.settings.timerUsesRecentTimes ? 'Recent' : 'Quick Times'} onClose={() => setCreating(false)} onStart={start} />}
     </>
   )

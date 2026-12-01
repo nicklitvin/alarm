@@ -16,6 +16,7 @@ struct IntervalDatePicker: UIViewRepresentable {
         picker.minuteInterval = minuteInterval
         picker.minimumDate = minimumDate
         picker.date = selection
+        picker.backgroundColor = .clear // the wheels sit on the form's own background
         picker.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
         picker.setContentHuggingPriority(.required, for: .horizontal)
         picker.setContentCompressionResistancePriority(.required, for: .vertical)

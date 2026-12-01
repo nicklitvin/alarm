@@ -202,6 +202,7 @@ struct TodoListView: View {
         .listRowInsets(EdgeInsets(top: 7, leading: 20, bottom: 7, trailing: 16))
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash", role: .destructive) { controller.delete(todo.id) }
+                .tint(.red) // red like the other tabs (the app's orange tint would win otherwise)
         }
         .swipeActions(edge: .leading) {
             Button(todo.isDone ? "Undo" : "Done", systemImage: todo.isDone ? "arrow.uturn.backward" : "checkmark") {

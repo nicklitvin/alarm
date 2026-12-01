@@ -653,3 +653,10 @@ textarea.instructions { width: 100%; border: none; outline: none; resize: vertic
 .launcher-icon:hover { background: rgba(255, 255, 255, 0.18); }
 .launcher-hub { position: absolute; left: 50px; top: 50px; width: 32px; height: 32px; border-radius: 16px; background: rgba(30, 30, 30, 0.9); border: 1.5px solid rgba(255, 255, 255, 0.8); cursor: pointer; }
 .launcher-hub::after { content: ''; position: absolute; left: 10.5px; top: 10.5px; width: 8px; height: 8px; border-radius: 4px; background: var(--orange); }
+
+/* Header buttons: the same bigger size everywhere (tabs and the buttons above a note). */
+.gear, .icon-btn { width: 48px; height: 48px; border-radius: 24px; font-size: 21px; }
+.header-pill { height: 48px; border-radius: 24px; }
+.header-pill button { width: 48px; height: 48px; font-size: 21px; }
+.lap-line { display: flex; gap: 12px; padding: 10px 0 0; margin-top: 10px; border-top: 0.5px solid var(--separator); font-size: 15px; }
+.search-match { color: var(--orange); font-weight: 700; }

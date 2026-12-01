@@ -417,6 +417,7 @@ private struct QuickTimesSection: View {
 
 private struct NotesSettingsSection: View {
     @State private var notes = NotesController.shared
+    @State private var showRecentlyDeleted = false
 
     var body: some View {
         Section {
@@ -433,19 +434,21 @@ private struct NotesSettingsSection: View {
             Text("Pinned notes always stay on top.")
         }
 
-        // Deleted notes wait here for 30 days.
+        // Deleted notes wait here for 30 days. Opens as its own sheet (swipe down to close).
         Section {
-            NavigationLink {
-                RecentlyDeletedView()
-            } label: {
+            Button { showRecentlyDeleted = true } label: {
                 HStack {
                     Label("Recently Deleted", systemImage: "trash")
+                        .foregroundStyle(.primary)
                     Spacer()
                     if !notes.deletedNotes.isEmpty {
                         Text("\(notes.deletedNotes.count)")
                             .foregroundStyle(.secondary)
                     }
                 }
+            }
+            .sheet(isPresented: $showRecentlyDeleted) {
+                NavigationStack { RecentlyDeletedView() }
             }
         } footer: {
             Text("Deleted notes can be recovered for 30 days.")

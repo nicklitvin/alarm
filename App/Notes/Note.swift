@@ -184,6 +184,122 @@ enum NoteImageText {
     }
 }
 
+/// Searching notes. Matches ignore case and accents. If no note matches exactly, small typos are
+/// forgiven: each word of the search may be a letter off (two for long words). Each result comes
+/// with the text around the match, for the list, and where to highlight it.
+enum NoteSearch {
+    struct Hit: Equatable {
+        /// The note's text around the match ("…pick up the parcel at noon…").
+        var snippet: String
+        /// The match within `snippet`.
+        var highlight: NSRange?
+        /// The match within the title, when the title matched.
+        var titleHighlight: NSRange?
+    }
+
+    /// A note's body as one line of plain text: list markers and pictures left out.
+    static func searchableBody(_ note: Note) -> String {
+        NoteImageText.readable(note.body).components(separatedBy: "\n").map { line in
+            String(line.dropFirst(NoteChecklist.prefixLength(of: line))).trimmingCharacters(in: .whitespaces)
+        }
+        .filter { !$0.isEmpty && $0 != "[Image]" }
+        .joined(separator: " · ")
+    }
+
+    /// Notes matching `query`, in the order given, each with its preview. Exact matches only, unless
+    /// no note matches exactly: then small typos count.
+    static func search(_ notes: [Note], query: String) -> [(note: Note, hit: Hit)] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        let exact = notes.compactMap { note in hit(for: note, query: query, fuzzy: false).map { (note, $0) } }
+        if !exact.isEmpty { return exact }
+        return notes.compactMap { note in hit(for: note, query: query, fuzzy: true).map { (note, $0) } }
+    }
+
+    static func hit(for note: Note, query: String, fuzzy: Bool) -> Hit? {
+        let body = searchableBody(note)
+        let title = note.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let find = { (text: String) in fuzzy ? fuzzyRange(of: query, in: text) : exactRange(of: query, in: text) }
+        let titleRange = title.isEmpty ? nil : find(title)
+        if let range = find(body) {
+            var hit = snippet(body, around: range)
+            hit.titleHighlight = titleRange
+            return hit
+        }
+        guard let titleRange else { return nil }
+        return Hit(snippet: note.preview, highlight: nil, titleHighlight: titleRange)
+    }
+
+    static func exactRange(of query: String, in text: String) -> NSRange? {
+        let range = (text as NSString).range(of: query, options: [.caseInsensitive, .diacriticInsensitive])
+        return range.location == NSNotFound ? nil : range
+    }
+
+    /// Every word of `query` close to some word of `text` (one letter off for words of 4 to 6
+    /// letters, two for longer ones; short words must match). The first word's match is returned.
+    static func fuzzyRange(of query: String, in text: String) -> NSRange? {
+        let words = Self.words(in: text)
+        var first: NSRange?
+        for queryWord in Self.words(in: query) {
+            let q = fold(queryWord.text)
+            let allowed = q.count <= 3 ? 0 : q.count <= 6 ? 1 : 2
+            guard let match = words.first(where: { word in
+                let w = fold(word.text)
+                return w.hasPrefix(q) || distance(q, w, limit: allowed) <= allowed
+                    || (w.count > q.count && distance(q, String(w.prefix(q.count)), limit: allowed) <= allowed)
+            }) else { return nil }
+            if first == nil { first = match.range }
+        }
+        return first
+    }
+
+    /// The text around `range`: about 25 characters before and 60 after, at word boundaries.
+    static func snippet(_ text: String, around range: NSRange, before: Int = 25, after: Int = 60) -> Hit {
+        let ns = text as NSString
+        var start = max(0, range.location - before)
+        var end = min(ns.length, NSMaxRange(range) + after)
+        if start > 0, let space = (ns.substring(with: NSRange(location: start, length: range.location - start)) as NSString)
+            .range(of: " ").location as Int?, space != NSNotFound {
+            start += space + 1
+        }
+        if end < ns.length {
+            let tail = ns.substring(with: NSRange(location: NSMaxRange(range), length: end - NSMaxRange(range))) as NSString
+            let space = tail.range(of: " ", options: .backwards).location
+            if space != NSNotFound { end = NSMaxRange(range) + space }
+        }
+        let prefix = start > 0 ? "…" : "", suffix = end < ns.length ? "…" : ""
+        let body = ns.substring(with: NSRange(location: start, length: end - start))
+        let highlight = NSRange(location: (prefix as NSString).length + range.location - start, length: range.length)
+        return Hit(snippet: prefix + body + suffix, highlight: highlight, titleHighlight: nil)
+    }
+
+    private static func fold(_ text: String) -> String {
+        text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+    }
+
+    private static func words(in text: String) -> [(text: String, range: NSRange)] {
+        guard let regex = try? NSRegularExpression(pattern: "[\\p{L}\\p{N}']+") else { return [] }
+        let ns = text as NSString
+        return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { (ns.substring(with: $0.range), $0.range) }
+    }
+
+    /// Edit distance between two words, stopping early once it's over `limit`.
+    private static func distance(_ a: String, _ b: String, limit: Int) -> Int {
+        let a = Array(a), b = Array(b)
+        if abs(a.count - b.count) > limit { return limit + 1 }
+        var previous = Array(0...b.count)
+        for i in 1...max(a.count, 1) where !a.isEmpty {
+            var current = [i] + Array(repeating: 0, count: b.count)
+            for j in 1...max(b.count, 1) where !b.isEmpty {
+                current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1))
+            }
+            if current.min() ?? 0 > limit { return limit + 1 }
+            previous = current
+        }
+        return previous[b.count]
+    }
+}
+
 /// Recently Deleted: deleted notes are kept for 30 days, then removed for good.
 enum NotesTrash {
     static let keepDays = 30

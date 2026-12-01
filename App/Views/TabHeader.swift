@@ -64,9 +64,9 @@ struct TabHeader<Accessory: View>: View {
                     ForEach(actions) { item in
                         Button(action: item.action) {
                             Image(systemName: item.systemImage)
-                                .font(.system(size: 17, weight: .medium))
+                                .font(.system(size: HeaderButton.iconSize, weight: .medium))
                                 .foregroundStyle(item.isDisabled ? Color.secondary : Color.orange)
-                                .frame(width: 44, height: 44)
+                                .frame(width: HeaderButton.size, height: HeaderButton.size)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -91,6 +91,12 @@ struct TabHeader<Accessory: View>: View {
     }
 }
 
+/// The header buttons' size, the same everywhere (tabs, and the buttons above a note).
+enum HeaderButton {
+    static let iconSize: CGFloat = 21
+    static let size: CGFloat = 48
+}
+
 extension TabHeader where Accessory == EmptyView {
     init(title: String?, tab: AppTab, background: Color = Color(.systemGroupedBackground),
          actions: [TabHeaderAction] = [], detail: ((Date) -> String?)? = nil) {
@@ -108,9 +114,9 @@ struct SettingsButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "gearshape")
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: HeaderButton.iconSize, weight: .medium))
                 .foregroundStyle(.orange)
-                .frame(width: 44, height: 44)
+                .frame(width: HeaderButton.size, height: HeaderButton.size)
                 .contentShape(Circle())
                 // Liquid Glass, like the system's toolbar buttons (e.g. above a note).
                 .glassEffect(.regular.interactive(), in: .circle, isEnabled: !inPill)

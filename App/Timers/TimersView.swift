@@ -24,7 +24,11 @@ struct TimersView: View {
             .navigationTitle("Timers")
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
-                TabHeader(title: "Timers", tab: .timers) { _ in
+                // The stopwatch shares the pill with the settings button.
+                TabHeader(title: "Timers", tab: .timers, actions: [
+                    TabHeaderAction(systemImage: "stopwatch", label: "Start Stopwatch",
+                                    isDisabled: !stopwatch.stopwatch.isReset) { stopwatch.start() },
+                ]) { _ in
                     let running = controller.timers.filter { $0.state != .paused }.count
                     let paused = controller.timers.count - running
                     switch (running, paused) {
@@ -36,34 +40,7 @@ struct TimersView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                // New Timer, and Stopwatch beside it while the stopwatch isn't in use.
-                HStack(spacing: 10) {
-                    Button { showNew = true } label: {
-                        Label("New Timer", systemImage: "plus")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .shadow(color: .orange.opacity(0.25), radius: 10, y: 4)
-
-                    if stopwatch.stopwatch.isReset {
-                        Button { stopwatch.start() } label: {
-                            Label("Stopwatch", systemImage: "stopwatch")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity) // same width as New Timer
-                                .padding(.vertical, 8)
-                        }
-                        .buttonStyle(.bordered)
-                        .transition(.opacity)
-                    }
-                }
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .frame(maxWidth: 400)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-                .animation(.snappy, value: stopwatch.stopwatch.isReset)
+                BottomActionButton(title: "New Timer", systemImage: "plus") { showNew = true }
             }
             .animation(.default, value: controller.timers)
             .onChange(of: AppNavigation.shared.linkOpenCount) {
@@ -94,20 +71,25 @@ struct TimersView: View {
         List {
             if !stopwatch.stopwatch.isReset {
                 Section("Stopwatch") {
-                    StopwatchRow(controller: stopwatch)
-                        .swipeActions {
-                            Button("Reset", systemImage: "arrow.counterclockwise", role: .destructive) { stopwatch.reset() }
-                                .tint(.red)
+                    // One row, laps included, so swiping moves the whole stopwatch.
+                    VStack(spacing: 0) {
+                        StopwatchRow(controller: stopwatch)
+                        ForEach(stopwatch.stopwatch.lapSplits(), id: \.number) { lap in
+                            Divider()
+                            HStack {
+                                Text("Lap \(lap.number)")
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(Stopwatch.format(lap.split))
+                                    .monospacedDigit()
+                            }
+                            .font(.subheadline)
+                            .padding(.vertical, 10)
                         }
-                    ForEach(stopwatch.stopwatch.lapSplits(), id: \.number) { lap in
-                        HStack {
-                            Text("Lap \(lap.number)")
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Text(Stopwatch.format(lap.split))
-                                .monospacedDigit()
-                        }
-                        .font(.subheadline)
+                    }
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) { stopwatch.reset() }
+                            .tint(.red)
                     }
                 }
             }
@@ -117,7 +99,8 @@ struct TimersView: View {
                     ForEach(controller.timers) { timer in
                         TimerRow(timer: timer)
                             .swipeActions {
-                                Button("Cancel", role: .destructive) { controller.cancel(timer.id) }
+                                Button("Delete", systemImage: "trash", role: .destructive) { controller.cancel(timer.id) }
+                                    .tint(.red)
                             }
                     }
                 }
@@ -157,7 +140,7 @@ struct TimersView: View {
                         .padding(.vertical, 6)
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .contextMenu {
-                            Button("Reset", systemImage: "arrow.counterclockwise", role: .destructive) { stopwatch.reset() }
+                            Button("Delete", systemImage: "trash", role: .destructive) { stopwatch.reset() }
                         }
                     }
                     .frame(width: 340)
@@ -174,7 +157,7 @@ struct TimersView: View {
                                     .padding(.vertical, 12)
                                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                                     .contextMenu {
-                                        Button("Cancel", systemImage: "xmark", role: .destructive) { controller.cancel(timer.id) }
+                                        Button("Delete", systemImage: "trash", role: .destructive) { controller.cancel(timer.id) }
                                     }
                             }
                         }

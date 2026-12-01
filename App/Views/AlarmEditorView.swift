@@ -43,8 +43,8 @@ struct AlarmEditorView: View {
                     Text(repeatFooter)
                 }
 
-                // Only for an alarm that rings once.
-                if draft.weekdays.isEmpty {
+                // Only when editing an alarm that rings once (not in New Alarm).
+                if !isNew && draft.weekdays.isEmpty {
                     Section {
                         Toggle("Delete After It Rings", isOn: $draft.deletesAfterRinging)
                     } footer: {
@@ -79,6 +79,9 @@ struct AlarmEditorView: View {
                     }
                 }
             }
+            // One gray all the way down, past the bottom of the form too.
+            .scrollContentBackground(.hidden)
+            .background(Color(.systemGroupedBackground))
             .navigationTitle(isNew ? "Add Alarm" : "Edit Alarm")
             .navigationBarTitleDisplayMode(.inline)
             // The same big bottom button as the tabs; swipe the sheet down to cancel.

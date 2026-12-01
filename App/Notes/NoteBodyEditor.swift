@@ -27,6 +27,8 @@ final class ChecklistTextView: UITextView {
     var onPasteImage: ((UIImage) -> Void)?
     /// The width changed (rotation, Split View): pictures need new heights.
     var onWidthChange: (() -> Void)?
+    /// Delete on a picture's menu (the picture's position among the note's pictures).
+    var onDeletePicture: ((Int) -> Void)?
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -37,6 +39,9 @@ final class ChecklistTextView: UITextView {
         updateCircles()
         updatePictures()
     }
+
+    /// The round checkbox's size for the note's text size.
+    static func circleSize(for font: UIFont) -> CGFloat { font.pointSize * 1.25 }
 
     // MARK: Pasting pictures
 
@@ -75,7 +80,10 @@ final class ChecklistTextView: UITextView {
             view.clipsToBounds = true
             view.layer.cornerRadius = 12
             view.layer.cornerCurve = .continuous
-            view.isUserInteractionEnabled = false
+            // Touch and hold a picture: Copy or Delete.
+            view.isUserInteractionEnabled = true
+            view.addInteraction(UIContextMenuInteraction(delegate: self))
+            view.tag = pictures.count
             addSubview(view)
             pictures.append(view)
         }
@@ -114,7 +122,7 @@ final class ChecklistTextView: UITextView {
             addSubview(image)
             circles.append(image)
         }
-        let size = (font?.pointSize ?? 17) * 1.25
+        let size = Self.circleSize(for: font ?? UIFont.preferredFont(forTextStyle: .body))
         let symbolConfig = UIImage.SymbolConfiguration(pointSize: size * 0.9, weight: .regular)
         for (index, circle) in circles.enumerated() {
             guard index < items.count,
@@ -132,9 +140,8 @@ final class ChecklistTextView: UITextView {
             // Center on the text's capital letters (from the line's baseline), not on the box
             // character's line box: ☐ comes from a symbol font with a taller line.
             let capHeight = (font ?? UIFont.preferredFont(forTextStyle: .body)).capHeight
-            let fromBaseline = baseline(atOffset: items[index].range.location).map { $0 - capHeight / 2 }
-            let centerY = fromBaseline.flatMap { (box.minY...box.maxY).contains($0) ? $0 : nil } ?? box.midY
-            circle.frame = CGRect(x: box.midX - size / 2, y: centerY - size / 2, width: size, height: size)
+            let centerY = baseline(atOffset: items[index].range.location).map { $0 - capHeight / 2 } ?? box.midY
+            circle.frame = CGRect(x: box.minX, y: centerY - size / 2, width: size, height: size)
             circle.isHidden = false
         }
     }
@@ -179,6 +186,7 @@ struct NoteBodyEditor: UIViewRepresentable {
         commands.coordinator = context.coordinator
         view.onPasteImage = { [weak coordinator = context.coordinator] image in coordinator?.pasteImage(image) }
         view.onWidthChange = { [weak coordinator = context.coordinator] in coordinator?.restyle() }
+        view.onDeletePicture = { [weak coordinator = context.coordinator] index in coordinator?.deletePicture(at: index) }
         view.text = text
         context.coordinator.restyle()
         return view
@@ -218,6 +226,36 @@ struct NoteBodyEditor: UIViewRepresentable {
 
         func textViewDidEndEditing(_ textView: UITextView) {
             if parent.isEditing { parent.isEditing = false }
+        }
+
+        /// The cursor never rests on a picture's (hidden) line: it moves to the line below (or the
+        /// end of the line above, at the picture's start), so typing never lands inside a picture.
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            let selection = textView.selectedRange
+            guard selection.length == 0, textView.markedTextRange == nil else { return }
+            let text = textView.text ?? ""
+            guard let line = NoteImageText.images(in: text).first(where: {
+                selection.location >= $0.range.location && selection.location <= NSMaxRange($0.range)
+            })?.range else { return }
+            let ns = text as NSString
+            if selection.location == line.location, line.location > 0 {
+                textView.selectedRange = NSRange(location: line.location - 1, length: 0)
+            } else if NSMaxRange(line) < ns.length {
+                textView.selectedRange = NSRange(location: NSMaxRange(line) + 1, length: 0)
+            } else {
+                // The picture is last: give it a line below to type on.
+                DispatchQueue.main.async { [weak self] in self?.replace(with: text + "\n", caret: ns.length + 1) }
+            }
+        }
+
+        /// Delete on a picture's menu.
+        func deletePicture(at index: Int) {
+            guard let textView else { return }
+            let text = textView.text ?? ""
+            let pictures = NoteImageText.images(in: text)
+            guard index < pictures.count else { return }
+            let range = NoteImageText.expandedDeletion(pictures[index].range, in: text) ?? pictures[index].range
+            replace(with: (text as NSString).replacingCharacters(in: range, with: ""), caret: range.location)
         }
 
         func textViewDidChange(_ textView: UITextView) {
@@ -358,12 +396,15 @@ struct NoteBodyEditor: UIViewRepresentable {
             let storage = textView.textStorage
             let text = textView.text ?? ""
             let font = Self.bodyFont
-            let boxFont = UIFont.systemFont(ofSize: font.pointSize * 1.3, weight: .regular)
+            // The hidden box character is tiny (so its line is exactly as tall as the text, and the
+            // text sits centered like any other line) and spaced out to make room for the circle.
+            let boxFont = UIFont.systemFont(ofSize: 2)
+            let boxRoom = ChecklistTextView.circleSize(for: font) - 1.5
             storage.beginEditing()
             storage.setAttributes([.font: font, .foregroundColor: UIColor.label], range: NSRange(location: 0, length: storage.length))
             for line in NoteChecklist.lines(in: text) where line.kind == .unchecked || line.kind == .checked {
                 // The box character is invisible: a round checkbox is drawn over it.
-                storage.addAttributes([.foregroundColor: UIColor.clear, .font: boxFont],
+                storage.addAttributes([.foregroundColor: UIColor.clear, .font: boxFont, .kern: boxRoom],
                                       range: NSRange(location: line.range.location, length: 1))
                 if line.kind == .checked, line.range.length > NoteChecklist.prefixLength {
                     storage.addAttributes([.strikethroughStyle: NSUnderlineStyle.single.rawValue,
@@ -388,6 +429,26 @@ struct NoteBodyEditor: UIViewRepresentable {
             storage.endEditing()
             textView.typingAttributes = [.font: font, .foregroundColor: UIColor.label]
             (textView as? ChecklistTextView)?.setNeedsLayout() // move the round checkboxes
+        }
+    }
+}
+
+// MARK: - Picture menu
+
+extension ChecklistTextView: UIContextMenuInteractionDelegate {
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        guard let view = interaction.view as? UIImageView, let image = view.image else { return nil }
+        let index = view.tag
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            UIMenu(children: [
+                UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
+                    UIPasteboard.general.image = image
+                },
+                UIAction(title: "Delete", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
+                    self?.onDeletePicture?(index)
+                },
+            ])
         }
     }
 }
