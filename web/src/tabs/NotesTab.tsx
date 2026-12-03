@@ -144,8 +144,31 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
     }
   }, [note.body])
 
-  const edit = (changes: Partial<Note>) =>
+  // Undo and Redo (NoteHistory in the app): a snapshot before each change, typing grouped by pauses.
+  type Snapshot = { title: string; body: string }
+  const undoStack = useRef<Snapshot[]>([])
+  const redoStack = useRef<Snapshot[]>([])
+  const lastChange = useRef(0)
+  const [, rerender] = useState(0)
+  const apply = (changes: Partial<Note>) =>
     update((d) => ({ ...d, notes: d.notes.map((n) => (n.id === note.id ? { ...n, ...changes, updatedAt: Date.now() } : n)) }))
+  const edit = (changes: Partial<Note>) => {
+    const now = Date.now()
+    if (!undoStack.current.length || now - lastChange.current > 1000) undoStack.current.push({ title: note.title, body: note.body })
+    lastChange.current = now
+    redoStack.current = []
+    apply(changes)
+    rerender((x) => x + 1)
+  }
+  const step = (from: React.MutableRefObject<Snapshot[]>, to: React.MutableRefObject<Snapshot[]>) => {
+    const state = from.current.pop()
+    if (!state) return
+    to.current.push({ title: note.title, body: note.body })
+    lastChange.current = 0
+    apply(state)
+    rerender((x) => x + 1)
+  }
+  const [moreMenu, setMoreMenu] = useState(false)
   // The cursor position to restore once React has put the new text in the textarea.
   const pendingCaret = useRef<number | null>(null)
   useLayoutEffect(() => {
@@ -173,16 +196,25 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
       <div className="header plain" style={{ background: 'var(--bg)', justifyContent: 'space-between' }}>
         {/* Beside the list (Mac window) there's nothing to go back to. */}
         {besideList ? <span /> : <button className="text-btn" style={{ fontSize: 17 }} onClick={onBack}>‹ Notes</button>}
-        {/* One glass pill, as iOS groups toolbar buttons. */}
-        <div className="header-pill">
-          <button className="icon-btn" aria-label={copied === note.id ? 'Copied' : 'Copy All'} title="Copy All" onClick={() => copy(note)}>{copied === note.id ? '✓' : '⧉'}</button>
-          <button className="icon-btn" aria-label="Clear Note" title="Clear Note" disabled={!note.body} onClick={() => setConfirm('clear')}>⌫</button>
-          <button className="icon-btn red" aria-label="Delete Note" title="Delete Note" onClick={() => setConfirm('delete')}>🗑︎</button>
+        {/* Undo and Redo always there; Copy All, Clear and Delete in one menu. */}
+        <div style={{ display: 'flex', gap: 8, position: 'relative' }}>
+          <div className="header-pill">
+            <button className="icon-btn" aria-label="Undo" title="Undo" disabled={!undoStack.current.length} onClick={() => step(undoStack, redoStack)}>↶</button>
+            <button className="icon-btn" aria-label="Redo" title="Redo" disabled={!redoStack.current.length} onClick={() => step(redoStack, undoStack)}>↷</button>
+          </div>
+          <button className="icon-btn" aria-label={copied === note.id ? 'Copied' : 'More'} onClick={() => setMoreMenu(!moreMenu)}>{copied === note.id ? '✓' : '⋯'}</button>
+          {moreMenu && (
+            <div className="list-menu more-menu" role="menu">
+              <button role="menuitem" disabled={!note.title && !note.body} onClick={() => { copy(note); setMoreMenu(false) }}><span>Copy All</span><span className="list-menu-icon">⧉</span></button>
+              <button role="menuitem" disabled={!note.body} onClick={() => { setConfirm('clear'); setMoreMenu(false) }}><span>Clear</span><span className="list-menu-icon">⌫</span></button>
+              <button role="menuitem" className="red" onClick={() => { setConfirm('delete'); setMoreMenu(false) }}><span>Delete</span><span className="list-menu-icon">🗑︎</span></button>
+            </div>
+          )}
         </div>
       </div>
-      {confirm === 'clear' && <Alert title="Clear this note?" message="Everything you wrote is removed. The title stays." action="Clear"
+      {confirm === 'clear' && <Alert title="Clear this note?" message="Everything you wrote is removed. The title stays. Undo brings it back." action="Clear"
         onCancel={() => setConfirm(null)} onConfirm={() => { edit({ body: '' }); setConfirm(null) }} />}
-      {confirm === 'delete' && <Alert title="Delete this note?" message="This can't be undone." action="Delete"
+      {confirm === 'delete' && <Alert title="Delete this note?" message="It stays in Recently Deleted (Notes settings) for 30 days." action="Delete"
         onCancel={() => setConfirm(null)} onConfirm={() => { update((d) => ({ ...d, notes: trashNote(d.notes, note.id) })); onBack() }} />}
       {/* Tapping the empty space below the text keeps writing at the end. */}
       <div className="note-editor" style={{ background: 'var(--bg)', minHeight: '100%' }}

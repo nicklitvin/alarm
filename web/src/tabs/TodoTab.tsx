@@ -206,6 +206,17 @@ function DueSheet({ todo, onClose }: { todo: Todo; onClose: () => void }) {
         <div style={{ padding: 12 }}><TimeOfDayChips value={due} onChange={setDue} /></div>
         <DeadlineInputs value={due} onChange={setDue} />
       </Section>
+      {/* Remind me later, like the reminder's notification buttons. */}
+      <Section header="Remind Me" footer="Tomorrow is a day after the deadline.">
+        <div className="row" style={{ gap: 10 }}>
+          <button className="btn gray grow" onClick={() => { setDue(Date.now() + 3600_000); onClose() }}>↻ In 1 Hour</button>
+          <button className="btn gray grow" onClick={() => {
+            let next = (live.due ?? Date.now()) + 86_400_000
+            while (next <= Date.now()) next += 86_400_000
+            setDue(next); onClose()
+          }}>☀︎ Tomorrow</button>
+        </div>
+      </Section>
     </Sheet>
   )
 }

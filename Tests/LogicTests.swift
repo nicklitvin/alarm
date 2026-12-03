@@ -490,6 +490,22 @@ check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 17, 17, 45)) == d(2026
 check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 20, 9, 0)) == d(2026, 11, 20, 18, 0), "a deadline days ago: the next day at that time that's still ahead")
 check(TodoItem.dayLater(than: nil, now: d(2026, 11, 17, 9, 0)) == d(2026, 11, 18, 9, 0), "no deadline: a day from now")
 
+// Undo and Redo in notes.
+var noteHistory = NoteHistory()
+let h0 = Date(timeIntervalSince1970: 0)
+noteHistory.record(.init(title: "", body: ""), at: h0)
+noteHistory.record(.init(title: "", body: "H"), at: h0.addingTimeInterval(0.3))   // same burst of typing
+noteHistory.record(.init(title: "", body: "He"), at: h0.addingTimeInterval(0.6))
+noteHistory.record(.init(title: "", body: "Hello"), at: h0.addingTimeInterval(5)) // after a pause: a new step
+let current = NoteHistory.State(title: "", body: "Hello world")
+let undone1 = noteHistory.undo(from: current)
+check(undone1?.body == "Hello", "undo steps back to before the last burst of typing")
+let undone2 = noteHistory.undo(from: undone1!)
+check(undone2?.body == "" && !noteHistory.canUndo, "…and again, to the start")
+check(noteHistory.redo(from: undone2!)?.body == "Hello" && noteHistory.canRedo, "redo goes forward again")
+noteHistory.record(.init(title: "", body: "Hello"), at: h0.addingTimeInterval(20))
+check(!noteHistory.canRedo, "typing after undo clears redo")
+
 // Searching notes: the text around the match, highlighted; small typos when nothing matches.
 let searchNotes = [
     Note(title: "Errands", body: "☐ Pick up the parcel from the post office before noon on Friday\n☐ Buy milk"),

@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.44.0",
+      "build": 98,
+      "date": "2026-12-03",
+      "title": "Undo in Notes",
+      "notes": [
+        "Notes have Undo and Redo buttons at the top, always there. Copy All, Clear and Delete moved into one ⋯ menu.",
+        "Remind yourself later right in the To-Do tab: swipe a to-do left for 1 Hour or Tomorrow, or use Remind Me in its deadline popup. Tomorrow means a day after the deadline."
+      ]
+    },
+    {
       "version": "1.43.0",
       "build": 97,
       "date": "2026-12-01",

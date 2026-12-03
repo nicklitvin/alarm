@@ -15,6 +15,10 @@ struct NoteEditorView: View {
     @State private var confirmClear = false
     @State private var bodyEditing = false
     @State private var commands = NoteEditorCommands()
+    /// Undo and Redo (the note's own history, see NoteHistory).
+    @State private var history = NoteHistory()
+    /// A state set by loading, Undo or Redo (not by typing): not recorded as a change.
+    @State private var expected: NoteHistory.State?
     @FocusState private var focus: Field?
 
     private enum Field { case title }
@@ -118,42 +122,35 @@ struct NoteEditorView: View {
         .animation(.snappy, value: bodyEditing)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Copy All, Clear and Delete as plain icons.
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    UIPasteboard.general.string = Note(title: title, body: text).copyText
-                    copied = true
-                    Task {
-                        try? await Task.sleep(for: .seconds(1.5))
-                        copied = false
-                    }
-                } label: {
-                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+            // Undo and Redo, always there; everything else in one menu.
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { undo() } label: {
+                    Image(systemName: "arrow.uturn.backward")
                         .imageScale(.large) // the same size as the tabs' header buttons
+                }
+                .disabled(!history.canUndo)
+                .accessibilityLabel("Undo")
+                Button { redo() } label: {
+                    Image(systemName: "arrow.uturn.forward")
+                        .imageScale(.large)
+                }
+                .disabled(!history.canRedo)
+                .accessibilityLabel("Redo")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Copy All", systemImage: "doc.on.doc") { copyAll() }
+                        .disabled(title.isEmpty && text.isEmpty)
+                    Button("Clear", systemImage: "eraser") { confirmClear = true }
+                        .disabled(text.isEmpty)
+                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                } label: {
+                    Image(systemName: copied ? "checkmark" : "ellipsis")
+                        .imageScale(.large)
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .sensoryFeedback(.success, trigger: copied) { _, now in now }
-                .accessibilityLabel(copied ? "Copied" : "Copy All")
-                .disabled(title.isEmpty && text.isEmpty)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    confirmClear = true
-                } label: {
-                    Image(systemName: "eraser")
-                        .imageScale(.large)
-                }
-                .accessibilityLabel("Clear Note")
-                .disabled(text.isEmpty)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(role: .destructive) {
-                    confirmDelete = true
-                } label: {
-                    Image(systemName: "trash")
-                        .imageScale(.large)
-                }
-                .accessibilityLabel("Delete Note")
+                .accessibilityLabel(copied ? "Copied" : "More")
             }
         }
         // Alerts (centered, no popover arrow) to confirm Clear and Delete.
@@ -161,7 +158,7 @@ struct NoteEditorView: View {
             Button("Clear", role: .destructive) { text = "" }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Everything you wrote is removed. The title stays.")
+            Text("Everything you wrote is removed. The title stays. Undo brings it back.")
         }
         .alert("Delete this note?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) {
@@ -170,11 +167,15 @@ struct NoteEditorView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This can't be undone.")
+            Text("It stays in Recently Deleted (Notes settings) for 30 days.")
         }
         .onAppear(perform: load)
-        .onChange(of: title) { save() }
-        .onChange(of: text) { save() }
+        .onChange(of: NoteHistory.State(title: title, body: text)) { old, new in
+            defer { save() }
+            guard loaded else { return }
+            if new == expected { expected = nil; return } // loaded, undone or redone: not a change
+            history.record(old)
+        }
         .onDisappear {
             if let note = controller.note(noteID), note.isEmpty { controller.delete(noteID) }
         }
@@ -182,10 +183,37 @@ struct NoteEditorView: View {
 
     private func load() {
         guard !loaded, let note = controller.note(noteID) else { return }
+        expected = NoteHistory.State(title: note.title, body: note.body)
         title = note.title
         text = note.body
         loaded = true
         if note.isEmpty { focus = .title }
+    }
+
+    private func undo() {
+        guard let state = history.undo(from: NoteHistory.State(title: title, body: text)) else { return }
+        apply(state)
+    }
+
+    private func redo() {
+        guard let state = history.redo(from: NoteHistory.State(title: title, body: text)) else { return }
+        apply(state)
+    }
+
+    private func apply(_ state: NoteHistory.State) {
+        expected = state
+        title = state.title
+        text = state.body
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    private func copyAll() {
+        UIPasteboard.general.string = Note(title: title, body: text).copyText
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
+        }
     }
 
     private func save() {

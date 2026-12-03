@@ -300,6 +300,52 @@ enum NoteSearch {
     }
 }
 
+/// Undo and Redo in the note editor. The editor rewrites its text for lists, checkboxes and
+/// pictures (which clears the system's own undo), so the note keeps its own history: a snapshot
+/// of the title and text before each change, with quick typing grouped into one step.
+struct NoteHistory {
+    struct State: Equatable {
+        var title: String
+        var body: String
+    }
+
+    /// Changes this close together are one step (a burst of typing).
+    static let groupingInterval: TimeInterval = 1
+    static let limit = 100
+
+    private(set) var undoStack: [State] = []
+    private(set) var redoStack: [State] = []
+    private var lastChange: Date = .distantPast
+
+    var canUndo: Bool { !undoStack.isEmpty }
+    var canRedo: Bool { !redoStack.isEmpty }
+
+    /// A change is about to replace `before`.
+    mutating func record(_ before: State, at now: Date = Date()) {
+        if undoStack.isEmpty || now.timeIntervalSince(lastChange) > Self.groupingInterval {
+            undoStack.append(before)
+            if undoStack.count > Self.limit { undoStack.removeFirst() }
+        }
+        lastChange = now
+        redoStack.removeAll()
+    }
+
+    /// Steps back: returns the state to show (nil if there's nothing to undo).
+    mutating func undo(from current: State) -> State? {
+        guard let previous = undoStack.popLast() else { return nil }
+        redoStack.append(current)
+        lastChange = .distantPast // the next change starts a new step
+        return previous
+    }
+
+    mutating func redo(from current: State) -> State? {
+        guard let next = redoStack.popLast() else { return nil }
+        undoStack.append(current)
+        lastChange = .distantPast
+        return next
+    }
+}
+
 /// Recently Deleted: deleted notes are kept for 30 days, then removed for good.
 enum NotesTrash {
     static let keepDays = 30

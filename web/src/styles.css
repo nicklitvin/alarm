@@ -483,7 +483,7 @@ textarea.instructions { width: 100%; border: none; outline: none; resize: vertic
 .header-pill { height: 44px; border-radius: 22px; }
 .header-pill button { width: 44px; height: 44px; font-size: 19px; }
 .header-pill .icon-btn { background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.sheet.small { height: 300px; }
+.sheet.small { height: 440px; }
 .widget-row .s.red { color: var(--red); }
 /* Up Next's alarm icons are black (white in dark mode), like the SF Symbol in the app. */
 /* The widgets' alarm clock, in orange (the emoji drawn as a solid silhouette). */
@@ -660,3 +660,6 @@ textarea.instructions { width: 100%; border: none; outline: none; resize: vertic
 .header-pill button { width: 48px; height: 48px; font-size: 21px; }
 .lap-line { display: flex; gap: 12px; padding: 10px 0 0; margin-top: 10px; border-top: 0.5px solid var(--separator); font-size: 15px; }
 .search-match { color: var(--orange); font-weight: 700; }
+.more-menu { position: absolute; top: 56px; right: 0; bottom: auto; z-index: 40; }
+.list-menu button.red, .list-menu button.red .list-menu-icon { color: var(--red); }
+.list-menu button:disabled { opacity: 0.4; }

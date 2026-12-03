@@ -49,7 +49,7 @@ struct TodoListView: View {
             }
             .sheet(item: $editingDue) { todo in
                 DueSheet(todo: todo)
-                    .presentationDetents([.height(todo.due == nil ? 290 : 350)])
+                    .presentationDetents([.height(todo.due == nil ? 400 : 460)])
                     .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $addingNew) {
@@ -203,6 +203,13 @@ struct TodoListView: View {
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash", role: .destructive) { controller.delete(todo.id) }
                 .tint(.red) // red like the other tabs (the app's orange tint would win otherwise)
+            // Later, like the reminder's notification buttons.
+            if !todo.isDone {
+                Button("Tomorrow", systemImage: "sunrise") { Task { await controller.snoozeToNextDay(todo.id) } }
+                    .tint(.indigo)
+                Button("1 Hour", systemImage: "clock.arrow.circlepath") { Task { await controller.snooze(todo.id) } }
+                    .tint(.orange)
+            }
         }
         .swipeActions(edge: .leading) {
             Button(todo.isDone ? "Undo" : "Done", systemImage: todo.isDone ? "arrow.uturn.backward" : "checkmark") {
@@ -416,6 +423,23 @@ private struct NewTodoSheet: View {
 struct DueSheet: View {
     @Environment(TodoController.self) private var controller
     @Environment(\.dismiss) private var dismiss
+
+    private func laterButton(_ title: String, systemImage: String, action: @escaping () async -> Void) -> some View {
+        Button {
+            Task {
+                await action()
+                dismiss()
+            }
+        } label: {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.orange)
+    }
     let todo: TodoItem
     @State private var date: Date
 
@@ -431,6 +455,20 @@ struct DueSheet: View {
                     .padding(.vertical, 4)
                 DeadlineDateTimeRows(date: $date)
             }
+            // Remind me later, like the reminder's notification buttons.
+            Section {
+                HStack(spacing: 10) {
+                    laterButton("In 1 Hour", systemImage: "clock.arrow.circlepath") { await controller.snooze(todo.id) }
+                    laterButton("Tomorrow", systemImage: "sunrise") { await controller.snoozeToNextDay(todo.id) }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            } header: {
+                Text("Remind Me")
+            } footer: {
+                Text("Tomorrow is a day after the deadline.")
+            }
+
             // Only when there is one to take off (this used to live in the full editor).
             if controller.todos.first(where: { $0.id == todo.id })?.due != nil {
                 Section {
