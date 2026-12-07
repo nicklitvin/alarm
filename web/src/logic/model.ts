@@ -128,6 +128,8 @@ export interface Settings {
   widgetShowsUntimedTodos: boolean
   /** Mac: the floating quick launcher (an X that opens a tab). */
   macLauncher?: boolean
+  /** Web preview only: show Talk as it looks on an iPhone that can't run Apple Intelligence. */
+  previewTalkUnsupported?: boolean
 }
 
 export const defaultSettings: Settings = {

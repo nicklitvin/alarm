@@ -490,6 +490,20 @@ check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 17, 17, 45)) == d(2026
 check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 20, 9, 0)) == d(2026, 11, 20, 18, 0), "a deadline days ago: the next day at that time that's still ahead")
 check(TodoItem.dayLater(than: nil, now: d(2026, 11, 17, 9, 0)) == d(2026, 11, 18, 9, 0), "no deadline: a day from now")
 
+// Talk's own timers (not the Timers tab's).
+var talkTimers = TalkTimerList()
+let tt0 = Date(timeIntervalSince1970: 1_000_000)
+let pasta = talkTimers.start(seconds: 600, label: "Pasta", now: tt0)
+let tea = talkTimers.start(seconds: 180, label: "Tea", now: tt0)
+check(talkTimers.matching("pasta").map(\.id) == [pasta.id] && talkTimers.matching("all").count == 2 && talkTimers.matching("").count == 2, "timers are found by name, or all of them")
+check(talkTimers.pause(pasta.id, now: tt0.addingTimeInterval(60)) && talkTimers.timers[0].remaining == 540, "pausing keeps the time left")
+check(talkTimers.addTime(pasta.id, seconds: 300, now: tt0.addingTimeInterval(70)) && talkTimers.timers[0].remaining == 840, "adding time to a paused timer")
+check(talkTimers.resume(pasta.id, now: tt0.addingTimeInterval(100)) && talkTimers.timers[0].fireDate == tt0.addingTimeInterval(940), "resuming counts down the rest")
+check(talkTimers.finish(now: tt0.addingTimeInterval(200)).map(\.id) == [tea.id] && talkTimers.timers[1].state == .ringing, "a timer whose time is up starts ringing")
+check(talkTimers.addTime(tea.id, seconds: 60, now: tt0.addingTimeInterval(210)) && talkTimers.timers[1].state == .running && talkTimers.timers[1].fireDate == tt0.addingTimeInterval(270), "more time on a finished timer counts down again")
+check(talkTimers.status(now: tt0.addingTimeInterval(240)).contains("Tea: 30 seconds left"), "status for the assistant → \(talkTimers.status(now: tt0.addingTimeInterval(240)))")
+check(talkTimers.cancel(tea.id) && talkTimers.timers.map(\.label) == ["Pasta"], "cancel removes it")
+
 // Undo and Redo in notes.
 var noteHistory = NoteHistory()
 let h0 = Date(timeIntervalSince1970: 0)

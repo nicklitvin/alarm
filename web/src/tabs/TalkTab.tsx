@@ -45,6 +45,19 @@ export function TalkTab() {
   }
 
   const wake = data.settings.wakeWordEnabled ? data.settings.wakeWord : null
+  if (data.settings.previewTalkUnsupported) {
+    // Switched off on devices that can't run the on-device model, and it says why.
+    return (
+      <>
+        <TabHeader tab="talk" actions={[]} />
+        <div className="talk-empty" style={{ paddingTop: 140 }}>
+          <div className="big">📵</div>
+          <h3>Not Available on This Device</h3>
+          Ask Me Anything runs Apple Intelligence's on-device model, which this device can't run. It needs an iPhone 15 Pro or newer, or an iPad or Mac with an M-series chip. Everything else in Alarmie works as usual.
+        </div>
+      </>
+    )
+  }
   return (
     <>
       {/* Clear Conversation shares one pill with the settings button. */}
@@ -52,17 +65,18 @@ export function TalkTab() {
       {confirmClear && <Alert title="Clear this conversation?" message="All messages are removed and the assistant starts fresh." action="Clear"
         onCancel={() => setConfirmClear(false)} onConfirm={() => { update((d) => ({ ...d, chat: [] })); setConfirmClear(false) }} />}
       {/* Running timers, like notifications at the top of the screen. */}
-      {data.timers.length > 0 && (
+      {/* Talk's own timers (set by asking), separate from the Timers tab. */}
+      {(data.talkTimers ?? []).length > 0 && (
         <div className="timer-banners">
-          {data.timers.map((t) => {
+          {(data.talkTimers ?? []).map((t) => {
             const left = t.state === 'running' ? Math.max(0, (t.fireDate - now) / 1000) : t.remaining
             const setTimer = (change: 'pause' | 'resume' | 'cancel') => update((d) => ({
-              ...d, timers: d.timers.flatMap((x) => x.id !== t.id ? [x] : change === 'cancel' ? []
+              ...d, talkTimers: (d.talkTimers ?? []).flatMap((x) => x.id !== t.id ? [x] : change === 'cancel' ? []
                 : change === 'pause' ? [{ ...x, state: 'paused' as const, remaining: Math.max(0, (x.fireDate - Date.now()) / 1000) }]
                 : [{ ...x, state: 'running' as const, fireDate: Date.now() + x.remaining * 1000 }]),
             }))
             return (
-              <div className="timer-banner" key={t.id} onClick={() => open({ tab: 'timers' })}>
+              <div className="timer-banner" key={t.id}>
                 <span className="tb-icon">{t.state === 'ringing' ? '🔔' : '⏱'}</span>
                 <div className="grow">
                   <div className="tb-title">{t.label || durationName(t.duration)}</div>

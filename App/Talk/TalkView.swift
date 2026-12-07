@@ -5,22 +5,25 @@ struct TalkView: View {
     @State private var model = TalkModel.shared
     @FocusState private var inputFocused: Bool
     @State private var confirmClear = false
-    @State private var timers = TimerController.shared
+    @State private var timers = TalkTimerController.shared
     /// The conversation's widest width (wider windows center it).
     private static let columnWidth: CGFloat = 760
 
     var body: some View {
         NavigationStack {
             Group {
-                if let reason = model.unavailableReason {
+                if let unavailable = model.unavailable {
+                    // Switched off on devices that can't run the model, and it says why.
                     ContentUnavailableView {
-                        Label("Talk Unavailable", systemImage: "apple.intelligence")
+                        Label(unavailable.title, systemImage: unavailable.systemImage)
                     } description: {
-                        Text(reason)
+                        Text(unavailable.message)
                     } actions: {
-                        Button("Try Again") { model.prepare() }
-                            .buttonStyle(.bordered)
-                            .buttonBorderShape(.capsule)
+                        if unavailable.canRetry {
+                            Button("Try Again") { model.prepare() }
+                                .buttonStyle(.bordered)
+                                .buttonBorderShape(.capsule)
+                        }
                     }
                 } else {
                     conversation
@@ -355,9 +358,10 @@ private struct AttachmentCard: View {
 // MARK: - Running timers
 
 /// Each running, paused or finished timer as a card at the top of Talk, like a notification:
-/// its name and time left, with pause/resume and cancel. Tapping it opens the Timers tab.
+/// its name and time left, with pause/resume and cancel. These are Talk's own timers (set by
+/// asking), separate from the Timers tab.
 private struct ActiveTimerBanners: View {
-    @State private var controller = TimerController.shared
+    @State private var controller = TalkTimerController.shared
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -409,8 +413,6 @@ private struct ActiveTimerBanners: View {
         .padding(.vertical, 10)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-        .contentShape(Rectangle())
-        .onTapGesture { AppNavigation.shared.tab = .timers }
     }
 
     private func bannerButton(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {

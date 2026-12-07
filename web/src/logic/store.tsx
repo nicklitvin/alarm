@@ -24,6 +24,8 @@ export interface AppData {
   settings: Settings
   /** Pictures pasted into notes, by ID (small JPEG data URLs; the app saves files). */
   noteImages?: Record<string, string>
+  /** Timers set by asking Ask Me Anything. They live only in that tab, not the Timers tab. */
+  talkTimers?: TimerItem[]
 }
 
 const STORAGE_KEY = 'alarm-web-preview-v1'
@@ -108,8 +110,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const id = setInterval(() => {
       const t = Date.now()
       setNow(t)
-      setData((d) => d.timers.some((x) => x.state === 'running' && x.fireDate <= t)
-        ? { ...d, timers: d.timers.map((x) => (x.state === 'running' && x.fireDate <= t ? { ...x, state: 'ringing' } : x)) }
+      const done = (x: TimerItem) => x.state === 'running' && x.fireDate <= t
+      const finish = (list: TimerItem[]) => list.map((x) => (done(x) ? { ...x, state: 'ringing' as const } : x))
+      setData((d) => d.timers.some(done) || (d.talkTimers ?? []).some(done)
+        ? { ...d, timers: finish(d.timers), talkTimers: finish(d.talkTimers ?? []) }
         : d)
     }, 500)
     return () => clearInterval(id)

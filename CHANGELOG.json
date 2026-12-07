@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.45.0",
+      "build": 99,
+      "date": "2026-12-07",
+      "title": "Ask Me Anything, Unlocked",
+      "notes": [
+        "Ask Me Anything now answers any question, on any topic.",
+        "It has its own timers, right in the chat: ask it to set, check, pause, resume, add time to or stop a timer. They don't touch your Timers tab, and you get a notification when one ends.",
+        "On iPhones that can't run Apple Intelligence (older than iPhone 15 Pro), Ask Me Anything is switched off and tells you why."
+      ]
+    },
+    {
       "version": "1.44.0",
       "build": 98,
       "date": "2026-12-03",

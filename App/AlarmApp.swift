@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ = TimerController.shared
         _ = AlarmController.shared
         _ = TodoController.shared
+        _ = TalkTimerController.shared
 
         // Control Center buttons, Siri and Shortcuts reach the assistant through these.
         AssistantBridge.ask = { request in
@@ -103,6 +104,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             await MainActor.run {
                 if content.categoryIdentifier == TodoReminders.categoryID {
                     AppNavigation.shared.open(todoID.map(DeepLink.todo) ?? .todos)
+                } else if content.categoryIdentifier == TalkTimerController.categoryID {
+                    // A timer set in Ask Me Anything lives in that tab.
+                    AppNavigation.shared.open(.talk)
                 } else {
                     AppNavigation.shared.open(.alarms)
                 }

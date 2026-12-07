@@ -36,8 +36,10 @@ final class TalkModel {
         didSet { TalkSnapshot.save(messages.map(\.snapshot)) }
     }
     private(set) var isResponding = false
-    /// Why the on-device model can't be used, if it can't.
-    private(set) var unavailableReason: String?
+    /// Why Ask Me Anything can't be used on this device, if it can't. Talk is then switched off
+    /// (no message field, no Live Talk) and says why.
+    private(set) var unavailable: TalkUnavailable?
+    var unavailableReason: String? { unavailable?.message }
     /// Brief hint shown after a sentence was ignored for lacking the wake word.
     private(set) var ignoredHint: String?
     /// True for a few seconds after only the wake word was said: the next sentence needs no wake word.
@@ -70,8 +72,11 @@ final class TalkModel {
 
     /// Checks model availability and warms the model up so the first reply is fast.
     func prepare() {
-        unavailableReason = Self.availabilityMessage()
-        guard unavailableReason == nil else { return }
+        unavailable = TalkUnavailable.current()
+        guard unavailable == nil else {
+            if isLive { toggleLive() }
+            return
+        }
         currentSession().prewarm()
     }
 
@@ -92,6 +97,9 @@ final class TalkModel {
             voice.stop()
             awaitingFollowUp = false
         } else {
+            // Switched off on devices that can't run the model; the tab says why.
+            unavailable = TalkUnavailable.current()
+            guard unavailable == nil else { return }
             Task { await voice.start() }
         }
     }
@@ -172,9 +180,9 @@ final class TalkModel {
     }
 
     private func ask(_ text: String) async throws -> String {
-        if let reason = Self.availabilityMessage() {
-            unavailableReason = reason
-            return reason
+        if let reason = TalkUnavailable.current() {
+            unavailable = reason
+            return reason.message
         }
         do {
             return try await currentSession().respond(to: text).content
@@ -194,8 +202,8 @@ final class TalkModel {
             return session
         }
         let fresh = LanguageModelSession(
-            // Timers only: the assistant can't read or change alarms, to-dos, notes, the stopwatch or
-            // settings. Running timers show as cards at the top of the Talk screen.
+            // Its only tools are its own timers, which live in this chat (TalkTimerController),
+            // not in the Timers tab. They show as cards at the top of the Talk screen.
             tools: [SetTimerTool(), ControlTimersTool()],
             instructions: Self.instructions()
         )
@@ -208,18 +216,20 @@ final class TalkModel {
     private static func instructions() -> String {
         let now = Date().formatted(.dateTime.weekday(.wide).month(.wide).day().year().hour().minute())
         return """
-        You are a friendly, quick assistant inside Alarmie, the user's alarm clock app.
-        Your only tools are for countdown timers: start one (setTimer), and pause, resume or cancel \
-        timers (controlTimers). Running timers show at the top of the screen, so don't repeat their \
-        time left unless asked.
-        You can't see or change alarms, to-dos, notes, the stopwatch or settings. If asked, say \
-        briefly that you can only help with timers here and they can use that tab. Otherwise just \
-        answer the question.
-        Reply in one or two short sentences of plain text with no markdown, lists or emoji, \
-        because replies may be read aloud.
-        Rules:
-        - Countdowns like "in 10 minutes" or "set a pasta timer" are timers (setTimer, in seconds).
-        - Only say something was done if a tool's result confirms it. If a tool reports a problem, say so.
+        You are a friendly, knowledgeable assistant called Ask Me Anything, inside the Alarmie app.
+        Answer any question the user asks, on any topic: facts, explanations, advice, ideas, \
+        writing, math, recipes, trivia or just conversation. Give a real, direct answer; don't \
+        redirect them elsewhere or refuse because a topic isn't about the app.
+        You also have your own countdown timers, which live in this chat (not in the app's Timers \
+        tab): start one with setTimer (length in seconds), and check, pause, resume, add time to \
+        or cancel them with controlTimers. Running timers show at the top of the screen.
+        Reply in plain text with no markdown, tables or emoji, because replies may be read aloud. \
+        Keep answers short unless the user asks for detail.
+        Rules for timers:
+        - "Set a timer for 10 minutes" or "pasta timer for 9 minutes" means setTimer.
+        - "Stop", "cancel", "pause", "resume", "add 2 minutes" or "how long is left" means \
+        controlTimers with the matching action.
+        - Only say a timer changed if the tool's result confirms it.
         The current date and time is \(now).
         """ + customInstructionsBlock()
     }
@@ -231,7 +241,7 @@ final class TalkModel {
         return """
 
         The user's own instructions, for every conversation and reply. Follow them, as long as \
-        they don't stop you from using your tools correctly or from being truthful about what was done:
+        they don't stop you from using your timers correctly or from being truthful about what was done:
         \(custom)
         """
     }
@@ -263,23 +273,6 @@ final class TalkModel {
         }
     }
 
-    private static func availabilityMessage() -> String? {
-        switch SystemLanguageModel.default.availability {
-        case .available:
-            return nil
-        case .unavailable(.deviceNotEligible):
-            return "Talk uses Apple Intelligence's on-device model, which this iPhone doesn't support."
-        case .unavailable(.appleIntelligenceNotEnabled):
-            return "Turn on Apple Intelligence in Settings to use Talk."
-        case .unavailable(.modelNotReady):
-            return "The on-device model is still downloading. Try again in a few minutes."
-        case .unavailable:
-            return "The on-device model isn't available right now."
-        @unknown default:
-            return "The on-device model isn't available right now."
-        }
-    }
-
     private static func describe(_ error: Error) -> String {
         if let error = error as? LanguageModelSession.GenerationError {
             switch error {
@@ -292,5 +285,47 @@ final class TalkModel {
             }
         }
         return "Something went wrong. Please try again."
+    }
+}
+
+/// Why Ask Me Anything can't run here. It needs Apple Intelligence's on-device model, which only
+/// some devices have (iPhone 15 Pro and newer, and iPads and Macs with an M-series chip).
+struct TalkUnavailable: Equatable {
+    let title: String
+    let message: String
+    let systemImage: String
+    /// Worth trying again later (the model is downloading, or Apple Intelligence can be turned on).
+    let canRetry: Bool
+
+    static func current() -> TalkUnavailable? {
+        switch SystemLanguageModel.default.availability {
+        case .available:
+            return nil
+        case .unavailable(.deviceNotEligible):
+            return TalkUnavailable(
+                title: "Not Available on This Device",
+                message: "Ask Me Anything runs Apple Intelligence's on-device model, which this device can't run. It needs an iPhone 15 Pro or newer, or an iPad or Mac with an M-series chip. Everything else in Alarmie works as usual.",
+                systemImage: "iphone.slash", canRetry: false)
+        case .unavailable(.appleIntelligenceNotEnabled):
+            return TalkUnavailable(
+                title: "Turn On Apple Intelligence",
+                message: "Ask Me Anything runs on Apple Intelligence. Turn it on in Settings → Apple Intelligence & Siri, then come back.",
+                systemImage: "apple.intelligence", canRetry: true)
+        case .unavailable(.modelNotReady):
+            return TalkUnavailable(
+                title: "Getting Ready",
+                message: "Apple Intelligence is still downloading its model. Ask Me Anything will work once it's done; try again in a few minutes.",
+                systemImage: "arrow.down.circle", canRetry: true)
+        case .unavailable:
+            return TalkUnavailable(
+                title: "Not Available Right Now",
+                message: "Apple Intelligence's on-device model isn't available right now. Try again later.",
+                systemImage: "apple.intelligence", canRetry: true)
+        @unknown default:
+            return TalkUnavailable(
+                title: "Not Available Right Now",
+                message: "Apple Intelligence's on-device model isn't available right now. Try again later.",
+                systemImage: "apple.intelligence", canRetry: true)
+        }
     }
 }

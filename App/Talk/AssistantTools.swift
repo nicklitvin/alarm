@@ -60,9 +60,11 @@ struct ListItemsTool: Tool {
 
 // MARK: - Timers
 
+// Talk's own timers (TalkTimerController): they live in the chat, not the Timers tab.
+
 struct SetTimerTool: Tool {
     let name = "setTimer"
-    let description = "Starts a countdown timer."
+    let description = "Starts a countdown timer in this chat."
 
     @Generable
     struct Arguments {
@@ -74,61 +76,62 @@ struct SetTimerTool: Tool {
 
     func call(arguments: Arguments) async throws -> String {
         let seconds = min(max(arguments.seconds, 1), 24 * 3600)
-        let label = arguments.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        do {
-            let timer = try await TimerController.shared.start(duration: TimeInterval(seconds), label: label)
-            return "Started a timer for \(TimeFormat.durationName(timer.duration))\(label.isEmpty ? "" : " called \(label)")."
-        } catch {
-            return "Couldn't start the timer: \(error.localizedDescription)"
-        }
+        let timer = await TalkTimerController.shared.start(seconds: TimeInterval(seconds), label: arguments.label)
+        return "Started a timer for \(TimeFormat.durationName(timer.duration))\(timer.label.isEmpty ? "" : " called \(timer.label)")."
     }
 }
 
 struct ControlTimersTool: Tool {
     let name = "controlTimers"
-    let description = "Pauses, resumes or cancels a countdown timer by name, or all timers if the name is empty."
+    let description = "Checks, pauses, resumes, adds time to, or cancels (stops) timers in this chat, by name or all of them."
 
     @Generable
     enum Action {
-        case pause, resume, cancel
+        case check, pause, resume, addTime, cancel
     }
 
     @Generable
     struct Arguments {
         var action: Action
-        @Guide(description: "Timer name, or empty for all")
+        @Guide(description: "Timer name, or empty for all timers")
         var label: String
+        @Guide(description: "For addTime: seconds to add, e.g. 120 for 2 minutes")
+        var seconds: Int?
     }
 
     func call(arguments: Arguments) async throws -> String {
-        let label = arguments.label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let action = arguments.action
-        let changed: [String] = await MainActor.run { () -> [String] in
-            let controller = TimerController.shared
-            let matches = controller.timers.filter { timer in
-                guard label.isEmpty || timer.title.lowercased().contains(label) else { return false }
-                switch action {
-                case .pause: return timer.state == .running
-                case .resume: return timer.state == .paused
-                case .cancel: return true
+        await MainActor.run { () -> String in
+            let controller = TalkTimerController.shared
+            if case .check = arguments.action { return controller.status() }
+            let targets = controller.matching(arguments.label).filter { timer in
+                switch arguments.action {
+                case .pause: timer.state == .running
+                case .resume: timer.state == .paused
+                case .check, .addTime, .cancel: true
                 }
             }
-            for timer in matches {
-                switch action {
-                case .pause: controller.pause(timer.id)
-                case .resume: controller.resume(timer.id)
-                case .cancel: controller.cancel(timer.id)
-                }
+            guard !targets.isEmpty else {
+                return controller.timers.isEmpty ? "There are no timers." : "No matching timer. Timers:\n" + controller.status()
             }
-            return matches.map(\.title)
+            let names = targets.map(\.title).joined(separator: ", ")
+            switch arguments.action {
+            case .check:
+                return controller.status()
+            case .pause:
+                targets.forEach { controller.pause($0.id) }
+                return "Paused: \(names)."
+            case .resume:
+                targets.forEach { controller.resume($0.id) }
+                return "Resumed: \(names)."
+            case .addTime:
+                let seconds = TimeInterval(min(max(arguments.seconds ?? 60, 1), 24 * 3600))
+                targets.forEach { controller.addTime($0.id, seconds: seconds) }
+                return "Added \(TimeFormat.durationName(seconds)) to \(names)."
+            case .cancel:
+                targets.forEach { controller.cancel($0.id) }
+                return "Cancelled: \(names)."
+            }
         }
-        let (verb, none): (String, String) = switch action {
-        case .pause: ("Paused", "No running timer matches.")
-        case .resume: ("Resumed", "No paused timer matches.")
-        case .cancel: ("Cancelled", "No matching timer.")
-        }
-        guard !changed.isEmpty else { return none }
-        return "\(verb): \(changed.joined(separator: ", "))."
     }
 }
 

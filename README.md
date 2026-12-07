@@ -21,10 +21,11 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
   - Open any tab's settings → **About & Updates** to see your version and the patch notes for every release.
   - A "What's New" screen appears the first time you open a new version.
 - **Siri and Shortcuts.** Ask the assistant through Siri ("Ask Alarmie"), Spotlight, Shortcuts and the Action button.
-- **Talk tab.** A private assistant that runs entirely on your iPhone using Apple's on-device model:
+- **Talk tab (Ask Me Anything).** A private assistant that runs entirely on your iPhone using Apple's on-device model:
+  - Ask it anything, on any topic. The app adds no topic limits of its own (Apple's on-device model still has its own built-in safety filter, which apps can't turn off).
   - Tap the waveform for hands-free **Live Talk**: it listens, replies out loud and listens again. You can still type at any time.
-  - Its only tools are **timers**: start, pause, resume and cancel ("set a pasta timer for 9 minutes", "pause my timer"). It can't see or change alarms, to-dos, notes, the stopwatch or settings, and otherwise just answers questions.
-  - Running timers show as notification-style cards at the top of the Talk screen, with pause/resume and cancel.
+  - It has its own **timers**, separate from the Timers tab: start, check, pause, resume, add time and cancel ("set a pasta timer for 9 minutes", "add 2 minutes", "how long is left?", "stop the timer"). They show as notification-style cards at the top of the Talk screen, with pause/resume and cancel, and a notification goes off when one ends.
+  - On devices that can't run Apple Intelligence (older than iPhone 15 Pro), the tab is switched off and says why; with Apple Intelligence off or still downloading, it says so and offers Try Again.
   - **Custom Instructions** (Talk settings): your own instructions, applied to every conversation and reply.
   - **Optional wake word**, off by default (Talk settings → Require Wake Word). When on, Live Talk ignores sentences that don't start with your wake word, e.g. "Hey Alarm, …". Say only the wake word and your next sentence counts. Typed messages always get a reply.
 

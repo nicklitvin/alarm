@@ -417,6 +417,9 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
                 onChange={(e) => set('customInstructions', e.target.value)} />
             </div>
           </Section>
+          <Section header="Web Preview Only" footer="Shows Talk as it looks on an iPhone that can't run Apple Intelligence (older than iPhone 15 Pro). Not in the app.">
+            <div className="row"><span className="grow">Unsupported iPhone</span><Switch label="Unsupported iPhone" on={!!s.previewTalkUnsupported} onChange={(v) => set('previewTalkUnsupported', v)} /></div>
+          </Section>
         </>
       )}
       {tab !== 'talk' && (() => {
