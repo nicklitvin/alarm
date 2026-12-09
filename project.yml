@@ -35,6 +35,7 @@ targets:
   Alarm:
     type: application
     platform: iOS
+    scheme: {}  # a shared scheme, so command-line and CI builds can find it
     sources:
       - path: App
       - path: Shared
