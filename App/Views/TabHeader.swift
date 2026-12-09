@@ -119,7 +119,8 @@ struct SettingsButton: View {
                 .frame(width: HeaderButton.size, height: HeaderButton.size)
                 .contentShape(Circle())
                 // Liquid Glass, like the system's toolbar buttons (e.g. above a note).
-                .glassEffect(.regular.interactive(), in: .circle, isEnabled: !inPill)
+                // .identity = no glass inside the pill (glassEffect has no isEnabled: in the Xcode 26.6 SDK).
+                .glassEffect(inPill ? .identity : .regular.interactive(), in: .circle)
                 .overlay(alignment: .topTrailing) {
                     Circle()
                         .fill(Color.red)
