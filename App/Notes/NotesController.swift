@@ -13,11 +13,14 @@ final class NotesController {
     private(set) var sort: NotesSort
 
     private init() {
+        // Work on locals and assign the stored properties last: with @Observable, reading
+        // `notes` before `sort` is set counts as using self too early.
         let stored = NoteStorage.load()
-        notes = NotesTrash.purged(stored)
-        if notes.count != stored.count { NoteStorage.save(notes) }
+        let kept = NotesTrash.purged(stored)
+        if kept.count != stored.count { NoteStorage.save(kept) }
         // Pictures no note uses any more (Recently Deleted counts as used).
-        NoteImageStore.removeUnused(keeping: notes.reduce(into: Set<UUID>()) { $0.formUnion(NoteImageText.ids(in: $1.body)) })
+        NoteImageStore.removeUnused(keeping: kept.reduce(into: Set<UUID>()) { $0.formUnion(NoteImageText.ids(in: $1.body)) })
+        notes = kept
         // An old "Manual" choice no longer exists: it falls back to Date Edited.
         sort = NotesSort(rawValue: AppSettings.store.string(forKey: AppSettings.notesSortKey) ?? "") ?? .edited
     }
