@@ -208,13 +208,14 @@ function DueSheet({ todo, onClose }: { todo: Todo; onClose: () => void }) {
       </Section>
       {/* Remind me later, like the reminder's notification buttons. */}
       <Section header="Remind Me" footer="Tomorrow is a day after the deadline.">
-        <div className="row" style={{ gap: 10 }}>
-          <button className="btn gray grow" onClick={() => { setDue(Date.now() + 3600_000); onClose() }}>↻ In 1 Hour</button>
-          <button className="btn gray grow" onClick={() => {
+        {/* The same chips as the quick times above, in a regular row. */}
+        <div className="tod" style={{ padding: 12 }}>
+          <button className="chip orange-text" onClick={() => { setDue(Date.now() + 3600_000); onClose() }}><b>↻ In 1 Hour</b></button>
+          <button className="chip orange-text" onClick={() => {
             let next = (live.due ?? Date.now()) + 86_400_000
             while (next <= Date.now()) next += 86_400_000
             setDue(next); onClose()
-          }}>☀︎ Tomorrow</button>
+          }}><b>☀︎ Tomorrow</b></button>
         </div>
       </Section>
     </Sheet>

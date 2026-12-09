@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.46.2",
+      "build": 102,
+      "date": "2026-12-09",
+      "title": "Tidier Remind Me",
+      "notes": [
+        "In a to-do's deadline popup, the Remind Me buttons now match the quick time buttons above them."
+      ]
+    },
+    {
       "version": "1.46.1",
       "build": 101,
       "date": "2026-12-09",

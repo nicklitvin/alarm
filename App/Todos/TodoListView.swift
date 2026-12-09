@@ -431,14 +431,17 @@ struct DueSheet: View {
                 dismiss()
             }
         } label: {
+            // The same chips as the quick times above, in a regular row of the sheet.
             Label(title, systemImage: systemImage)
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+                .padding(.vertical, 8)
+                .foregroundStyle(.orange)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill)))
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.orange)
     }
     let todo: TodoItem
     @State private var date: Date
@@ -457,12 +460,11 @@ struct DueSheet: View {
             }
             // Remind me later, like the reminder's notification buttons.
             Section {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     laterButton("In 1 Hour", systemImage: "clock.arrow.circlepath") { await controller.snooze(todo.id) }
                     laterButton("Tomorrow", systemImage: "sunrise") { await controller.snoozeToNextDay(todo.id) }
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .padding(.vertical, 4)
             } header: {
                 Text("Remind Me")
             } footer: {
