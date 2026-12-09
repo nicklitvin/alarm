@@ -124,6 +124,12 @@ jobs:
           api-key-id: ${{ secrets.ASC_KEY_ID }}
           api-private-key: ${{ secrets.ASC_KEY_P8 }}
 
+      - name: Write the signing settings (Config/Signing.local.xcconfig)
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          # The App Group (group.<bundle ID>) and the widget's bundle ID follow APP_BUNDLE_ID.
+          printf 'DEVELOPMENT_TEAM = %s\nAPP_BUNDLE_ID = com.nicklitvin.alarm\n' "$APPLE_TEAM_ID" > Config/Signing.local.xcconfig
+
       - name: Pick the profiles and generate the Xcode project
         if: steps.setup.outputs.ready == 'true'
         working-directory: ${{ env.PROJECT_DIR }}
