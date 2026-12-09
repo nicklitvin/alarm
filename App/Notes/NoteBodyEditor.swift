@@ -78,8 +78,8 @@ final class ChecklistTextView: UITextView {
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ChecklistTextView, _) in view.setNeedsLayout() }
     }
 
-    /// A rounded border around each section, with a copy button in its top-right corner. The
-    /// border turns orange while the whole section is selected (Delete then removes it).
+    /// A rounded gray box behind each section, with a copy button in its top-right corner. It's
+    /// outlined in orange while the whole section is selected (Delete then removes it).
     func updateSections() {
         let sections = NoteSections.sections(in: text ?? "")
         while sectionBoxes.count < sections.count {
@@ -118,9 +118,10 @@ final class ChecklistTextView: UITextView {
             frames.append(frame)
             let selected = selection == sections[index].whole
             box.frame = frame
-            box.layer.borderWidth = selected ? 2 : 1
-            box.layer.borderColor = (selected ? UIColor.systemOrange : UIColor.systemGray3).resolvedColor(with: traitCollection).cgColor
-            box.backgroundColor = selected ? UIColor.systemOrange.withAlphaComponent(0.08) : .clear
+            // A light gray fill (the grouped background color), outlined in orange while selected.
+            box.layer.borderWidth = selected ? 2 : 0
+            box.layer.borderColor = UIColor.systemOrange.resolvedColor(with: traitCollection).cgColor
+            box.backgroundColor = .secondarySystemBackground
             box.isHidden = false
             let justCopied = copied.map { $0.index == index && $0.until > Date() } ?? false
             button.setImage(UIImage(systemName: justCopied ? "checkmark" : "doc.on.doc", withConfiguration: symbol), for: .normal)
@@ -398,6 +399,9 @@ struct NoteBodyEditor: UIViewRepresentable {
         weak var textView: UITextView?
         /// Where the cursor was, to tell which way it's moving past a section's hidden fences.
         private var lastCaret: Int?
+        /// Set while the text is replaced in code: the selection jumps around (to the end, then to
+        /// the new caret) and must not be "corrected".
+        private var isReplacing = false
 
         static var bodyFont: UIFont { .preferredFont(forTextStyle: .body) }
 
@@ -421,12 +425,16 @@ struct NoteBodyEditor: UIViewRepresentable {
                 lastCaret = textView.selectedRange.location
                 textView.setNeedsLayout() // a section's border shows when it's selected
             }
-            guard selection.length == 0, textView.markedTextRange == nil else { return }
+            guard !isReplacing, selection.length == 0, textView.markedTextRange == nil else { return }
             let text = textView.text ?? ""
-            // Nor on a copyable section's hidden "```" lines.
+            // Nor on a section's hidden "```" lines.
             if let move = NoteSections.caret(selection.location, previous: lastCaret, in: text) {
                 if move.needsLine {
-                    DispatchQueue.main.async { [weak self] in self?.replace(with: text + "\n", caret: (text as NSString).length + 1) }
+                    DispatchQueue.main.async { [weak self, weak textView] in
+                        // Only if nothing has moved since.
+                        guard let self, let textView, textView.text == text, textView.selectedRange == selection else { return }
+                        self.replace(with: text + "\n", caret: (text as NSString).length + 1)
+                    }
                 } else {
                     textView.selectedRange = NSRange(location: move.caret, length: 0)
                 }
@@ -496,6 +504,13 @@ struct NoteBodyEditor: UIViewRepresentable {
                     let newText = text + "\n" + (replacement == "\n" ? "" : replacement)
                     replace(with: newText, caret: (newText as NSString).length)
                 }
+                return false
+            }
+            // Typing "/section" makes a section.
+            if !replacement.isEmpty, textView.markedTextRange == nil,
+               let result = NoteSections.slashCommand(in: (text as NSString).replacingCharacters(in: range, with: replacement),
+                                                      caret: range.location + (replacement as NSString).length) {
+                replace(with: result.text, caret: result.caret)
                 return false
             }
             guard range.length == 0 else { return true }
@@ -591,8 +606,11 @@ struct NoteBodyEditor: UIViewRepresentable {
 
         private func replace(with newText: String, caret: Int, scroll: Bool = true) {
             guard let textView else { return }
+            isReplacing = true
             textView.text = newText
             textView.selectedRange = NSRange(location: min(caret, (newText as NSString).length), length: 0)
+            isReplacing = false
+            lastCaret = textView.selectedRange.location
             parent.text = newText
             restyle()
             if scroll { textView.scrollRangeToVisible(textView.selectedRange) }

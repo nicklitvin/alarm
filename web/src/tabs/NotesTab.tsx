@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
 import { Alert, BottomAction, Section, TabHeader } from '../components/ui'
-import { noteSections, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
+import { noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore } from '../logic/store'
 
@@ -338,7 +338,13 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
                 </div>
               )} />
           </div>
-          <textarea ref={body} placeholder="Start writing…" value={note.body} onChange={(e) => edit({ body: e.target.value })}
+          <textarea ref={body} placeholder="Start writing…" value={note.body}
+            onChange={(e) => {
+              // Typing "/section" makes a section.
+              const slash = sectionSlashCommand(e.target.value, e.target.selectionStart)
+              if (slash) setBody(slash.text, slash.caret)
+              else edit({ body: e.target.value })
+            }}
             onSelect={keepCaretOffFences}
             onMouseDown={() => { mouseDown.current = true }}
             onMouseUp={(e) => {
@@ -408,9 +414,9 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
                   <span>{label}</span><span className="list-menu-icon">{icon}</span>
                 </button>
               ))}
-              {/* A rounded box with a copy button; inside one, it takes the box away. */}
+              {/* A gray box with a copy button (or type /section); inside one, it takes the box away. */}
               <button role="menuitem" className="menu-divider-above" onMouseDown={(e) => e.preventDefault()} onClick={makeSection}>
-                <span>Copyable Section</span><span className="list-menu-icon">⧉</span>
+                <span>Section</span><span className="list-menu-icon">⧉</span>
               </button>
             </div>
           )}

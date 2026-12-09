@@ -124,6 +124,28 @@ enum NoteSections {
 
     // MARK: Typing
 
+    /// Typing this makes a section (at the start of a line or after a space).
+    static let command = "/section"
+
+    /// After typing "/section": the command goes and a section takes its place (on its line if
+    /// the line is otherwise empty, else just below), with the cursor inside. `text` is the text
+    /// with the typing done; `caret` is just after it. Nil when the text before the cursor isn't the
+    /// command, or the cursor is already in a section.
+    static func slashCommand(in text: String, caret: Int) -> (text: String, caret: Int)? {
+        let ns = text as NSString
+        let length = (command as NSString).length
+        guard caret >= length, caret <= ns.length else { return nil }
+        var start = caret - length
+        guard ns.substring(with: NSRange(location: start, length: length)).lowercased() == command else { return nil }
+        // A whole word: nothing right before or after it.
+        let isSpace: (unichar) -> Bool = { $0 == 10 || $0 == 32 || $0 == 9 }
+        guard start == 0 || isSpace(ns.character(at: start - 1)), caret == ns.length || isSpace(ns.character(at: caret)) else { return nil }
+        if start > 0, ns.character(at: start - 1) == 32 { start -= 1 } // and the space before it
+        let without = ns.replacingCharacters(in: NSRange(location: start, length: caret - start), with: "")
+        guard section(containing: start, in: without) == nil else { return nil }
+        return toggle(in: without, selection: NSRange(location: start, length: 0))
+    }
+
     enum Edit: Equatable {
         /// Make this change instead.
         case replace(text: String, caret: Int)

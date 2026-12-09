@@ -87,8 +87,9 @@ struct NoteEditorView: View {
                     Button("Bulleted List", systemImage: "list.bullet") { makeList(.bullets) }
                     Button("Checklist", systemImage: "checklist") { makeList(.checklist) }
                     Divider()
-                    // A rounded box with a copy button; choosing it inside one takes the box away.
-                    Button("Copyable Section", systemImage: "doc.on.doc") {
+                    // A gray box with a copy button (or type /section); choosing it inside one takes
+                    // the box away.
+                    Button("Section", systemImage: "doc.on.doc") {
                         focus = nil
                         commands.toggleSection()
                     }

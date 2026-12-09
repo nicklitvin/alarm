@@ -600,6 +600,15 @@ do {
         check(text == "a\n```\ncode\nmore\n```\nz\nb", "typing after the closing fence goes on a new line")
     } else { check(false, "typing after the closing fence goes on a new line") }
 
+    // Typing /section
+    let slash = NoteSections.slashCommand(in: "a\n/section", caret: 10)
+    check(slash?.text == "a\n```\n\n```" && slash?.caret == 6, "/section on its own line becomes a section there, cursor inside")
+    let slashAfter = NoteSections.slashCommand(in: "todo /section", caret: 13)
+    check(slashAfter?.text == "todo\n```\n\n```" && slashAfter?.caret == 9, "/section after text puts a section below")
+    check(NoteSections.slashCommand(in: "a/section", caret: 9) == nil && NoteSections.slashCommand(in: "/sectio", caret: 7) == nil,
+          "only the whole word /section counts")
+    check(NoteSections.slashCommand(in: "```\n/section\n```", caret: 12) == nil, "not inside a section")
+
     // Return
     let fenceReturn = NoteSections.handleReturn(in: "x\n```", at: 5)
     check(fenceReturn?.text == "x\n```\n\n```" && fenceReturn?.caret == 6, "``` then Return makes a section")

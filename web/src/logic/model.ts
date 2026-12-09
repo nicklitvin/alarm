@@ -505,6 +505,19 @@ export function toggleSection(text: string, start: number, end: number): { text:
   return { text: text.slice(0, lineEnd) + `\n${FENCE}\n\n${FENCE}` + text.slice(lineEnd), caret: lineEnd + 1 + FENCE.length + 1 }
 }
 
+/** Typing "/section" (a whole word) makes a section in its place, cursor inside. `text` already has the typing; `caret` is after it. */
+export function sectionSlashCommand(text: string, caret: number): { text: string; caret: number } | null {
+  const command = '/section'
+  let start = caret - command.length
+  if (start < 0 || text.slice(start, caret).toLowerCase() !== command) return null
+  const isSpace = (c: string | undefined) => c === '\n' || c === ' ' || c === '\t'
+  if ((start > 0 && !isSpace(text[start - 1])) || (caret < text.length && !isSpace(text[caret]))) return null
+  if (start > 0 && text[start - 1] === ' ') start -= 1
+  const without = text.slice(0, start) + text.slice(caret)
+  if (noteSections(without).some((s) => start >= s.open[0] && start <= s.close[1])) return null
+  return toggleSection(without, start, start)
+}
+
 export type SectionEdit = { kind: 'replace'; text: string; caret: number } | { kind: 'select'; start: number; end: number }
 
 /** Keeps sections whole while typing (see NoteSections.edit): Backspace at a section's edge selects it, Delete then removes it. */

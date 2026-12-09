@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.46.1",
+      "build": 101,
+      "date": "2026-12-09",
+      "title": "Sections, Polished",
+      "notes": [
+        "Copyable sections are now just called sections, and look cleaner: a light gray box instead of an outline.",
+        "Type /section to make one.",
+        "Making a section puts your cursor inside it, ready to type."
+      ]
+    },
+    {
       "version": "1.46.0",
       "build": 100,
       "date": "2026-12-09",
