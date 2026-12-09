@@ -556,6 +556,66 @@ check(NoteImageText.imageLine(containing: 5, in: picNote) != nil && NoteImageTex
 check(NoteImageText.readable(picNote) == "a\n[Image]\nb", "previews and copying say [Image]")
 check(Note(title: "", body: "\(picToken)\nhi").displayTitle == "[Image]" && Note(title: "T", body: picNote).copyText == "T\n\na\n[Image]\nb", "titles and copied text never show the file ID")
 
+// Copyable sections (``` … ``` in a note)
+do {
+    let note = "a\n```\ncode\nmore\n```\nb"
+    let secs = NoteSections.sections(in: note)
+    check(secs.count == 1, "finds a copyable section")
+    let sec = secs[0]
+    check(NoteSections.copyText(of: sec, in: note) == "code\nmore", "copies just the section's text")
+    check(NoteSections.sections(in: "```\nlone").isEmpty, "a lone ``` is just text")
+    check(NoteImageText.readable(note) == "a\ncode\nmore\nb", "previews leave out the fences")
+
+    // Making one
+    let made = NoteSections.toggle(in: "hi", selection: NSRange(location: 2, length: 0))
+    check(made.text == "hi\n```\n\n```" && made.caret == 7, "the section button adds an empty section below the line")
+    let onEmpty = NoteSections.toggle(in: "hi\n", selection: NSRange(location: 3, length: 0))
+    check(onEmpty.text == "hi\n```\n\n```" && onEmpty.caret == 7, "on an empty line it goes right there")
+    let wrapped = NoteSections.toggle(in: "x\none\ntwo\ny", selection: NSRange(location: 3, length: 5))
+    check(wrapped.text == "x\n```\none\ntwo\n```\ny", "selected lines go into a section")
+    let unwrapped = NoteSections.toggle(in: note, selection: NSRange(location: 7, length: 0))
+    check(unwrapped.text == "a\ncode\nmore\nb", "inside a section the button takes the box away, keeping the text")
+
+    // Removing one
+    check(NoteSections.removing(sec, in: note).text == "a\nb", "deleting a section leaves no blank line")
+    check(NoteSections.removing(NoteSections.sections(in: "a\n```\nx\n```")[0], in: "a\n```\nx\n```").text == "a", "deleting the last section")
+
+    // Keeping fences whole while typing
+    let openBreak = NSMaxRange(sec.open)
+    check(NoteSections.edit(in: note, range: NSRange(location: openBreak, length: 1), replacement: "") == .select(sec.whole),
+          "Backspace at the start of a section selects it")
+    check(NoteSections.edit(in: note, range: NSRange(location: NSMaxRange(sec.close), length: 1), replacement: "") == .select(sec.whole),
+          "Backspace on the line after a section selects it")
+    check(NoteSections.edit(in: note, range: sec.whole, replacement: "") == .replace(text: "a\nb", caret: 2),
+          "Delete with the section selected removes it")
+    let emptyNote = "```\n\n```"
+    check(NoteSections.edit(in: emptyNote, range: NSRange(location: 3, length: 1), replacement: "") == .replace(text: "", caret: 0),
+          "Backspace in an empty section removes it")
+    check(NoteSections.edit(in: note, range: NSRange(location: 8, length: 1), replacement: "") == nil, "deleting inside the text is normal")
+    check(NoteSections.edit(in: note, range: NSRange(location: 8, length: 0), replacement: "x") == nil, "typing inside the text is normal")
+    if case .replace(let text, _) = NoteSections.edit(in: note, range: NSRange(location: sec.close.location, length: 0), replacement: "!") {
+        check(text == "a\n```\ncode\nmore!\n```\nb", "typing at the closing fence goes at the end of the section")
+    } else { check(false, "typing at the closing fence goes at the end of the section") }
+    if case .replace(let text, _) = NoteSections.edit(in: note, range: NSRange(location: NSMaxRange(sec.close), length: 0), replacement: "z") {
+        check(text == "a\n```\ncode\nmore\n```\nz\nb", "typing after the closing fence goes on a new line")
+    } else { check(false, "typing after the closing fence goes on a new line") }
+
+    // Return
+    let fenceReturn = NoteSections.handleReturn(in: "x\n```", at: 5)
+    check(fenceReturn?.text == "x\n```\n\n```" && fenceReturn?.caret == 6, "``` then Return makes a section")
+    let leave = NoteSections.handleReturn(in: "```\ncode\n\n```\nb", at: 9)
+    check(leave?.text == "```\ncode\n```\n\nb" && leave?.caret == 13, "Return on an empty last line leaves the section")
+    check(NoteSections.handleReturn(in: note, at: 11) == nil, "Return in a section's text is normal")
+
+    // The cursor skips the hidden fences
+    check(NoteSections.caret(sec.open.location + 1, previous: 1, in: note)?.caret == sec.content.location, "moving down into a section")
+    check(NoteSections.caret(sec.open.location + 1, previous: 8, in: note)?.caret == 1, "moving up out of a section")
+    check(NoteSections.caret(sec.close.location + 1, previous: 14, in: note)?.caret == NSMaxRange(sec.close) + 1, "moving down past a section")
+    check(NoteSections.caret(sec.close.location + 1, previous: 22, in: note)?.caret == sec.close.location - 1, "moving up into a section")
+    check(NoteSections.caret(9, previous: 3, in: "```\nx\n```").map { $0.needsLine } == true, "a section at the end gets a line below")
+    check(NoteSections.caret(8, previous: 7, in: note) == nil, "the cursor in the text stays put")
+}
+
 // Recently Deleted (notes)
 let trashNow = Date(timeIntervalSince1970: 1_800_000_000)
 var oldDeleted = Note(title: "Old"); oldDeleted.deletedAt = trashNow.addingTimeInterval(-31 * 86400)

@@ -426,8 +426,149 @@ const IMAGE_LINE = /^\[image:([A-Za-z0-9-]+)\]$/
 export const imageToken = (id: string) => `[image:${id}]`
 export const imageIdInLine = (line: string) => line.match(IMAGE_LINE)?.[1] ?? null
 export const noteImageIds = (body: string) => body.split('\n').map(imageIdInLine).filter((x): x is string => !!x)
-/** "[Image]" instead of the picture's ID, for previews and copying. */
-export const readableNote = (body: string) => body.split('\n').map((l) => (imageIdInLine(l) ? '[Image]' : l)).join('\n')
+/** "[Image]" instead of the picture's ID, and no copyable sections' "```" lines, for previews and copying. */
+export const readableNote = (body: string) => {
+  const lines = body.split('\n')
+  const fences = fenceLineIndices(lines)
+  return lines.flatMap((l, i) => (fences.has(i) ? [] : [imageIdInLine(l) ? '[Image]' : l])).join('\n')
+}
+
+// Copyable sections (NoteSections in App/Notes/NoteSections.swift): the lines between two "```" lines,
+// drawn as a rounded box with a copy button. Ranges are [start, end) offsets into the note's text.
+export const FENCE = '```'
+export type NoteSection = { open: [number, number]; close: [number, number]; content: [number, number]; whole: [number, number] }
+const isFence = (line: string) => line.trim() === FENCE
+
+/** Every section, in order. Fences pair up from the top; a lone "```" is just text. */
+export function noteSections(text: string): NoteSection[] {
+  if (!text.includes(FENCE)) return []
+  const out: NoteSection[] = []
+  let open: [number, number] | null = null
+  let pos = 0
+  for (const line of text.split('\n')) {
+    const r: [number, number] = [pos, pos + line.length]
+    if (isFence(line)) {
+      if (open) {
+        const cs = open[1] + 1
+        const start = Math.min(cs, r[0])
+        out.push({ open, close: r, content: [start, start + Math.max(0, r[0] - 1 - cs)], whole: [open[0], r[1]] })
+        open = null
+      } else open = r
+    }
+    pos += line.length + 1
+  }
+  return out
+}
+
+/** Which lines (by index) are section fences. */
+export function fenceLineIndices(lines: string[]): Set<number> {
+  const out = new Set<number>()
+  let open: number | null = null
+  lines.forEach((line, i) => {
+    if (!isFence(line)) return
+    if (open === null) { open = i; return }
+    out.add(open); out.add(i); open = null
+  })
+  return out
+}
+
+export const sectionCopyText = (text: string, s: NoteSection) => readableNote(text.slice(s.content[0], s.content[1]))
+
+/** `[start, end)` plus a line break after it (or before it, at the end of the text). */
+function withLineBreak([start, end]: [number, number], text: string): [number, number] {
+  if (end < text.length) return [start, end + 1]
+  if (start > 0) return [start - 1, end]
+  return [start, end]
+}
+
+/** Removes a section and its text, leaving no blank line. */
+export function removeSection(text: string, s: NoteSection): { text: string; caret: number } {
+  const [a, b] = withLineBreak(s.whole, text)
+  return { text: text.slice(0, a) + text.slice(b), caret: a }
+}
+
+/** The section button: inside a section it takes the box away; with lines selected it boxes them; otherwise an empty section on this line (if empty) or below it. */
+export function toggleSection(text: string, start: number, end: number): { text: string; caret: number } {
+  const inside = noteSections(text).find((s) => start >= s.open[0] && start <= s.close[1])
+  if (inside) {
+    const content = text.slice(inside.content[0], inside.content[1])
+    return { text: text.slice(0, inside.whole[0]) + content + text.slice(inside.whole[1]), caret: inside.open[0] + content.length }
+  }
+  const [lineStart, lineEnd] = lineBounds(text, start)
+  if (end > start) {
+    const last = end > start && text[end - 1] === '\n' ? end - 1 : end
+    const [, blockEnd] = lineBounds(text, last)
+    const body = text.slice(lineStart, blockEnd)
+    return { text: text.slice(0, lineStart) + `${FENCE}\n${body}\n${FENCE}` + text.slice(blockEnd), caret: lineStart + FENCE.length + 1 + body.length }
+  }
+  if (lineStart === lineEnd) return { text: text.slice(0, lineStart) + `${FENCE}\n\n${FENCE}` + text.slice(lineEnd), caret: lineStart + FENCE.length + 1 }
+  return { text: text.slice(0, lineEnd) + `\n${FENCE}\n\n${FENCE}` + text.slice(lineEnd), caret: lineEnd + 1 + FENCE.length + 1 }
+}
+
+export type SectionEdit = { kind: 'replace'; text: string; caret: number } | { kind: 'select'; start: number; end: number }
+
+/** Keeps sections whole while typing (see NoteSections.edit): Backspace at a section's edge selects it, Delete then removes it. */
+export function sectionEdit(text: string, start: number, end: number, replacement: string): SectionEdit | null {
+  const all = noteSections(text)
+  if (!all.length) return null
+  const put = (at: number, insert: string): SectionEdit => ({ kind: 'replace', text: text.slice(0, at) + insert + text.slice(at), caret: at + insert.length })
+  if (start === end) {
+    if (!replacement) return null
+    for (const s of all) {
+      if (start >= s.open[0] && start <= s.open[1]) return put(s.content[0], replacement)
+      if (start === s.close[0] && s.close[0] > s.open[1]) return put(s.close[0] - 1, replacement)
+      if (start > s.close[0] && start <= s.close[1]) return put(s.close[1], '\n' + (replacement === '\n' ? '' : replacement))
+    }
+    return null
+  }
+  const hits = (a: number, b: number) => start < b && end > a
+  const touched = all.filter((s) => {
+    const openStart = s.open[0] > 0 ? s.open[0] - 1 : s.open[0]
+    const closeStart = Math.max(s.open[1], s.close[0] - 1)
+    return hits(openStart, s.open[1] + 1) || hits(closeStart, Math.min(text.length, s.close[1] + 1))
+  })
+  if (!touched.length) return null
+  if (touched.every((s) => start <= s.whole[0] && end >= s.whole[1])) {
+    let a = Math.min(start, ...touched.map((s) => s.whole[0])), b = Math.max(end, ...touched.map((s) => s.whole[1]))
+    if (!replacement) [a, b] = withLineBreak([a, b], text)
+    return { kind: 'replace', text: text.slice(0, a) + replacement + text.slice(b), caret: a + replacement.length }
+  }
+  if (end - start === 1 && !replacement && touched.length === 1) {
+    const s = touched[0]
+    if (s.content[0] === s.content[1]) { const r = removeSection(text, s); return { kind: 'replace', ...r } }
+    return { kind: 'select', start: s.whole[0], end: s.whole[1] }
+  }
+  return { kind: 'select', start: Math.min(start, ...touched.map((s) => s.whole[0])), end: Math.max(end, ...touched.map((s) => s.whole[1])) }
+}
+
+/** Return: "```" + Return makes a section; Return on an empty last line of a section leaves it. */
+export function sectionReturn(text: string, at: number): { text: string; caret: number } | null {
+  const [ls, le] = lineBounds(text, at)
+  const all = noteSections(text)
+  if (at === le && isFence(text.slice(ls, le)) && !all.some((s) => s.open[0] === ls || s.close[0] === ls)) {
+    return { text: text.slice(0, ls) + `${FENCE}\n\n${FENCE}` + text.slice(le), caret: ls + FENCE.length + 1 }
+  }
+  if (ls !== le) return null
+  const s = all.find((x) => x.content[1] === ls && x.content[1] > x.content[0] && ls > x.content[0])
+  if (!s) return null
+  const without = text.slice(0, ls - 1) + text.slice(ls)
+  const closeEnd = s.close[1] - 1
+  return { text: without.slice(0, closeEnd) + '\n' + without.slice(closeEnd), caret: closeEnd + 1 }
+}
+
+/** The cursor never rests on a hidden fence line: forward it goes into (or past) the section, back it goes to the line before. */
+export function sectionCaret(at: number, previous: number | null, text: string): { caret: number; needsLine: boolean } | null {
+  for (const s of noteSections(text)) {
+    const forward = (previous ?? -1) < at
+    if (at >= s.open[0] && at <= s.open[1]) return forward || s.open[0] === 0 ? { caret: s.content[0], needsLine: false } : { caret: s.open[0] - 1, needsLine: false }
+    if (at >= s.close[0] && at <= s.close[1]) {
+      if (!forward && s.close[0] > s.open[1]) return { caret: s.close[0] - 1, needsLine: false }
+      if (s.close[1] < text.length) return { caret: s.close[1] + 1, needsLine: false }
+      return { caret: text.length + 1, needsLine: true }
+    }
+  }
+  return null
+}
 /** Pasting a picture: on a line of its own, with the cursor on the line below. */
 export function insertImage(text: string, id: string, at: number): { text: string; caret: number } {
   const before = at > 0 && text[at - 1] !== '\n' ? '\n' : ''

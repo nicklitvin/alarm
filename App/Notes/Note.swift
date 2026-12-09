@@ -175,11 +175,14 @@ enum NoteImageText {
         images(in: text).first { location > $0.range.location && location <= NSMaxRange($0.range) }?.range
     }
 
-    /// For previews, copying and the assistant: "[Image]" instead of the file's ID.
+    /// For previews, copying and the assistant: "[Image]" instead of the file's ID, and without
+    /// copyable sections' "```" lines.
     static func readable(_ text: String) -> String {
-        guard text.contains(prefix) else { return text }
-        return text.components(separatedBy: "\n")
-            .map { imageID(inLine: $0) == nil ? $0 : "[Image]" }
+        guard text.contains(prefix) || text.contains(NoteSections.fence) else { return text }
+        let lines = text.components(separatedBy: "\n")
+        let fences = NoteSections.fenceLineIndices(lines)
+        return lines.enumerated()
+            .compactMap { index, line in fences.contains(index) ? nil : imageID(inLine: line) == nil ? line : "[Image]" }
             .joined(separator: "\n")
     }
 }

@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.46.0",
+      "build": 100,
+      "date": "2026-12-09",
+      "title": "Copyable Sections in Notes",
+      "notes": [
+        "Put text you copy often (a command, an address, a code) in a copyable section: a rounded box with a copy button in its corner that copies just what's inside. Find it in the list button while writing, or type ``` and press Return.",
+        "Swipe a section left to delete it. Or press Backspace at its start (on the Mac, click its edge) to select it, then press Delete. Undo brings it back."
+      ]
+    },
+    {
       "version": "1.45.0",
       "build": 99,
       "date": "2026-12-07",

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
 import { Alert, BottomAction, Section, TabHeader } from '../components/ui'
-import { firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
+import { noteSections, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore } from '../logic/store'
 
@@ -180,6 +180,53 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
     edit({ body: text })
   }
   const [listMenu, setListMenu] = useState(false)
+  // Copyable sections: where the cursor was (to step over the hidden "```" lines), the selection
+  // (a fully selected section gets an orange border), the one just copied, and a swipe in progress.
+  const lastCaret = useRef<number | null>(null)
+  const mouseDown = useRef(false)
+  const [selection, setSelection] = useState<[number, number]>([0, 0])
+  const [copiedSection, setCopiedSection] = useState<number | null>(null)
+  const [swipe, setSwipe] = useState<{ index: number; dx: number } | null>(null)
+  const swipeStart = useRef<{ index: number; x: number; y: number; active: boolean } | null>(null)
+  const overlay = useRef<HTMLDivElement>(null)
+  const sections = noteSections(note.body)
+  const applySectionEdit = (r: ReturnType<typeof sectionEdit>) => {
+    if (!r) return false
+    const t = body.current
+    if (r.kind === 'replace') setBody(r.text, r.caret)
+    else if (t) { t.setSelectionRange(r.start, r.end); setSelection([r.start, r.end]) }
+    return true
+  }
+  const keepCaretOffFences = () => {
+    const t = body.current
+    if (!t) return
+    setSelection([t.selectionStart, t.selectionEnd])
+    if (t.selectionStart === t.selectionEnd && !mouseDown.current) {
+      const move = sectionCaret(t.selectionStart, lastCaret.current, t.value)
+      if (move?.needsLine) setBody(t.value + '\n', t.value.length + 1)
+      else if (move) t.setSelectionRange(move.caret, move.caret)
+    }
+    lastCaret.current = t.selectionStart
+  }
+  const copySection = (s: NoteSection, index: number) => {
+    navigator.clipboard?.writeText(sectionCopyText(note.body, s)).catch(() => {})
+    setCopiedSection(index)
+    setTimeout(() => setCopiedSection((c) => (c === index ? null : c)), 1500)
+  }
+  // Swiping a section left (a finger, or a mouse drag) deletes it.
+  const sectionAt = (x: number, y: number) => [...(overlay.current?.querySelectorAll('.copy-section') ?? [])]
+    .findIndex((el) => { const r = el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom })
+  const makeSection = () => {
+    setListMenu(false)
+    const t = body.current
+    if (!t) return
+    const focused = document.activeElement === t
+    let text = t.value
+    let start = t.selectionStart, end = t.selectionEnd
+    if (!focused) { if (text && !text.endsWith('\n')) text += '\n'; start = end = text.length }
+    const r = toggleSection(text, start, end)
+    setBody(r.text, r.caret)
+  }
   const makeList = (style: ListStyle) => {
     setListMenu(false)
     const t = body.current
@@ -231,17 +278,77 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
             t.focus(); t.setSelectionRange(caret, caret)
           }} />
         {/* Checklist boxes and strikethrough are drawn by a copy of the text behind the (transparent) textarea. */}
-        <div className="note-body">
+        <div className="note-body"
+          onPointerDown={(e) => {
+            const index = sectionAt(e.clientX, e.clientY)
+            swipeStart.current = index >= 0 ? { index, x: e.clientX, y: e.clientY, active: false } : null
+          }}
+          onPointerMove={(e) => {
+            const s = swipeStart.current
+            if (!s) return
+            const dx = e.clientX - s.x, dy = e.clientY - s.y
+            if (!s.active) {
+              if (Math.abs(dy) > 12) { swipeStart.current = null; return }
+              if (dx > -12 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+              s.active = true
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }
+            window.getSelection()?.removeAllRanges()
+            setSwipe({ index: s.index, dx: Math.min(0, dx) })
+          }}
+          onPointerUp={() => {
+            const s = swipeStart.current
+            swipeStart.current = null
+            if (!s?.active || !swipe) { setSwipe(null); return }
+            const width = overlay.current?.querySelectorAll('.copy-section')[s.index]?.getBoundingClientRect().width ?? 300
+            const section = sections[s.index]
+            if (section && -swipe.dx > width * 0.4) {
+              const r = removeSection(note.body, section)
+              pendingCaret.current = null
+              edit({ body: r.text })
+            }
+            setSwipe(null)
+          }}
+          onPointerCancel={() => { swipeStart.current = null; setSwipe(null) }}>
           <div className="note-backdrop" aria-hidden>
-            {note.body.split('\n').map((line, i) => {
+            <NoteLines body={note.body} sections={sections} render={(line, i) => {
               const kind = lineKind(line)
               // A picture line: its text stays (invisible) so wrapping matches; a chip sits on it.
               if (imageIdInLine(line)) return <div key={i} className="img-line"><span className="img-token">{line}</span><span className="img-chip">🖼 Image</span></div>
               return <div key={i}>{kind === 'plain' || kind === 'bullet' ? (line || '\u200b')
                 : <><span className={`box ${kind}`}>{line[0]}</span> <span className={kind === 'checked' ? 'done' : ''}>{line.slice(2) || '\u200b'}</span></>}</div>
-            })}
+            }} section={(s, index, children) => (
+              <div key={`s${index}`} className="copy-track">
+                {swipe?.index === index && <div className="swipe-red"><span>🗑︎</span></div>}
+                <div className={`copy-section ${selection[0] === s.whole[0] && selection[1] === s.whole[1] ? 'selected' : ''}`}
+                  style={swipe?.index === index ? { transform: `translateX(${swipe.dx}px)` } : undefined}>{children}</div>
+              </div>
+            )} />
+          </div>
+          {/* Above the text: just each section's copy button (everything else is see-through). */}
+          <div className="note-overlay" ref={overlay}>
+            <NoteLines body={note.body} sections={sections} render={(line, i) => <div key={i}>{line || '\u200b'}</div>}
+              section={(s, index, children) => (
+                <div key={`s${index}`} className="copy-section">
+                  {children}
+                  <button className="copy-btn" aria-label={copiedSection === index ? 'Copied' : 'Copy'} title="Copy"
+                    style={swipe?.index === index ? { visibility: 'hidden' } : undefined}
+                    onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => copySection(s, index)}>{copiedSection === index ? '✓' : '⧉'}</button>
+                </div>
+              )} />
           </div>
           <textarea ref={body} placeholder="Start writing…" value={note.body} onChange={(e) => edit({ body: e.target.value })}
+            onSelect={keepCaretOffFences}
+            onMouseDown={() => { mouseDown.current = true }}
+            onMouseUp={(e) => {
+              mouseDown.current = false
+              // A click on a section's top or bottom edge (its hidden "```" lines) selects the whole section: Delete removes it.
+              const t = e.currentTarget
+              const at = t.selectionStart
+              const s = t.selectionStart === t.selectionEnd && sections.find((x) => (at >= x.open[0] && at <= x.open[1]) || (at >= x.close[0] && at <= x.close[1]))
+              if (s) { t.setSelectionRange(s.whole[0], s.whole[1]); setSelection(s.whole) } else keepCaretOffFences()
+            }}
             onPaste={(e) => {
               // Pasting a picture: saved (small) and put on a line of its own.
               const file = [...e.clipboardData.items].find((item) => item.type.startsWith('image/'))?.getAsFile()
@@ -258,6 +365,16 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
             }}
             onKeyDown={(e) => {
               const t = e.currentTarget
+              const start = t.selectionStart, end = t.selectionEnd
+              // Copyable sections stay whole (Backspace at the edge selects one; Delete removes it).
+              if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+                const returned = e.key === 'Enter' && start === end ? sectionReturn(t.value, start) : null
+                const r = e.key === 'Backspace' ? sectionEdit(t.value, start === end ? Math.max(0, start - 1) : start, end, '')
+                  : e.key === 'Delete' ? sectionEdit(t.value, start, start === end ? Math.min(t.value.length, end + 1) : end, '')
+                  : e.key === 'Enter' ? sectionEdit(t.value, start, end, '\n') ?? (returned && { kind: 'replace' as const, ...returned })
+                  : e.key.length === 1 ? sectionEdit(t.value, start, end, e.key) : null
+                if (r) { e.preventDefault(); applySectionEdit(r); return }
+              }
               if (t.selectionStart !== t.selectionEnd) return
               const r = e.key === 'Enter' ? checklistReturn(t.value, t.selectionStart) : e.key === ' ' ? autoBullet(t.value, t.selectionStart) : null
               if (!r) return
@@ -291,6 +408,10 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
                   <span>{label}</span><span className="list-menu-icon">{icon}</span>
                 </button>
               ))}
+              {/* A rounded box with a copy button; inside one, it takes the box away. */}
+              <button role="menuitem" className="menu-divider-above" onMouseDown={(e) => e.preventDefault()} onClick={makeSection}>
+                <span>Copyable Section</span><span className="list-menu-icon">⧉</span>
+              </button>
             </div>
           )}
           <button className="float-list" aria-label="Lists" aria-expanded={listMenu} onMouseDown={(e) => e.preventDefault()} onClick={() => setListMenu(!listMenu)}>•≡</button>
@@ -300,6 +421,31 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
       </div>
     </>
   )
+}
+
+/** A note's lines, with each copyable section's lines (its "```" lines included) grouped in a box. */
+function NoteLines({ body, sections, render, section }: {
+  body: string
+  sections: NoteSection[]
+  render: (line: string, index: number) => React.ReactNode
+  section: (s: NoteSection, index: number, children: React.ReactNode) => React.ReactNode
+}) {
+  const lines = body.split('\n')
+  // Line index of each section's first and last line.
+  const starts = new Map<number, [number, number]>()
+  let pos = 0, si = 0
+  const lineAt = new Map<number, number>()
+  lines.forEach((l, i) => { lineAt.set(pos, i); pos += l.length + 1 })
+  sections.forEach((s) => { starts.set(lineAt.get(s.open[0])!, [lineAt.get(s.close[0])!, si++]) })
+  const out: React.ReactNode[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const group = starts.get(i)
+    if (!group) { out.push(render(lines[i], i)); continue }
+    const [last, index] = group
+    out.push(section(sections[index], index, lines.slice(i, last + 1).map((l, k) => render(l, i + k))))
+    i = last
+  }
+  return <>{out}</>
 }
 
 /** A pasted picture as a small JPEG data URL (at most 900 px), so it fits in the preview's storage. */

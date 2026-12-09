@@ -663,3 +663,20 @@ textarea.instructions { width: 100%; border: none; outline: none; resize: vertic
 .more-menu { position: absolute; top: 56px; right: 0; bottom: auto; z-index: 40; }
 .list-menu button.red, .list-menu button.red .list-menu-icon { color: var(--red); }
 .list-menu button:disabled { opacity: 0.4; }
+
+/* ---------- Copyable sections in notes ---------- */
+/* The box is drawn a little outside the text (the textarea can't indent single lines). */
+.copy-track { position: relative; }
+.copy-section { position: relative; }
+.note-backdrop .copy-section { isolation: isolate; }
+.note-backdrop .copy-section::before { content: ''; position: absolute; inset: 0 -10px; z-index: -1; background: var(--bg); border: 1px solid color-mix(in srgb, var(--secondary) 45%, transparent); border-radius: 12px; pointer-events: none; }
+.note-backdrop .copy-section.selected::before { border: 2px solid var(--orange); background: color-mix(in srgb, var(--orange) 8%, var(--bg)); }
+/* The "```" lines are hidden: they're the padding above and below the text. */
+.note-backdrop .copy-section > div:first-child, .note-backdrop .copy-section > div:last-child { color: transparent; }
+.swipe-red { position: absolute; inset: 0 -10px; background: var(--red); border-radius: 12px; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; color: #fff; font-size: 18px; }
+.note-overlay { position: absolute; inset: 0; font-size: 17px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; color: transparent; z-index: 2; }
+.note-overlay .copy-btn { position: absolute; top: 0; right: -6px; width: 30px; height: 24px; border-radius: 8px; pointer-events: auto; color: var(--orange); font-size: 18px; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.note-overlay .copy-btn:hover { background: color-mix(in srgb, var(--orange) 14%, transparent); }
+.list-menu .menu-divider-above { border-top: 6px solid var(--separator, rgba(60,60,67,0.12)); }
+/* Selected text shows the drawn copy underneath (so hidden "```" lines stay hidden). */
+.note-body textarea::selection { color: transparent; background: color-mix(in srgb, var(--blue) 28%, transparent); }
