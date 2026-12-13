@@ -703,7 +703,6 @@ export function sortNotes(notes: Note[], sort: NotesSort) {
 
 export type UpNextItem =
   | { kind: 'alarmSoon'; alarm: Alarm; date: number }
-  | { kind: 'timer'; timer: TimerItem }
   | { kind: 'todo'; todo: Todo }
   | { kind: 'nextAlarm'; alarm: Alarm; date: number }
 
@@ -721,7 +720,8 @@ export const alarmWindow = (settings: Settings) => (settings.alarmWidgetHours ??
 /** A to-do checked off this recently stays (shown checked) before leaving the widget. */
 export const COMPLETED_LINGER = 1000
 
-export function upNext(allAlarms: Alarm[], allTodos: Todo[], timers: TimerItem[], now: number, settings: Settings): UpNextItem[] {
+/** Alarms and to-dos only: timers have their own countdown on the lock screen and in the Dynamic Island. */
+export function upNext(allAlarms: Alarm[], allTodos: Todo[], now: number, settings: Settings): UpNextItem[] {
   const headsUp = alarmWindow(settings) // alarms within the widget window can be dismissed
   const alarms = settings.widgetShowsAlarms ? allAlarms : []
   const todos = allTodos.filter((t) => (t.due === undefined ? settings.widgetShowsUntimedTodos : settings.widgetShowsTimedTodos))
@@ -739,14 +739,6 @@ export function upNext(allAlarms: Alarm[], allTodos: Todo[], timers: TimerItem[]
     }
   }
   result.push(...urgent.sort((x, y) => x.date - y.date).map((x) => x.item))
-
-  const rank = (t: TimerItem): [number, number] =>
-    t.state === 'ringing' || (t.state === 'running' && t.fireDate <= now) ? [0, 0]
-      : t.state === 'running' ? [1, t.fireDate - now] : [2, t.remaining]
-  result.push(...[...timers].sort((a, b) => {
-    const [ra, va] = rank(a), [rb, vb] = rank(b)
-    return ra !== rb ? ra - rb : va - vb
-  }).map((timer) => ({ kind: 'timer' as const, timer })))
 
   const justDone = (t: Todo) => t.isDone && t.completedAt !== undefined && now - t.completedAt < COMPLETED_LINGER
   const byID = new Map(todos.map((t) => [t.id, t]))

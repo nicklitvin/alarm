@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
-  alarmTitle, clock, countdown, dayDescription, dueDescription, durationName, isOverdue, leadTimeName, nextAlarm, nextFire,
+  alarmTitle, clock, countdown, dayDescription, dueDescription, isOverdue, leadTimeName, nextAlarm, nextFire,
   timeOf, timeParts, upNext, upNextLayout, alarmWindow, type Alarm, type TimerItem, type Todo, type UpNextItem,
 } from '../logic/model'
 import * as ex from '../logic/examples'
@@ -35,7 +35,6 @@ const SECTIONS: { id: string; label: string; examples: Example[]; view: () => Re
 const linkFor = (item: UpNextItem): Link => {
   switch (item.kind) {
     case 'alarmSoon': case 'nextAlarm': return { tab: 'alarms' }
-    case 'timer': return { tab: 'timers' }
     case 'todo': return { tab: 'todos' }
   }
 }
@@ -47,7 +46,7 @@ function useSystem() {
   const next = nextAlarm(data.alarms, now)
   // The widgets only show the next alarm within the widget window (Alarm settings).
   const within24h = next && next.date - now <= alarmWindow(data.settings) ? next : undefined
-  const items = upNext(data.alarms, data.todos, data.timers, now, data.settings)
+  const items = upNext(data.alarms, data.todos, now, data.settings)
   // Dismissing a one-time alarm's ring turns it off, or removes it if it deletes itself.
   const dismiss = (id: string, date: number) => update((s) => ({
     ...s, alarms: s.alarms.flatMap((a) => (a.id !== id ? [a] : a.weekdays.length ? [{ ...a, skippedOccurrence: date }] : a.deletesAfterRinging ? [] : [{ ...a, isEnabled: false }])),
@@ -90,12 +89,6 @@ function Row({ item, compact = false, light = false, single = false }: { item: U
       title = `${alarmTitle(item.alarm)} · ${timeOf(item.date)}`; sub = `Rings in ${Math.max(1, Math.ceil((item.date - now) / 60000))} min`
       trailing = <button className="mini" onClick={(e) => { e.stopPropagation(); dismiss(item.alarm.id, item.date) }}>Dismiss</button>
       break
-    case 'timer': {
-      const t = item.timer
-      icon = t.state === 'ringing' ? '🔔' : '⏱'; title = t.label || durationName(t.duration)
-      sub = t.state === 'running' && t.fireDate > now ? clock((t.fireDate - now) / 1000) : t.state === 'paused' ? `Paused · ${clock(t.remaining)}` : "Time's up"
-      break
-    }
     case 'todo': {
       const t = item.todo
       icon = ''; title = t.title; subRed = isOverdue(t, now)
@@ -109,13 +102,13 @@ function Row({ item, compact = false, light = false, single = false }: { item: U
   const done = item.kind === 'todo' && item.todo.isDone
   // One-line rows (medium and large widgets): title on the left, the short detail on the right.
   const inline = item.kind === 'todo' ? (item.todo.due ? dueDescription(item.todo.due, now) : '')
-    : item.kind === 'timer' ? sub : `in ${countdown(now, item.date)}`
+    : `in ${countdown(now, item.date)}`
   return (
     <div className={`widget-row ${light ? 'on-wallpaper' : ''}`} onClick={(e) => { e.stopPropagation(); open(linkFor(item)) }}>
       {item.kind === 'todo'
         ? <button className={`check ${done ? 'done' : subRed ? 'overdue' : ''}`} style={{ width: 20, height: 20, fontSize: 11 }} aria-label="Complete"
             onClick={(e) => { e.stopPropagation(); complete(item.todo.id) }}>{done ? '✓' : ''}</button>
-        : <span className={item.kind === 'timer' ? '' : 'alarm-glyph'} style={{ width: 20, textAlign: 'center' }}>{icon}</span>}
+        : <span className="alarm-glyph" style={{ width: 20, textAlign: 'center' }}>{icon}</span>}
       {single ? (
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6 }}>
           <div className="t ellipsis" style={{ flex: 1, minWidth: 0, fontSize: 14, textDecoration: done ? 'line-through' : undefined, opacity: done ? 0.6 : 1 }}>{title}</div>
@@ -189,12 +182,12 @@ function HomeScreen() {
           {upNextWidget('large')}
         </div>
       </div>
-      <Caption>Next Alarm (small, with Dismiss) and Up Next (medium, large). Your next alarm shows (with Dismiss) from 12 hours before it rings, or whatever Alarm settings → Show Alarm says; to-dos and timers follow. Up Next is laid out like the Reminders widget: Notes and Timers buttons and the number of open to-dos on the left, the alarm with Dismiss and then to-dos on the right. Tapping anything opens its tab and a to-do's circle checks it off.</Caption>
+      <Caption>Next Alarm (small, with Dismiss) and Up Next (medium, large). Your next alarm shows (with Dismiss) from 12 hours before it rings, or whatever Alarm settings → Show Alarm says; your to-dos follow (timers don't: they have their own countdown on the lock screen). Up Next is laid out like the Reminders widget: Notes and Timers buttons and the number of open to-dos on the left, the alarm with Dismiss and then to-dos on the right. Tapping anything opens its tab and a to-do's circle checks it off.</Caption>
     </>
   )
 }
 
-const keyOf = (i: UpNextItem) => i.kind + ('alarm' in i ? i.alarm.id : i.kind === 'timer' ? i.timer.id : i.todo.id)
+const keyOf = (i: UpNextItem) => i.kind + ('alarm' in i ? i.alarm.id : i.todo.id)
 
 /** The "zzz" SF Symbol (as on the lock screen): a big Z top-left, a small z under it, a medium z
  *  to the right. An SVG whose viewBox hugs the strokes, so it centers exactly like the symbol does. */
@@ -215,7 +208,7 @@ function Zzz({ size, muted }: { size: number; muted?: boolean }) {
 
 /** The Up Next widget, like the Reminders widget: the Notes and Timers buttons top left and the
  *  number of open to-dos bottom left; on the right the next alarm with
- *  Dismiss, then to-dos and timers, in equal rows (four in the medium widget). */
+ *  Dismiss, then to-dos, in equal rows (four in the medium widget). */
 function UpNextSplit({ size }: { size: 'medium' | 'large' }) {
   const { now, items, open, dismiss, data } = useSystem()
   const layout = upNextLayout(items, now)

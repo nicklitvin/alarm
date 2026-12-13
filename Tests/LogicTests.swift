@@ -192,8 +192,6 @@ check((try? JSONDecoder().decode(Note.self, from: Data(#"{"title":"x"}"#.utf8)))
 let unNow = d(2026, 11, 12, 6, 30)   // Thursday 6:30 AM
 let wakeAlarm = AlarmItem(hour: 7, minute: 0, label: "Wake", weekdays: Weekday.workdays)      // in 30 min
 let evening = AlarmItem(hour: 21, minute: 0, label: "Wind down", weekdays: Set(Weekday.allCases))
-let runningTimer = TimerItem(id: UUID(), label: "Tea", duration: 300, state: .running, fireDate: unNow.addingTimeInterval(120), remaining: 300)
-let pausedTimer = TimerItem(id: UUID(), label: "Bread", duration: 600, state: .paused, fireDate: unNow, remaining: 400)
 let overdueTodo = TodoItem(title: "Pay bill", due: d(2026, 11, 12, 6, 0))
 let soonTodo = TodoItem(title: "Leave for train", due: d(2026, 11, 12, 8, 0))
 let laterTodo = TodoItem(title: "Dentist", due: d(2026, 11, 14, 9, 0))
@@ -202,28 +200,27 @@ func kinds(_ items: [UpNextItem]) -> [String] {
     items.map {
         switch $0.kind {
         case .alarmSoon(let a, _): "soon:\(a.label)"
-        case .timer(let t): "timer:\(t.label)"
         case .todo(let t): "todo:\(t.title)"
         case .nextAlarm(let a, _): "next:\(a.label)"
         }
     }
 }
-let upNext = UpNext.items(alarms: [evening, wakeAlarm], todos: [somedayTodo, laterTodo, soonTodo, overdueTodo],
-                          timers: [pausedTimer, runningTimer], now: unNow)
+let upNext = UpNext.items(alarms: [evening, wakeAlarm], todos: [somedayTodo, laterTodo, soonTodo, overdueTodo], now: unNow)
 // To-dos come in the To-Do tab's order: no deadline first (your order), then deadlines, soonest first.
-check(kinds(upNext) == ["soon:Wake", "timer:Tea", "timer:Bread", "todo:Read book", "todo:Pay bill", "todo:Leave for train", "todo:Dentist"],
+// Timers never show (they have their own countdown on the lock screen).
+check(kinds(upNext) == ["soon:Wake", "todo:Read book", "todo:Pay bill", "todo:Leave for train", "todo:Dentist"],
       "up next order → \(kinds(upNext))")
 let arranged = [TodoItem(title: "B", sortIndex: 1), TodoItem(title: "A", sortIndex: 0), TodoItem(title: "Due", due: d(2026, 11, 12, 9, 0))]
-check(todoTitlesInOrder(UpNext.items(alarms: [], todos: arranged, timers: [], now: unNow)) == ["A", "B", "Due"], "widget to-dos follow the order you arranged in the app")
+check(todoTitlesInOrder(UpNext.items(alarms: [], todos: arranged, now: unNow)) == ["A", "B", "Due"], "widget to-dos follow the order you arranged in the app")
 var skippedWake = wakeAlarm; skippedWake.skippedOccurrence = d(2026, 11, 12, 7, 0)
-check(kinds(UpNext.items(alarms: [skippedWake], todos: [], timers: [], now: unNow)).isEmpty,
+check(kinds(UpNext.items(alarms: [skippedWake], todos: [], now: unNow)).isEmpty,
       "dismissed ring disappears; the following ring (Fri 7:00) is beyond the widget window")
-check(kinds(UpNext.items(alarms: [wakeAlarm], todos: [], timers: [], now: d(2026, 11, 12, 5, 0))) == ["soon:Wake"], "alarm 2h away → can be dismissed (within 12 h)")
-check(kinds(UpNext.items(alarms: [wakeAlarm], todos: [], timers: [], now: d(2026, 11, 11, 18, 0))).isEmpty, "alarm 13h away → not in the widget yet (12 h window)")
-check(kinds(UpNext.items(alarms: [], todos: [], timers: [], now: unNow)).isEmpty, "nothing → empty")
-let changes = UpNext.changeDates(alarms: [wakeAlarm], todos: [soonTodo], timers: [runningTimer], now: unNow)
-check(changes.first == unNow.addingTimeInterval(120) && changes.contains(d(2026, 11, 12, 7, 0)) && changes.contains(d(2026, 11, 12, 8, 0))
-      && changes.contains(d(2026, 11, 12, 19, 0)), "widget refreshes at timer end, alarm, deadline, and 12 h before the next ring")
+check(kinds(UpNext.items(alarms: [wakeAlarm], todos: [], now: d(2026, 11, 12, 5, 0))) == ["soon:Wake"], "alarm 2h away → can be dismissed (within 12 h)")
+check(kinds(UpNext.items(alarms: [wakeAlarm], todos: [], now: d(2026, 11, 11, 18, 0))).isEmpty, "alarm 13h away → not in the widget yet (12 h window)")
+check(kinds(UpNext.items(alarms: [], todos: [], now: unNow)).isEmpty, "nothing → empty")
+let changes = UpNext.changeDates(alarms: [wakeAlarm], todos: [soonTodo], now: unNow)
+check(changes.contains(d(2026, 11, 12, 7, 0)) && changes.contains(d(2026, 11, 12, 8, 0))
+      && changes.contains(d(2026, 11, 12, 19, 0)), "widget refreshes at the alarm, the deadline, and 12 h before the next ring")
 check(changes == changes.sorted() && changes.allSatisfy { $0 > unNow }, "change dates sorted and in the future")
 
 // Time-of-day deadline options.
@@ -298,15 +295,15 @@ check(lookupURL.hasPrefix("https://itunes.apple.com/lookup?bundleId=com.example.
 // Up Next: widget settings and the just-completed check.
 let withDue = TodoItem(title: "Has deadline", due: d(2026, 11, 12, 8, 0)), noDue = TodoItem(title: "No deadline")
 func todoTitles(_ items: [UpNextItem]) -> [String] { items.compactMap { if case .todo(let t) = $0.kind { return t.title } else { return nil } } }
-check(todoTitles(UpNext.items(alarms: [], todos: [withDue, noDue], timers: [], now: unNow, options: .init(todosWithoutDeadline: false))) == ["Has deadline"], "hide to-dos without a deadline")
-check(todoTitles(UpNext.items(alarms: [], todos: [withDue, noDue], timers: [], now: unNow, options: .init(todosWithDeadline: false))) == ["No deadline"], "hide to-dos with a deadline")
-check(UpNext.items(alarms: [wakeAlarm], todos: [], timers: [], now: unNow, options: .init(alarms: false)).isEmpty, "hide alarms")
+check(todoTitles(UpNext.items(alarms: [], todos: [withDue, noDue], now: unNow, options: .init(todosWithoutDeadline: false))) == ["Has deadline"], "hide to-dos without a deadline")
+check(todoTitles(UpNext.items(alarms: [], todos: [withDue, noDue], now: unNow, options: .init(todosWithDeadline: false))) == ["No deadline"], "hide to-dos with a deadline")
+check(UpNext.items(alarms: [wakeAlarm], todos: [], now: unNow, options: .init(alarms: false)).isEmpty, "hide alarms")
 var checkedOff = withDue; checkedOff.setDone(true, at: unNow)
-let lingering = UpNext.items(alarms: [], todos: [checkedOff, noDue], timers: [], now: unNow.addingTimeInterval(0.5))
+let lingering = UpNext.items(alarms: [], todos: [checkedOff, noDue], now: unNow.addingTimeInterval(0.5))
 check(todoTitles(lingering) == ["No deadline", "Has deadline"], "just-completed to-do stays in its place for a moment")
 if case .todo(let t)? = lingering.last?.kind { check(t.isDone, "…shown as done (checkmark)") } else { check(false, "…shown as done (checkmark)") }
-check(todoTitles(UpNext.items(alarms: [], todos: [checkedOff, noDue], timers: [], now: unNow.addingTimeInterval(3))) == ["No deadline"], "then it leaves")
-check(UpNext.changeDates(alarms: [], todos: [checkedOff], timers: [], now: unNow).contains(unNow.addingTimeInterval(UpNext.completedLinger)), "widget refreshes when the check is done showing")
+check(todoTitles(UpNext.items(alarms: [], todos: [checkedOff, noDue], now: unNow.addingTimeInterval(3))) == ["No deadline"], "then it leaves")
+check(UpNext.changeDates(alarms: [], todos: [checkedOff], now: unNow).contains(unNow.addingTimeInterval(UpNext.completedLinger)), "widget refreshes when the check is done showing")
 
 // Note checklists.
 let list = "Groceries\n☐ milk\n☑ eggs"
@@ -561,7 +558,7 @@ check(withAlarm.alarm?.alarm.id == morning.id && withAlarm.rows.count == 1, "ala
 let farAlarm = UpNext.layout([UpNextItem(kind: .nextAlarm(morning, d(2026, 11, 25, 7, 0)))], now: layoutNow)
 check(farAlarm.alarm != nil && farAlarm.rows.isEmpty, "the next alarm is on top even when it's days away")
 let weekly = AlarmItem(hour: 9, minute: 0, weekdays: [.saturday])
-check(UpNext.items(alarms: [weekly], todos: [], timers: [], now: layoutNow).isEmpty, "an alarm days away isn't in the widget")
+check(UpNext.items(alarms: [weekly], todos: [], now: layoutNow).isEmpty, "an alarm days away isn't in the widget")
 
 // Timer quick times.
 check(AppSettings.parseTimerQuickTimes(nil) == [300, 600, 900], "default timer quick times are 5, 10 and 15 min")

@@ -2,8 +2,8 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// The "Up Next" widget: the next alarm on top, however far away (with Dismiss), then
-// running timers, overdue and soon-due to-dos and the rest of the to-do list. Taps open the tab.
+// The "Up Next" widget: the next alarm on top (with Dismiss), then your to-dos. Timers aren't
+// listed (they count down on the lock screen and in the Dynamic Island). Taps open the tab.
 // It keeps the To-Do widget's kind, so widgets already on the home screen upgrade in place.
 
 // MARK: - Timeline
@@ -28,26 +28,26 @@ struct UpNextProvider: TimelineProvider {
     }
 
     /// An entry every minute for the next hour (so the alarm's "in 2h 4m" stays right), plus one
-    /// at every moment the list changes in that hour (a timer ends, a to-do becomes due, …).
+    /// at every moment the list changes in that hour (an alarm comes into the window, a to-do becomes due, …).
     /// Then the widget asks for a fresh timeline.
     func getTimeline(in context: Context, completion: @escaping (Timeline<UpNextEntry>) -> Void) {
         let now = Date()
-        let alarms = AlarmStorage.load(), todos = TodoStorage.load(), timers = TimerStorage.load()
+        let alarms = AlarmStorage.load(), todos = TodoStorage.load()
         let horizon = now.addingTimeInterval(3600)
         let minute = Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
         let ticks = (1...60).map { minute.addingTimeInterval(TimeInterval($0 * 60)) }
-        let changes = UpNext.changeDates(alarms: alarms, todos: todos, timers: timers, now: now).filter { $0 < horizon }
+        let changes = UpNext.changeDates(alarms: alarms, todos: todos, now: now).filter { $0 < horizon }
         let dates = Array(Set([now] + ticks + changes)).sorted()
         let openCount = todos.filter { !$0.isDone }.count
         let entries = dates.map { date in
-            UpNextEntry(date: date, items: UpNext.items(alarms: alarms, todos: todos, timers: timers, now: date, options: .current),
+            UpNextEntry(date: date, items: UpNext.items(alarms: alarms, todos: todos, now: date, options: .current),
                         todoCount: openCount)
         }
         completion(Timeline(entries: entries, policy: .after(horizon)))
     }
 
     private static func items(at date: Date) -> [UpNextItem] {
-        UpNext.items(alarms: AlarmStorage.load(), todos: TodoStorage.load(), timers: TimerStorage.load(), now: date, options: .current)
+        UpNext.items(alarms: AlarmStorage.load(), todos: TodoStorage.load(), now: date, options: .current)
     }
 }
 
@@ -57,8 +57,7 @@ private extension UpNextEntry {
         let alarm = AlarmItem(hour: 7, minute: 0, label: "Wake up", weekdays: Weekday.workdays)
         return [
             UpNextItem(kind: .alarmSoon(alarm, now.addingTimeInterval(40 * 60))),
-            UpNextItem(kind: .timer(TimerItem(id: UUID(), label: "Tea", duration: 300, state: .running,
-                                              fireDate: now.addingTimeInterval(180), remaining: 300))),
+            UpNextItem(kind: .todo(TodoItem(title: "Call the dentist"))),
             UpNextItem(kind: .todo(TodoItem(title: "Pay rent", details: "Transfer before noon", due: now.addingTimeInterval(2 * 3600)))),
             UpNextItem(kind: .todo(TodoItem(title: "Buy groceries"))),
         ]
@@ -87,8 +86,8 @@ struct UpNextWidgetView: View {
     private var layout: UpNext.Layout { UpNext.layout(entry.items, now: entry.date) }
 
     // Medium / large, like the Reminders widget: the Notes and Timers buttons top left,
-    // how many to-dos are open bottom left; on the right the next alarm with Dismiss, then to-dos
-    // and timers, in equal-height rows (four in the medium widget).
+    // how many to-dos are open bottom left; on the right the next alarm with Dismiss, then to-dos,
+    // in equal-height rows (four in the medium widget).
     private var list: some View {
         GeometryReader { geometry in
             let layout = self.layout
@@ -100,7 +99,7 @@ struct UpNextWidgetView: View {
             let others = layout.rows.filter { item in
                 switch item.kind {
                 case .alarmSoon, .nextAlarm: false
-                case .timer, .todo: true
+                case .todo: true
                 }
             }
             let shown = Array(others.prefix(lines - (layout.alarm != nil ? 1 : 0)))
@@ -227,7 +226,6 @@ struct UpNextWidgetView: View {
         if let first = entry.items.first {
             switch first.kind {
             case .alarmSoon(_, let date): Label("Alarm \(TimeFormat.string(for: date))", systemImage: "alarm.fill")
-            case .timer(let timer): Label(timer.title, systemImage: "timer")
             case .todo(let todo): Label(todo.due.map { "\(todo.title) · \(TimeFormat.dueDescription($0, relativeTo: entry.date))" } ?? todo.title,
                                         systemImage: "checklist")
             case .nextAlarm(_, let date): Label(TimeFormat.dueDescription(date, relativeTo: entry.date), systemImage: "alarm")
@@ -442,8 +440,6 @@ private struct UpNextRow: View {
             .accessibilityLabel(todo.isDone ? "Mark \(todo.title) as not done" : "Mark \(todo.title) as done")
         case .alarmSoon:
             icon("alarm.fill")
-        case .timer(let timer):
-            icon(timer.state == .ringing ? "bell.fill" : "timer")
         case .nextAlarm:
             icon("alarm.fill")
         }
@@ -461,8 +457,6 @@ private struct UpNextRow: View {
         switch item.kind {
         case .alarmSoon(let alarm, let date):
             Text("\(alarm.title) · \(TimeFormat.string(for: date))")
-        case .timer(let timer):
-            Text(timer.title)
         case .todo(let todo):
             Text(todo.title)
                 .strikethrough(todo.isDone)
@@ -476,15 +470,6 @@ private struct UpNextRow: View {
         switch item.kind {
         case .alarmSoon(_, let date):
             Text("Rings in \(date, style: .relative)")
-        case .timer(let timer):
-            switch timer.state {
-            case .running where timer.fireDate > now:
-                Text(timerInterval: now...timer.fireDate, countsDown: true)
-            case .paused:
-                Text("Paused · \(TimeFormat.clock(timer.remaining))")
-            default:
-                Text("Time's up")
-            }
         case .todo(let todo):
             if let due = todo.due {
                 Text(todo.isOverdue(at: now) ? "Overdue · \(TimeFormat.dueDescription(due, relativeTo: now))"
@@ -497,8 +482,7 @@ private struct UpNextRow: View {
         }
     }
 
-    /// The short detail on the right of a one-line row: a to-do's due time, a timer's countdown,
-    /// when an alarm rings.
+    /// The short detail on the right of a one-line row: a to-do's due time, or when an alarm rings.
     @ViewBuilder private var inlineDetail: some View {
         switch item.kind {
         case .todo(let todo):
@@ -508,17 +492,6 @@ private struct UpNextRow: View {
         case .alarmSoon(_, let date), .nextAlarm(_, let date):
             // The title already has the time: show how long until it rings.
             Text("in \(TimeFormat.countdown(from: now, to: date))")
-        case .timer(let timer):
-            if timer.state == .running && timer.fireDate > now {
-                // A live countdown claims all the width it can; a fixed width keeps the row (and the
-                // rows under it) in place.
-                subtitle
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: timer.fireDate.timeIntervalSince(now) >= 3600 ? 58 : 44, alignment: .trailing)
-            } else {
-                subtitle
-            }
         }
     }
 
@@ -554,7 +527,7 @@ struct UpNextWidget: Widget {
                 .widgetBackground()
         }
         .configurationDisplayName("Up Next")
-        .description("Your next alarm with a Dismiss button, then timers and to-dos. Tap anything to open it.")
+        .description("Your next alarm with a Dismiss button, then your to-dos. Tap anything to open it.")
         .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline]) // small: Next Alarm, with Dismiss
     }
 }

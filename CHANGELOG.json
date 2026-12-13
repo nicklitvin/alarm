@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.47.1",
+      "build": 104,
+      "date": "2026-12-13",
+      "title": "Widget Without Timers",
+      "notes": [
+        "Timers no longer show up in the Up Next widget, so it's just your next alarm and your to-dos. Running timers still count down on the lock screen and in the Dynamic Island, and the timer button in the widget still opens the Timers tab."
+      ]
+    },
+    {
       "version": "1.47.0",
       "build": 103,
       "date": "2026-12-13",

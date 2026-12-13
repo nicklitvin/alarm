@@ -56,11 +56,10 @@ enum DeepLink: Hashable, Sendable {
 }
 
 extension UpNextItem {
-    /// Where tapping this item in the widget goes: its tab (Alarms, Timers or To-Do).
+    /// Where tapping this item in the widget goes: its tab (Alarms or To-Do).
     var deepLink: DeepLink {
         switch kind {
         case .alarmSoon, .nextAlarm: .alarms
-        case .timer: .timers
         case .todo: .todos
         }
     }

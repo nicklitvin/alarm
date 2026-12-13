@@ -5,7 +5,6 @@ struct UpNextItem: Identifiable, Hashable, Sendable {
     enum Kind: Hashable, Sendable {
         /// Rings within 12 hours; can be dismissed.
         case alarmSoon(AlarmItem, Date)
-        case timer(TimerItem)
         case todo(TodoItem)
         /// The next alarm, when it's more than 12 hours away (however far).
         case nextAlarm(AlarmItem, Date)
@@ -16,7 +15,6 @@ struct UpNextItem: Identifiable, Hashable, Sendable {
     var id: String {
         switch kind {
         case .alarmSoon(let a, _): "soon-\(a.id)"
-        case .timer(let t): "timer-\(t.id)"
         case .todo(let t): "todo-\(t.id)"
         case .nextAlarm(let a, _): "next-\(a.id)"
         }
@@ -44,7 +42,9 @@ enum UpNext {
     /// before the item goes away.
     static let completedLinger: TimeInterval = 1
 
-    static func items(alarms: [AlarmItem], todos: [TodoItem], timers: [TimerItem], now: Date,
+    /// Alarms and to-dos only: timers have their own countdown on the lock screen and in the
+    /// Dynamic Island, so the widget leaves them out.
+    static func items(alarms: [AlarmItem], todos: [TodoItem], now: Date,
                       options: Options = Options()) -> [UpNextItem] {
         var result: [UpNextItem] = []
         let dismissWindow = AlarmItem.dismissWindow
@@ -62,17 +62,7 @@ enum UpNext {
         }
         result += urgentAlarms.sorted { $0.0 < $1.0 }.map(\.1)
 
-        // 2. Timers: ringing, then running (soonest first), then paused.
-        func timerRank(_ t: TimerItem) -> (Int, TimeInterval) {
-            switch t.state {
-            case .ringing: (0, 0)
-            case .running: t.fireDate <= now ? (0, 0) : (1, t.fireDate.timeIntervalSince(now))
-            case .paused: (2, t.remaining)
-            }
-        }
-        result += timers.sorted { timerRank($0) < timerRank($1) }.map { UpNextItem(kind: .timer($0)) }
-
-        // 3. To-dos in the same order as the To-Do tab: yours without a deadline (in the order you
+        // 2. To-dos in the same order as the To-Do tab: yours without a deadline (in the order you
         // arranged them), then those with a deadline, soonest first. Just-checked-off ones keep
         // their place for a moment.
         let justDone = Set(todos.filter { todo in
@@ -91,7 +81,7 @@ enum UpNext {
     }
 
     /// The widget's layout: the next alarm on top (when within the widget window), and everything else
-    /// (to-dos, timers, any other alarm) as rows underneath.
+    /// (to-dos, any other alarm) as rows underneath.
     struct Layout: Sendable {
         var alarm: UpcomingAlarm?
         var rows: [UpNextItem]
@@ -112,15 +102,12 @@ enum UpNext {
     }
 
     /// Moments when the list above changes, so the widget can refresh exactly then.
-    static func changeDates(alarms: [AlarmItem], todos: [TodoItem], timers: [TimerItem], now: Date, limit: Int = 20) -> [Date] {
+    static func changeDates(alarms: [AlarmItem], todos: [TodoItem], now: Date, limit: Int = 20) -> [Date] {
         var dates: [Date] = []
         for alarm in alarms where alarm.isEnabled {
             for ring in alarm.upcomingFireDates(after: now, limit: 2) {
                 dates += [ring.addingTimeInterval(-AlarmItem.dismissWindow), ring]
             }
-        }
-        for timer in timers where timer.state == .running {
-            dates.append(timer.fireDate)
         }
         for todo in todos {
             if !todo.isDone, let due = todo.due { dates += [due.addingTimeInterval(-todoSoonWindow), due] }
