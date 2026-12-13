@@ -103,8 +103,8 @@ export function NotesTab() {
       </div>
       {pinned.length > 0 && <Section header="Pinned">{pinned.map(row)}</Section>}
       {others.length > 0 && <Section header={pinned.length ? 'Notes' : undefined}>{others.map(row)}</Section>}
-      {live.length === 0 && <div className="talk-empty" style={{ paddingTop: 80 }}><div className="big">🗒</div><h3>No Notes</h3></div>}
-      {live.length > 0 && visible.length === 0 && <div className="talk-empty" style={{ paddingTop: 60 }}>No results for “{query}”</div>}
+      {live.length === 0 && <div className="empty-state" style={{ paddingTop: 80 }}><div className="big">🗒</div><h3>No Notes</h3></div>}
+      {live.length > 0 && visible.length === 0 && <div className="empty-state" style={{ paddingTop: 60 }}>No results for “{query}”</div>}
       <BottomAction label="New Note" onClick={newNote} />
     </>
   )
@@ -114,7 +114,7 @@ export function NotesTab() {
       <div className="notes-col">{list}</div>
       <div className="notes-detail">
         {openNote ? <NoteEditor key={openNote.id} note={openNote} onBack={close} />
-          : <div className="talk-empty"><div className="big">🗒</div><h3>No Note Selected</h3>Pick a note, or make a new one.</div>}
+          : <div className="empty-state"><div className="big">🗒</div><h3>No Note Selected</h3>Pick a note, or make a new one.</div>}
       </div>
     </div>
   )

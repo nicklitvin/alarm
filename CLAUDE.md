@@ -1,6 +1,6 @@
 # Alarm app — notes for contributors
 
-SwiftUI iOS 26 app (AlarmKit, WidgetKit, Foundation Models). The Xcode project is generated
+SwiftUI iOS 26 app (AlarmKit, WidgetKit). The Xcode project is generated
 from `project.yml` with XcodeGen; it is not committed.
 
 ## Releasing a change (every user-facing change)

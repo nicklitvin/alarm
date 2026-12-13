@@ -52,7 +52,7 @@ export default function App() {
       </header>
       <p className="view-blurb">
         <b>{current.label}</b> · {current.blurb} A browser copy of the app for reviewing design: nothing rings or sends
-        notifications, and the assistant only fakes a few requests.
+        notifications.
       </p>
 
       {view === 'iphone' && <div className="stage"><Phone /></div>}

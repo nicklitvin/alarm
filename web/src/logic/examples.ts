@@ -17,7 +17,7 @@ const todos = (now: number): Todo[] => [
   { id: uid(), title: 'Water the plants', details: '', isDone: false, createdAt: now - 8 * hour },
   { id: uid(), title: 'Book flights', details: '', isDone: false, createdAt: now - 10 * hour },
 ]
-const base = (now: number): AppData => ({ ...seedData(now), timers: [], stopwatch: emptyStopwatch, chat: [] })
+const base = (now: number): AppData => ({ ...seedData(now), timers: [], stopwatch: emptyStopwatch })
 
 /** An alarm within 12 hours (Dismiss shows), more to-dos than fit. */
 export function alarmSoon(now: number): AppData {

@@ -380,7 +380,7 @@ struct NoteBodyEditor: UIViewRepresentable {
         context.coordinator.parent = self
         commands.coordinator = context.coordinator
         if view.text != text {
-            // Changed elsewhere (Clear, the assistant).
+            // Changed elsewhere (Clear, Undo, another window).
             view.text = text
             context.coordinator.restyle()
         }

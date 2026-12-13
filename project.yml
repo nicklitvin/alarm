@@ -21,10 +21,10 @@ settings:
     SWIFT_VERSION: "5.0"
     # Version: bump both for every release and add a matching entry to CHANGELOG.json
     # (Tests/run.sh fails if they don't match).
-    MARKETING_VERSION: "1.46.2"
-    CURRENT_PROJECT_VERSION: "102"
+    MARKETING_VERSION: "1.47.0"
+    CURRENT_PROJECT_VERSION: "103"
     # iPhone and iPad; the Mac app is the iPad build running on the Mac (Mac Catalyst), which
-    # keeps AlarmKit alarms, widgets and Talk without a separate codebase.
+    # keeps AlarmKit alarms and widgets without a separate codebase.
     TARGETED_DEVICE_FAMILY: "1,2"
     SUPPORTS_MACCATALYST: YES
     # Same bundle ID on the Mac, so the App Group (shared alarms, to-dos, notes) matches.

@@ -3,7 +3,7 @@ import SwiftUI
 /// The title row at the top of every tab: big title on the left, a short status on the right
 /// ("Next in 7h 12m", "2 running"), then the tab's settings button. Replaces the system navigation
 /// bar on tab roots, so switching tabs doesn't animate (or flicker) toolbar buttons.
-/// An extra button that shares the settings button's pill (e.g. Talk's Clear Conversation).
+/// An extra button that shares the settings button's pill (e.g. Timers' stopwatch).
 struct TabHeaderAction: Identifiable {
     let systemImage: String
     let label: String

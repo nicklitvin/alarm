@@ -35,7 +35,7 @@ export function MacWindow() {
 }
 
 /** The Mac's menu bar: Alarmie's menus on the left; on the right Alarmie's ⏰ item (its menu shows
- *  the next alarm and open to-dos and opens any tab or Live Talk), then the system's icons. */
+ *  the next alarm and open to-dos and opens any tab), then the system's icons. */
 function MenuBar() {
   const { data, now, open } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -64,7 +64,6 @@ function MenuBar() {
             <div className="status-info">{openTodos === 0 ? 'No to-dos' : `${openTodos} to-do${openTodos === 1 ? '' : 's'} open`}</div>
             <hr />
             <button role="menuitem" onClick={() => go('alarms')}><span>Open Alarmie</span><kbd>⌘O</kbd></button>
-            <button role="menuitem" onClick={() => go('talk')}><span>Live Talk</span><kbd>⌘L</kbd></button>
             <hr />
             {TABS.map((t) => <button key={t.id} role="menuitem" onClick={() => go(t.id)}><span><i>{t.glyph}</i>{t.label}</span></button>)}
             <hr />

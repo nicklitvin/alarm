@@ -90,7 +90,7 @@ export function TimersTab() {
       </div>
 
       {timers.length === 0 && stopwatchIsReset(sw) && (
-        <div className="talk-empty"><div className="big">⏱</div><h3>No Timers Yet</h3></div>
+        <div className="empty-state"><div className="big">⏱</div><h3>No Timers Yet</h3></div>
       )}
 
       {/* New Timer, and Stopwatch beside it while the stopwatch isn't in use. */}

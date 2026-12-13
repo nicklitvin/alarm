@@ -13,12 +13,9 @@ struct TabSettingsView: View {
                 case .timers: TimerSettingsSection()
                 case .todos: TodoSettingsSection()
                 case .notes: NotesSettingsSection()
-                case .talk: TalkSettingsSection()
                 }
 
-                if tab != .talk {
-                    DeleteAllSection(tab: tab)
-                }
+                DeleteAllSection(tab: tab)
 
                 #if targetEnvironment(macCatalyst)
                 MacLauncherSection()
@@ -59,7 +56,6 @@ struct TabSettingsView: View {
         case .timers: "Timer Settings"
         case .todos: "To-Do Settings"
         case .notes: "Notes Settings"
-        case .talk: "Talk Settings"
         }
     }
 }
@@ -97,7 +93,6 @@ private struct DeleteAllSection: View {
             + (StopwatchController.shared.stopwatch.isReset ? 0 : 1)
         case .todos: TodoController.shared.todos.count
         case .notes: NotesController.shared.activeNotes.count
-        case .talk: 0
         }
     }
 
@@ -107,7 +102,6 @@ private struct DeleteAllSection: View {
         case .timers: "Delete All Timers"
         case .todos: "Delete All To-Dos"
         case .notes: "Delete All Notes"
-        case .talk: ""
         }
     }
 
@@ -117,7 +111,6 @@ private struct DeleteAllSection: View {
         case .timers: "Cancel running timers and clear recent times?"
         case .todos: "Delete all \(count) to-do\(count == 1 ? "" : "s"), including completed ones?"
         case .notes: "Delete all \(count) note\(count == 1 ? "" : "s")?"
-        case .talk: ""
         }
     }
 
@@ -137,7 +130,6 @@ private struct DeleteAllSection: View {
             StopwatchController.shared.reset()
         case .todos: TodoController.shared.deleteAll()
         case .notes: NotesController.shared.deleteAll()
-        case .talk: break
         }
     }
 }
@@ -455,67 +447,3 @@ private struct NotesSettingsSection: View {
         }
     }
 }
-
-// MARK: - Talk
-
-private struct TalkSettingsSection: View {
-    @AppStorage(TalkSettings.wakeWordEnabledKey) private var wakeWordEnabled = false
-    @AppStorage(TalkSettings.wakeWordKey) private var wakeWord = TalkSettings.defaultWakeWord
-    @AppStorage(TalkSettings.speakRepliesKey) private var speakReplies = true
-    @AppStorage(TalkSettings.customInstructionsKey) private var customInstructions = ""
-
-    var body: some View {
-        Section {
-            Toggle("Require Wake Word", isOn: $wakeWordEnabled.animation())
-            if wakeWordEnabled {
-                HStack {
-                    Text("Wake Word")
-                    TextField(TalkSettings.defaultWakeWord, text: $wakeWord)
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                }
-            }
-        } header: {
-            Text("Live Talk")
-        } footer: {
-            Text(wakeWordEnabled
-                 ? "Only sentences that start with “\(wakeWord.isEmpty ? TalkSettings.defaultWakeWord : wakeWord)” get a reply. Say it on its own and your next sentence counts too. Typed messages always get a reply."
-                 : "Live Talk replies to everything it hears.")
-        }
-
-        Section {
-            Toggle("Speak Replies", isOn: $speakReplies)
-        } footer: {
-            Text("Reads replies aloud during Live Talk.")
-        }
-
-        Section {
-            TextField("e.g. Call me Sam. Keep answers very short.", text: $customInstructions, axis: .vertical)
-                .lineLimit(3...8)
-        } header: {
-            Text("Custom Instructions")
-        } footer: {
-            Text("Applied to every conversation and reply. Everything runs on your iPhone with Apple's on-device model; nothing you say is sent anywhere.")
-        }
-    }
-}
-
-#if targetEnvironment(macCatalyst)
-/// Mac: the floating quick launcher. In every tab's settings, since it isn't about one tab.
-private struct MacLauncherSection: View {
-    @AppStorage(AppSettings.macShowsLauncherKey, store: AppSettings.store) private var showsLauncher = false
-
-    var body: some View {
-        Section {
-            Toggle("Show Quick Launcher", isOn: $showsLauncher)
-        } header: {
-            Text("Mac")
-        } footer: {
-            Text("A small X that floats above all your windows. Drag it anywhere; click an arm to open Alarms, Timers, To-Do or Notes, or click the middle to give it a spin.")
-        }
-        .onChange(of: showsLauncher) { MenuBarBridge.update() }
-    }
-}
-#endif

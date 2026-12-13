@@ -175,7 +175,7 @@ enum NoteImageText {
         images(in: text).first { location > $0.range.location && location <= NSMaxRange($0.range) }?.range
     }
 
-    /// For previews, copying and the assistant: "[Image]" instead of the file's ID, and without
+    /// For previews, search and copying: "[Image]" instead of the file's ID, and without
     /// copyable sections' "```" lines.
     static func readable(_ text: String) -> String {
         guard text.contains(prefix) || text.contains(NoteSections.fence) else { return text }
@@ -385,7 +385,7 @@ enum NoteStorage {
 
 /// Lists inside a note, like Apple Notes: checklists, bulleted and numbered lists. A checklist
 /// item is a line that starts with "☐ " (to do) or "☑ " (done), a bullet starts with "• " and a
-/// numbered line with "1. ". All stay readable when copied or read by the assistant. Positions
+/// numbered line with "1. ". All stay readable when copied. Positions
 /// are UTF-16 offsets, as UITextView uses.
 enum NoteChecklist {
     static let uncheckedPrefix = "☐ "

@@ -19,7 +19,7 @@ export function AlarmsTab() {
   const next = nextAlarm(data.alarms, now)
   const sorted = [...data.alarms].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute))
 
-  // Opened from a chat link or widget tap.
+  // Opened from a widget tap or notification.
   useEffect(() => {
     if (pending?.tab !== 'alarms' || !pending.id) return
     const alarm = data.alarms.find((a) => a.id === pending.id)
@@ -40,7 +40,7 @@ export function AlarmsTab() {
     <>
       <TabHeader title="Alarms" tab="alarms" detail={next ? `Next in ${countdown(now, next.date)}` : null} />
       {data.alarms.length === 0 ? (
-        <div className="talk-empty"><div className="big">⏰</div><h3>No Alarms</h3></div>
+        <div className="empty-state"><div className="big">⏰</div><h3>No Alarms</h3></div>
       ) : (
         <>
           {soon.length > 0 && (

@@ -4,13 +4,10 @@ import UIKit
 import WidgetKit
 
 enum AppTab: Hashable {
-    case alarms, timers, todos, notes, talk
+    case alarms, timers, todos, notes
 }
 
-/// Something in the app a chat message can point to: the same places widgets link to.
-typealias ChatLink = DeepLink
-
-/// Which tab is showing, and which item to open. Notifications and chat links use it.
+/// Which tab is showing, and which item to open. Notifications and widget links use it.
 @MainActor
 @Observable
 final class AppNavigation {
@@ -23,7 +20,7 @@ final class AppNavigation {
     /// Set to start a new note (Notes) or open New Timer (Timers); the tab clears it.
     var pendingNewNote = false
     var pendingNewTimer = false
-    /// Goes up every time a link is opened (a widget tap, a notification, a chat event). Open
+    /// Goes up every time a link is opened (a widget tap, a notification, the menu bar). Open
     /// sheets (settings, editors) watch it and close, so the tab underneath shows.
     private(set) var linkOpenCount = 0
 
@@ -56,11 +53,6 @@ final class AppNavigation {
             pendingTodoID = id
         case .notes:
             tab = .notes
-        case .talk:
-            tab = .talk
-        case .liveTalk:
-            tab = .talk
-            TalkModel.shared.startLive()
         case .note(let id):
             tab = .notes
             pendingNoteID = id
@@ -93,9 +85,6 @@ struct RootView: View {
             Tab("Notes", systemImage: "note.text", value: AppTab.notes) {
                 NotesListView()
             }
-            Tab("Talk", systemImage: "waveform", value: AppTab.talk) {
-                TalkView()
-            }
         }
         // A tab bar on iPhone; a sidebar on iPad and the Mac, where there's room for one.
         .tabViewStyle(.sidebarAdaptable)
@@ -111,8 +100,7 @@ struct RootView: View {
             WhatsNewView(releases: updates.whatsNew)
         }
         .onOpenURL { url in
-            // Taps on widgets: open exactly what was tapped. Other apps can open these links too
-            // (alarmapp://livetalk starts Live Talk).
+            // Taps on widgets: open exactly what was tapped. Other apps can open these links too.
             navigation.open(url: url)
         }
         .task {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A place in the app, as a URL (alarmapp://alarm/<id>, alarmapp://todos, …).
-/// Widgets use it to open exactly what was tapped; chat events use it too.
+/// Widgets, notifications and the Mac menu bar use it to open exactly what was tapped.
 enum DeepLink: Hashable, Sendable {
     case alarms
     case alarm(UUID)
@@ -9,10 +9,6 @@ enum DeepLink: Hashable, Sendable {
     case todos
     case todo(UUID)
     case notes
-    case talk
-    /// Opens Talk and starts Live Talk (listening). Other apps can open it, e.g. a Mac app with
-    /// `NSWorkspace.shared.open(URL(string: "alarmapp://livetalk")!)`.
-    case liveTalk
     case note(UUID)
     /// A new, empty note, ready to type (the Up Next widget's note button).
     case newNote
@@ -31,8 +27,6 @@ enum DeepLink: Hashable, Sendable {
         case .todos: components.host = "todos"
         case .todo(let id): components.host = "todo"; components.path = "/" + id.uuidString
         case .notes: components.host = "notes"
-        case .talk: components.host = "talk"
-        case .liveTalk: components.host = "livetalk"
         case .note(let id): components.host = "note"; components.path = "/" + id.uuidString
         case .newNote: components.host = "new-note"
         case .newTimer: components.host = "new-timer"
@@ -52,8 +46,6 @@ enum DeepLink: Hashable, Sendable {
         case ("todo", let id?): self = .todo(id)
         case ("todo", nil): self = .todos
         case ("notes", _): self = .notes
-        case ("talk", _), ("chat", _): self = .talk
-        case ("livetalk", _), ("live-talk", _), ("live", _): self = .liveTalk
         case ("note", let id?): self = .note(id)
         case ("note", nil): self = .notes
         case ("new-note", _): self = .newNote

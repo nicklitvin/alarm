@@ -108,57 +108,13 @@ check(TimeFormat.countdown(from: now, to: d(2026, 10, 30, 13, 42)) == "7h 12m", 
 let data = try! JSONEncoder().encode([a, once])
 check(try! JSONDecoder().decode([AlarmItem].self, from: data) == [a, once], "Codable round trip")
 
-// Wake word.
-let wake = "Hey Alarm"
-check(WakeWord.strip(wake, from: "Hey alarm, set a timer for 5 minutes") == "set a timer for 5 minutes", "wake word stripped")
-check(WakeWord.strip(wake, from: "Hey, alarm. What time is it?") == "What time is it?", "punctuation between/after wake word, keeps trailing ?")
-check(WakeWord.strip(wake, from: "hey Alarm.") == "", "wake word alone → empty (wait for follow-up)")
-check(WakeWord.strip(wake, from: "Heyalarm what's up") == "what's up", "run-together wake word")
-check(WakeWord.strip(wake, from: "Hey alarms stop the timer") == "stop the timer", "one-letter slip tolerated")
-check(WakeWord.strip(wake, from: "Héy ALARM start") == "start", "case/accents ignored")
-check(WakeWord.strip(wake, from: "Set a timer for 5 minutes") == nil, "no wake word → ignored")
-check(WakeWord.strip(wake, from: "Hey Alan set a timer") == nil, "different name → ignored")
-check(WakeWord.strip(wake, from: "Okay alarm set a timer") == nil, "different greeting → ignored")
-check(WakeWord.strip(wake, from: "I said hey alarm") == nil, "wake word must be at the start")
-check(WakeWord.strip(wake, from: "") == nil, "empty utterance → ignored")
-check(WakeWord.strip("Jarvis", from: "Jervis, timer 10 minutes") == "timer 10 minutes", "single-word wake word w/ slip")
-check(WakeWord.strip("Max", from: "Mix timer") == nil, "short wake words must match exactly")
-check(WakeWord.strip("", from: "anything") == "anything", "empty wake word lets everything through")
-
 // Timer formatting.
 check(TimeFormat.clock(65) == "1:05" && TimeFormat.clock(3723) == "1:02:03" && TimeFormat.clock(0) == "0:00", "clock format")
 check(TimeFormat.durationName(300) == "5 minutes" && TimeFormat.durationName(5400) == "1 hour 30 minutes" && TimeFormat.durationName(61) == "1 minute 1 second", "duration names")
 check(TimeFormat.compactDuration(300) == "5 min" && TimeFormat.compactDuration(3600) == "1 hr" && TimeFormat.compactDuration(30) == "30 sec", "preset labels")
 
-// Natural time parsing (assistant tool arguments).
-func clock(_ t: String) -> String { NaturalTime.parseClock(t).map { "\($0.hour):\($0.minute)" } ?? "nil" }
-check(clock("7") == "7:0" && clock("7:30") == "7:30" && clock("7am") == "7:0" && clock("7:30 p.m.") == "19:30", "parse 7 / 7:30 / 7am / 7:30 p.m.")
-check(clock("19:30") == "19:30" && clock("0730") == "7:30" && clock("12am") == "0:0" && clock("12 PM") == "12:0", "parse 24h / 0730 / 12am / 12pm")
-check(clock("noon") == "12:0" && clock("midnight") == "0:0" && clock("25:00") == "nil" && clock("") == "nil" && clock("soon") == "nil", "parse noon / midnight / invalid")
-
 let thu = d(2026, 11, 12, 15, 0)   // Thursday 3 PM
 check(Weekday(date: thu) == .thursday, "Nov 12 2026 is Thursday")
-func due(_ day: String?, _ time: String?, _ mins: Int? = nil, now: Date = thu) -> String { s(NaturalTime.resolveDue(day: day, time: time, minutesFromNow: mins, now: now)) }
-check(due(nil, nil) == "nil", "nothing → no deadline")
-check(due(nil, nil, 30) == s(d(2026, 11, 12, 15, 30)), "in 30 minutes")
-check(due(nil, "17:00") == s(d(2026, 11, 12, 17, 0)), "time only, later today")
-check(due(nil, "5") == s(d(2026, 11, 12, 17, 0)), "bare '5' in the afternoon → 5 PM")
-check(due(nil, "9am") == s(d(2026, 11, 13, 9, 0)), "9am already passed → tomorrow")
-check(due("tomorrow", nil) == s(d(2026, 11, 13, 9, 0)), "tomorrow → 9 AM")
-check(due("tomorrow evening", nil) == s(d(2026, 11, 13, 18, 0)), "tomorrow evening → 6 PM")
-check(due("tonight", "8") == s(d(2026, 11, 12, 20, 0)), "tonight at 8 → 8 PM")
-check(due("today", nil) == s(d(2026, 11, 12, 16, 0)), "today, no time, past 9 → in an hour")
-check(due("friday", "14:00") == s(d(2026, 11, 13, 14, 0)), "friday 2pm")
-check(due("thursday", "10am") == s(d(2026, 11, 19, 10, 0)), "this weekday but time passed → next week")
-check(due("next thursday", nil) == s(d(2026, 11, 19, 9, 0)), "next thursday")
-check(due("mon", nil) == s(d(2026, 11, 16, 9, 0)), "3-letter weekday")
-check(due("this weekend", nil) == s(d(2026, 11, 14, 10, 0)), "this weekend → Sat 10 AM")
-check(due("next week", nil) == s(d(2026, 11, 16, 9, 0)), "next week → Monday 9 AM")
-check(due("in 3 days", "18:30") == s(d(2026, 11, 15, 18, 30)), "in 3 days at 18:30")
-check(due("2026-12-01", "8:15am") == s(d(2026, 12, 1, 8, 15)), "ISO date")
-check(due("August 3rd", nil) == s(d(2027, 8, 3, 9, 0)), "month name with ordinal, next occurrence → \(due("August 3rd", nil))")
-check(due("Nov 20", "noon") == s(d(2026, 11, 20, 12, 0)), "short month")
-check(due("gibberish", nil) == "nil", "unparseable day → nil")
 
 // Deadline suggestions.
 let sugThu = DueSuggestions.make(now: thu).map(\.title)
@@ -181,37 +137,6 @@ check(TimeFormat.dueDescription(d(2026, 11, 16, 9, 0), relativeTo: thu) == "Mon 
 check(TimeFormat.dueDescription(d(2026, 12, 1, 9, 0), relativeTo: thu) == "Dec 1, 9:00 AM", "due later")
 check(TimeFormat.dueDescription(d(2026, 11, 11, 9, 0), relativeTo: thu) == "Yesterday 9:00 AM", "overdue yesterday")
 _ = t2; t2.title = "B"
-
-// Assistant matching.
-check(AssistantMatching.weekdays(from: ["weekdays"]) == Weekday.workdays, "days: weekdays")
-check(AssistantMatching.weekdays(from: ["Monday", "wed", "Fri."]) == [.monday, .wednesday, .friday], "days: names/abbrevs")
-check(AssistantMatching.weekdays(from: ["every day"]) == Set(Weekday.allCases) && AssistantMatching.weekdays(from: ["weekends"]) == Weekday.weekend, "days: every day / weekends")
-check(AssistantMatching.weekdays(from: ["tues", "thu", "sat"]) == [.tuesday, .thursday, .saturday], "days: tues/thu/sat")
-check(AssistantMatching.weekdays(from: []).isEmpty && AssistantMatching.meansOneTime(["once"]), "days: empty = once")
-
-func found<T>(_ m: AssistantMatching.Match<T>) -> T? { if case .found(let x) = m { return x } else { return nil } }
-func isAmbiguous<T>(_ m: AssistantMatching.Match<T>) -> Bool { if case .ambiguous = m { return true } else { return false } }
-let gym = AlarmItem(hour: 7, minute: 0, label: "Gym", weekdays: Weekday.workdays)
-let lazy = AlarmItem(hour: 9, minute: 30, label: "Lazy Sunday", weekdays: [.sunday])
-let pm7 = AlarmItem(hour: 19, minute: 0, label: "Meds")
-let alarmsList = [gym, lazy, pm7]
-check(found(AssistantMatching.alarm(matching: "7:00 AM", in: alarmsList))?.id == gym.id, "alarm by explicit 7 AM")
-check(found(AssistantMatching.alarm(matching: "19:00", in: alarmsList))?.id == pm7.id, "alarm by 19:00")
-check(isAmbiguous(AssistantMatching.alarm(matching: "7", in: alarmsList)), "bare 7 matches 7 AM and 7 PM → ask")
-check(found(AssistantMatching.alarm(matching: "7 gym", in: alarmsList))?.id == gym.id, "time + label disambiguates")
-check(found(AssistantMatching.alarm(matching: "the gym alarm", in: alarmsList))?.id == gym.id, "alarm by label")
-check(found(AssistantMatching.alarm(matching: "sunday", in: alarmsList))?.id == lazy.id, "alarm by label word")
-check(found(AssistantMatching.alarm(matching: "9:30", in: alarmsList))?.id == lazy.id, "alarm 9:30")
-if case .none = AssistantMatching.alarm(matching: "6am", in: alarmsList) { check(true, "no 6am alarm") } else { check(false, "no 6am alarm") }
-check(found(AssistantMatching.alarm(matching: "my alarm", in: [gym]))?.id == gym.id, "only alarm → 'my alarm'")
-
-let milk = TodoItem(title: "Buy milk"), mom = TodoItem(title: "Call mom about Sunday dinner")
-var oldMilk = TodoItem(title: "Buy milk"); oldMilk.setDone(true)
-let todosList = [oldMilk, milk, mom]
-check(found(AssistantMatching.todo(matching: "buy milk", in: todosList))?.id == milk.id, "todo exact, prefers open over done")
-check(found(AssistantMatching.todo(matching: "milk", in: todosList))?.id == milk.id, "todo contains")
-check(found(AssistantMatching.todo(matching: "the call with mom", in: todosList))?.id == mom.id, "todo word overlap")
-if case .none = AssistantMatching.todo(matching: "laundry", in: todosList) { check(true, "todo none") } else { check(false, "todo none") }
 
 // Versioning.
 check(AppVersion("1.10.0")! > AppVersion("1.9.2")!, "1.10.0 > 1.9.2")
@@ -250,22 +175,6 @@ if let data = FileManager.default.contents(atPath: "CHANGELOG.json"), let log = 
     check(false, "CHANGELOG.json and project.yml readable and valid")
 }
 
-// Day parsing for chat edits (bug: "change which days my alarm is on").
-func days(_ t: String) -> String { AssistantMatching.parseDays(t).map { $0.sorted().map { $0.shortName }.joined(separator: ",") } ?? "nil" }
-check(days("monday, wednesday and friday") == "Mon,Wed,Fri", "one string with commas/and → \(days("monday, wednesday and friday"))")
-check(days("every weekday") == "Mon,Tue,Wed,Thu,Fri", "every weekday")
-check(days("Mon-Fri") == "Mon,Tue,Wed,Thu,Fri" && days("monday to friday") == "Mon,Tue,Wed,Thu,Fri", "ranges")
-check(days("friday through monday") == "Sun,Mon,Fri,Sat", "wrapping range")
-check(days("every day except sunday") == "Mon,Tue,Wed,Thu,Fri,Sat", "except")
-check(days("weekends and wednesday") == "Sun,Wed,Sat", "weekend + day")
-check(days("Tuesdays and Thursdays") == "Tue,Thu" && days("tues thurs") == "Tue,Thu", "plurals/abbrevs")
-check(days("[\"Monday\",\"Friday\"]") == "Mon,Fri", "JSON-ish list")
-check(days("all weekdays") == "Mon,Tue,Wed,Thu,Fri", "'all weekdays' isn't every day")
-check(days("daily") == "Sun,Mon,Tue,Wed,Thu,Fri,Sat", "daily")
-check(days("once") == "" && days("never") == "" && days("one-time") == "", "one-time")
-check(days("purple") == "nil" && days("") == "nil", "unrecognized → nil (not one-time)")
-check(days("the weekend") == "Sun,Sat", "'the' isn't Thursday")
-
 // Saved data from older versions still loads.
 let oldTodoJSON = #"[{"id":"7D5C2B1A-1111-4222-8333-944455556666","title":"Old","isDone":false,"createdAt":700000000}]"#
 let decodedOld = try? JSONDecoder().decode([TodoItem].self, from: Data(oldTodoJSON.utf8))
@@ -278,17 +187,6 @@ let untitled = Note(body: "Groceries\nMilk\nEggs")
 check(untitled.displayTitle == "Groceries" && untitled.preview == "Milk Eggs" && untitled.copyText == "Groceries\nMilk\nEggs", "untitled note uses first line")
 check(Note().isEmpty && Note().displayTitle == "New Note", "empty note")
 check((try? JSONDecoder().decode(Note.self, from: Data(#"{"title":"x"}"#.utf8)))?.title == "x", "note decodes with missing fields")
-
-// Note matching.
-let packing = Note(title: "Packing list", body: "Socks, charger, passport")
-let groceries = Note(body: "Groceries\nMilk\nEggs")
-let meeting = Note(title: "Meeting with Sam", body: "Budget review and hiring plan")
-let notesList = [packing, groceries, meeting]
-check(found(AssistantMatching.note(matching: "my packing note", in: notesList))?.id == packing.id, "note by title word")
-check(found(AssistantMatching.note(matching: "groceries", in: notesList))?.id == groceries.id, "untitled note by first line")
-check(found(AssistantMatching.note(matching: "the meeting notes", in: notesList))?.id == meeting.id, "'the ... notes' filler ignored")
-check(found(AssistantMatching.note(matching: "hiring plan", in: notesList))?.id == meeting.id, "note by body text")
-if case .none = AssistantMatching.note(matching: "recipes", in: notesList) { check(true, "no note") } else { check(false, "no note") }
 
 // Up Next widget ranking.
 let unNow = d(2026, 11, 12, 6, 30)   // Thursday 6:30 AM
@@ -345,10 +243,9 @@ check(AlarmSound.chime.fileName == "alarmie-chime.wav" && AlarmSound.default.fil
 
 // Deep links (widget taps).
 let someID = UUID()
-for link in [DeepLink.alarms, .alarm(someID), .timers, .todos, .todo(someID), .notes, .note(someID), .talk, .liveTalk, .newNote, .newTimer] {
+for link in [DeepLink.alarms, .alarm(someID), .timers, .todos, .todo(someID), .notes, .note(someID), .newNote, .newTimer] {
     check(DeepLink(url: link.url) == link, "deep link round trip \(link.url.absoluteString)")
 }
-check(DeepLink(url: URL(string: "alarmapp://livetalk")!) == .liveTalk && DeepLink(url: URL(string: "alarmapp://live-talk")!) == .liveTalk, "alarmapp://livetalk starts Live Talk")
 check(DeepLink(url: URL(string: "https://example.com/alarm")!) == nil && DeepLink(url: URL(string: "alarmapp://bogus")!) == nil, "foreign/unknown links ignored")
 check(UpNextItem(kind: .todo(TodoItem(id: someID, title: "x"))).deepLink == .todos, "widget to-do row opens the To-Do tab")
 check(UpNextItem(kind: .nextAlarm(AlarmItem(id: someID, hour: 7, minute: 0), Date())).deepLink == .alarms, "widget alarm row opens the Alarms tab")
@@ -489,20 +386,6 @@ check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 17, 20, 30)) == d(2026
 check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 17, 17, 45)) == d(2026, 11, 18, 18, 0), "tapped on the early reminder: still a day after the deadline")
 check(TodoItem.dayLater(than: snoozeDue, now: d(2026, 11, 20, 9, 0)) == d(2026, 11, 20, 18, 0), "a deadline days ago: the next day at that time that's still ahead")
 check(TodoItem.dayLater(than: nil, now: d(2026, 11, 17, 9, 0)) == d(2026, 11, 18, 9, 0), "no deadline: a day from now")
-
-// Talk's own timers (not the Timers tab's).
-var talkTimers = TalkTimerList()
-let tt0 = Date(timeIntervalSince1970: 1_000_000)
-let pasta = talkTimers.start(seconds: 600, label: "Pasta", now: tt0)
-let tea = talkTimers.start(seconds: 180, label: "Tea", now: tt0)
-check(talkTimers.matching("pasta").map(\.id) == [pasta.id] && talkTimers.matching("all").count == 2 && talkTimers.matching("").count == 2, "timers are found by name, or all of them")
-check(talkTimers.pause(pasta.id, now: tt0.addingTimeInterval(60)) && talkTimers.timers[0].remaining == 540, "pausing keeps the time left")
-check(talkTimers.addTime(pasta.id, seconds: 300, now: tt0.addingTimeInterval(70)) && talkTimers.timers[0].remaining == 840, "adding time to a paused timer")
-check(talkTimers.resume(pasta.id, now: tt0.addingTimeInterval(100)) && talkTimers.timers[0].fireDate == tt0.addingTimeInterval(940), "resuming counts down the rest")
-check(talkTimers.finish(now: tt0.addingTimeInterval(200)).map(\.id) == [tea.id] && talkTimers.timers[1].state == .ringing, "a timer whose time is up starts ringing")
-check(talkTimers.addTime(tea.id, seconds: 60, now: tt0.addingTimeInterval(210)) && talkTimers.timers[1].state == .running && talkTimers.timers[1].fireDate == tt0.addingTimeInterval(270), "more time on a finished timer counts down again")
-check(talkTimers.status(now: tt0.addingTimeInterval(240)).contains("Tea: 30 seconds left"), "status for the assistant → \(talkTimers.status(now: tt0.addingTimeInterval(240)))")
-check(talkTimers.cancel(tea.id) && talkTimers.timers.map(\.label) == ["Pasta"], "cancel removes it")
 
 // Undo and Redo in notes.
 var noteHistory = NoteHistory()

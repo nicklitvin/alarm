@@ -299,7 +299,7 @@ export function DeadlineInputs({ value, onChange }: { value: number; onChange: (
 
 // MARK: - Settings (per tab) + About
 
-const TITLES: Record<Tab, string> = { alarms: 'Alarm Settings', timers: 'Timer Settings', todos: 'To-Do Settings', notes: 'Notes Settings', talk: 'Talk Settings' }
+const TITLES: Record<Tab, string> = { alarms: 'Alarm Settings', timers: 'Timer Settings', todos: 'To-Do Settings', notes: 'Notes Settings' }
 
 function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
   const { data, update } = useStore()
@@ -402,27 +402,7 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
           <RecentlyDeleted />
         </>
       )}
-      {tab === 'talk' && (
-        <>
-          <Section header="Live Talk" footer={s.wakeWordEnabled ? `Only sentences that start with “${s.wakeWord}” get a reply. Typed messages always get a reply.` : 'Live Talk replies to everything it hears.'}>
-            <div className="row"><span className="grow">Require Wake Word</span><Switch label="Require wake word" on={s.wakeWordEnabled} onChange={(v) => set('wakeWordEnabled', v)} /></div>
-            {s.wakeWordEnabled && <div className="row"><span>Wake Word</span><input className="input right" value={s.wakeWord} onChange={(e) => set('wakeWord', e.target.value)} /></div>}
-          </Section>
-          <Section footer="Reads replies aloud during Live Talk.">
-            <div className="row"><span className="grow">Speak Replies</span><Switch label="Speak replies" on={s.speakReplies} onChange={(v) => set('speakReplies', v)} /></div>
-          </Section>
-          <Section header="Custom Instructions" footer="Applied to every conversation and reply. In the app everything runs on your iPhone with Apple's on-device model; this preview uses simple canned replies.">
-            <div className="row">
-              <textarea className="instructions" rows={3} placeholder="e.g. Call me Sam. Keep answers very short." value={s.customInstructions}
-                onChange={(e) => set('customInstructions', e.target.value)} />
-            </div>
-          </Section>
-          <Section header="Web Preview Only" footer="Shows Talk as it looks on an iPhone that can't run Apple Intelligence (older than iPhone 15 Pro). Not in the app.">
-            <div className="row"><span className="grow">Unsupported iPhone</span><Switch label="Unsupported iPhone" on={!!s.previewTalkUnsupported} onChange={(v) => set('previewTalkUnsupported', v)} /></div>
-          </Section>
-        </>
-      )}
-      {tab !== 'talk' && (() => {
+      {(() => {
         const info = {
           alarms: { label: 'Delete All Alarms', count: data.alarms.length, ask: `Delete all ${data.alarms.length} alarms?` },
           timers: { label: 'Delete All Timers', count: data.timers.length + data.recents.length + (data.stopwatch && (data.stopwatch.startedAt !== undefined || data.stopwatch.accumulated > 0 || data.stopwatch.laps.length) ? 1 : 0), ask: 'Cancel running timers and clear recent times?' },

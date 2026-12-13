@@ -13,27 +13,18 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 - **To-Do tab.** Add a to-do and tap a suggested time ("In 1 hour", "Tonight", "Tomorrow morning", …) or pick a custom time and date. Under the deadline, three one-tap quick times (8 AM, 2 PM and 9 PM to start) can be changed in To-Do settings. Tap **New To-Do** to open a sheet like Add Alarm: title, details and an optional deadline, then **Add To-Do**. Edit any to-do right in the list, and tap 📅 for the deadline (your quick times, or any date and time). You get a notification at the deadline with **Mark as Done**, **Remind Me in 1 Hour** and **Remind Me Tomorrow** buttons. To-dos are one simple list: press and hold one and drag it to rearrange. New to-dos slot in by deadline. Completed ones sit in a compact list at the bottom.
 - **Notes tab.** Searchable notes. Inside a note: **Undo** and **Redo** (always at the top; `NoteHistory`), and a **⋯** menu with **Copy All**, **Clear** (removes the text, keeps the title) and **Delete**. The list button makes a numbered list, a bulleted list (or type "- ") or a checklist (tap a box to check it off); Return starts the next item. **Sections** (list button → Section, or type "/section", or "```" and Return): a light gray rounded box with a copy button in its top-right corner that copies just what's inside. Swipe a section left to delete it, or select it (Backspace at its start, or click its edge on the Mac) and press Delete. **Paste pictures** right into a note: each sits on a line of its own, full width, and Backspace on the line below removes it. Pin notes to the top (swipe right) and sort by date edited, date created or title. Search shows the text around each match, highlighted, and forgives small typos when nothing matches exactly (`NoteSearch`). Deleted notes wait in Notes settings → Recently Deleted for 30 days.
 - **Widgets.**
-  - **Up Next:** home screen (medium, large) and lock screen. Your next alarm sits on top with a **Dismiss** button from 12 hours before it rings (change it in Alarm settings → Show Alarm), followed by running timers and to-dos, most urgent first. Tap anything to open its tab, or tap a to-do's circle to check it off. The title shows how many to-dos you have, and the waveform button in the bottom-right corner (medium and large) opens Talk.
+  - **Up Next:** home screen (medium, large) and lock screen. Your next alarm sits on top with a **Dismiss** button from 12 hours before it rings (change it in Alarm settings → Show Alarm), followed by running timers and to-dos, most urgent first. Tap anything to open its tab, or tap a to-do's circle to check it off. The title shows how many to-dos you have.
   - **Next Alarm:** home screen (small: the next alarm with a full-width **Dismiss** button) and lock screen (circular, rectangular, inline; zzz until the alarm is within the Show Alarm window). Tap it to open the Alarms tab.
-- **Settings per tab.** The gear next to each tab's title opens that tab's settings: when to get alarm heads-ups and to-do reminders, your to-do quick times, how to sort notes, and Talk options. Each also has **Delete All** for that tab and **About & Updates**.
+- **Settings per tab.** The gear next to each tab's title opens that tab's settings: when to get alarm heads-ups and to-do reminders, your to-do quick times, and how to sort notes. Each also has **Delete All** for that tab and **About & Updates**.
 - **Updates and patch notes.**
   - The app checks the App Store for a newer version and offers to open it there. A copy installed from Xcode isn't on the App Store, so it just says so.
   - Open any tab's settings → **About & Updates** to see your version and the patch notes for every release.
   - A "What's New" screen appears the first time you open a new version.
-- **Siri and Shortcuts.** Ask the assistant through Siri ("Ask Alarmie"), Spotlight, Shortcuts and the Action button.
-- **Talk tab (Ask Me Anything).** A private assistant that runs entirely on your iPhone using Apple's on-device model:
-  - Ask it anything, on any topic. The app adds no topic limits of its own (Apple's on-device model still has its own built-in safety filter, which apps can't turn off).
-  - Tap the waveform for hands-free **Live Talk**: it listens, replies out loud and listens again. You can still type at any time.
-  - It has its own **timers**, separate from the Timers tab: start, check, pause, resume, add time and cancel ("set a pasta timer for 9 minutes", "add 2 minutes", "how long is left?", "stop the timer"). They show as notification-style cards at the top of the Talk screen, with pause/resume and cancel, and a notification goes off when one ends.
-  - On devices that can't run Apple Intelligence (older than iPhone 15 Pro), the tab is switched off and says why; with Apple Intelligence off or still downloading, it says so and offers Try Again.
-  - **Custom Instructions** (Talk settings): your own instructions, applied to every conversation and reply.
-  - **Optional wake word**, off by default (Talk settings → Require Wake Word). When on, Live Talk ignores sentences that don't start with your wake word, e.g. "Hey Alarm, …". Say only the wake word and your next sentence counts. Typed messages always get a reply.
 
 ## Requirements
 
 - Xcode 26 or later
 - iOS 26 or later on a real iPhone (AlarmKit alarms don't ring in the Simulator)
-- For the Talk tab: an iPhone with Apple Intelligence turned on (iPhone 15 Pro or newer)
 - For the Mac app: macOS 26 or later on an Apple silicon Mac (pick **My Mac (Mac Catalyst)** as the run destination)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) to generate the Xcode project
 
@@ -56,7 +47,7 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
    open Alarm.xcodeproj
    ```
 3. Select the **Alarm** scheme and your iPhone, then run.
-4. When asked, allow **Alarms** and **Notifications**. The Talk tab asks for **Microphone** and **Speech Recognition** the first time you start Live Talk.
+4. When asked, allow **Alarms** and **Notifications**.
 5. To add widgets:
    - **Home screen:** long-press an empty spot → **Edit** → **Add Widget** → **Alarm**.
    - **Lock screen:** long-press the lock screen → **Customize** → **Lock Screen** → tap the widget area → **Alarm**.
@@ -76,9 +67,6 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 | Alarms UI | `App/Views/` |
 | Timers (AlarmKit countdowns) and their tab | `App/Timers/` |
 | Lock screen / Dynamic Island timer Live Activity | `Widget/TimerLiveActivity.swift` |
-| Talk: on-device model and timer tools | `App/Talk/TalkModel.swift`, `App/Talk/AssistantTools.swift` |
-| Talk: speech in/out and wake word | `App/Talk/LiveVoice.swift`, `App/Talk/WakeWord.swift` |
-| Talk: reading "tomorrow at 5pm" and finding "my gym alarm" | `App/Talk/NaturalTime.swift`, `App/Talk/AssistantMatching.swift` |
 | To-dos: model, storage, reminders, widget toggle (shared with widget) | `Shared/TodoItem.swift`, `Shared/TodoReminders.swift`, `Shared/TodoIntents.swift` |
 | To-Do tab and suggested times | `App/Todos/` |
 | Up Next widget (what's relevant now) | `Shared/UpNext.swift`, `Widget/UpNextWidget.swift` |
@@ -86,21 +74,12 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 | Sections in notes: the lines between two hidden "```" lines (`NoteSections`), drawn as a box with a copy button by the editor | `App/Notes/NoteSections.swift`, `App/Notes/NoteBodyEditor.swift` |
 | Pictures in notes: a hidden "[image:<id>]" line in the text (`NoteImageText`), the file in the App Group (`NoteImageStore`), drawn over its line by the editor | `App/Notes/Note.swift`, `App/Notes/NoteImageStore.swift`, `App/Notes/NoteBodyEditor.swift` |
 | Version check, What's New, patch notes | `App/About/`, `CHANGELOG.json` |
-| Siri and Shortcuts | `Shared/AssistantIntents.swift`, `App/Talk/AssistantShortcuts.swift` |
 | Lock screen widget | `Widget/NextAlarmWidget.swift` |
 | Alarm sounds (made by `Tools/make_sounds.py`) | `Shared/AlarmSound.swift`, `App/Sounds/` |
 
-**Starting Live Talk from another app.** Open `alarmapp://livetalk`: Alarmie opens on Talk and
-starts listening. From a Mac app (Alarmie running on the same Mac as an iPhone app on Apple
-silicon):
-
-```swift
-NSWorkspace.shared.open(URL(string: "alarmapp://livetalk")!)
-```
-
-The **Start Live Talk** action in Shortcuts does the same; a Mac app can run a shortcut that
-uses it with `/usr/bin/shortcuts run "<shortcut name>"`. Other links: `alarmapp://talk` (just
-the tab), `alarmapp://alarms`, `alarmapp://todos`, `alarmapp://notes`, `alarmapp://timers`.
+**Opening a tab from another app.** Alarmie opens `alarmapp://alarms`, `alarmapp://timers`,
+`alarmapp://todos` and `alarmapp://notes` (plus `alarmapp://new-note` and `alarmapp://new-timer`),
+e.g. from a Mac app with `NSWorkspace.shared.open(URL(string: "alarmapp://notes")!)`.
 
 **Dismissing one ring of a repeating alarm.** Each weekday of an alarm is its own weekly system alarm. AlarmKit can't skip a single occurrence, so when you dismiss Friday's ring, only Friday is touched: it's swapped for a one-time alarm next Friday, and Mon–Thu are left alone. The weekly Friday alarm comes back the first time any app code runs after the dismissed time:
 
@@ -138,13 +117,12 @@ so it shares data with its own widgets). In a wide window the tab bar becomes a 
 (`.sidebarAdaptable`) and each tab switches to a wide layout when the horizontal size class is
 regular: Alarms as a grid of cards, Timers with the stopwatch in its own column and timers as cards,
 To-Do in two columns (your to-dos and Completed | Deadlines), Notes with the list beside the open
-note, and Talk in a centered column. The Mac window has a minimum size of 820 × 560
+note. The Mac window has a minimum size of 820 × 560
 (`MacWindow` in `App/RootView.swift`). The Mac build uses its own entitlements
-(`App/Alarm-Mac.entitlements`, `Widget/AlarmWidget-Mac.entitlements`) for the sandbox, network and
-microphone.
+(`App/Alarm-Mac.entitlements`, `Widget/AlarmWidget-Mac.entitlements`) for the sandbox and network.
 
 **Menu bar item.** On the Mac, Alarmie puts a ⏰ in the menu bar (next to the battery). Its menu
-shows the next alarm and how many to-dos are open, and opens any tab or Live Talk. Mac Catalyst
+shows the next alarm and how many to-dos are open, and opens any tab. Mac Catalyst
 can't use AppKit, so the item is a small AppKit bundle (`MenuBar/AlarmieMenuBar.swift`, target
 `AlarmieMenuBar`) embedded in the Mac build's PlugIns folder and loaded at launch by
 `App/Services/MenuBarBridge.swift`; its items open Alarmie's own `alarmapp://` links.

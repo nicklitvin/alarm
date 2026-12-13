@@ -14,14 +14,14 @@ import Foundation
 ///
 /// Foundation only, so `Tests/run.sh` can test it.
 enum DataBackup {
-    /// The saved lists. Settings ("settings.…") and Talk settings ("talk.…") come along too.
+    /// The saved lists. Settings ("settings.…") come along too.
     static let dataKeys = ["alarms.v1", "todos.v1", "notes.v1", "timers.v1", "timers.recents.v1", "stopwatch.v1"]
     /// Set once this storage has been used by a version that makes backups.
     static let initializedKey = "storage.initialized"
     static let keepDays = 14
 
     static func isOwned(_ key: String) -> Bool {
-        dataKeys.contains(key) || key.hasPrefix("settings.") || key.hasPrefix("talk.")
+        dataKeys.contains(key) || key.hasPrefix("settings.")
     }
 
     /// Everything Alarmie saved in `defaults`.

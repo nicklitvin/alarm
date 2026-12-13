@@ -334,7 +334,7 @@ private struct TodoRow: View {
             if old?.todoID == todo.id, new?.todoID != todo.id { commit() }
         }
         .onChange(of: todo) { _, updated in
-            // Changes from elsewhere (widget, assistant, the details sheet) while not typing here.
+            // Changes from elsewhere (widget, the details sheet) while not typing here.
             if !isEditing {
                 title = updated.title
                 details = updated.details

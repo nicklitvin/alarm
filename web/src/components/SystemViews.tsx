@@ -213,8 +213,8 @@ function Zzz({ size, muted }: { size: number; muted?: boolean }) {
 
 // MARK: - Up Next (medium, large)
 
-/** The Up Next widget, like the Reminders widget: the Live Talk button (or a to-do icon when it's
- *  off) top left and the number of open to-dos bottom left; on the right the next alarm with
+/** The Up Next widget, like the Reminders widget: the Notes and Timers buttons top left and the
+ *  number of open to-dos bottom left; on the right the next alarm with
  *  Dismiss, then to-dos and timers, in equal rows (four in the medium widget). */
 function UpNextSplit({ size }: { size: 'medium' | 'large' }) {
   const { now, items, open, dismiss, data } = useSystem()

@@ -43,17 +43,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ = TimerController.shared
         _ = AlarmController.shared
         _ = TodoController.shared
-        _ = TalkTimerController.shared
 
-        // Control Center buttons, Siri and Shortcuts reach the assistant through these.
-        AssistantBridge.ask = { request in
-            await TalkModel.shared.respond(to: request) ?? "Sorry, I couldn't do that."
-        }
+        // The widget's Dismiss button reaches the alarms through this.
         AlarmIntentBridge.dismiss = { id in await AlarmController.shared.dismissNextRing(of: id) }
-        AssistantBridge.openLiveTalk = {
-            AppNavigation.shared.tab = .talk
-            TalkModel.shared.startLive()
-        }
         // The Mac app's menu bar item (does nothing on iPhone and iPad).
         MenuBarBridge.install()
         return true
@@ -104,9 +96,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             await MainActor.run {
                 if content.categoryIdentifier == TodoReminders.categoryID {
                     AppNavigation.shared.open(todoID.map(DeepLink.todo) ?? .todos)
-                } else if content.categoryIdentifier == TalkTimerController.categoryID {
-                    // A timer set in Ask Me Anything lives in that tab.
-                    AppNavigation.shared.open(.talk)
                 } else {
                     AppNavigation.shared.open(.alarms)
                 }

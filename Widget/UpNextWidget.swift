@@ -86,7 +86,7 @@ struct UpNextWidgetView: View {
 
     private var layout: UpNext.Layout { UpNext.layout(entry.items, now: entry.date) }
 
-    // Medium / large, like the Reminders widget: the Live Talk button (or a to-do icon) top left,
+    // Medium / large, like the Reminders widget: the Notes and Timers buttons top left,
     // how many to-dos are open bottom left; on the right the next alarm with Dismiss, then to-dos
     // and timers, in equal-height rows (four in the medium widget).
     private var list: some View {
@@ -554,7 +554,7 @@ struct UpNextWidget: Widget {
                 .widgetBackground()
         }
         .configurationDisplayName("Up Next")
-        .description("Your next alarm with a Dismiss button, then timers and to-dos. Tap the waveform to open Talk.")
+        .description("Your next alarm with a Dismiss button, then timers and to-dos. Tap anything to open it.")
         .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline]) // small: Next Alarm, with Dismiss
     }
 }

@@ -52,13 +52,11 @@ final class AlarmieMenuBar: NSObject {
         menu.addItem(.separator())
 
         menu.addItem(link("Open Alarmie", "alarmapp://alarms", key: "o"))
-        menu.addItem(link("Live Talk", "alarmapp://livetalk", key: "l"))
         menu.addItem(.separator())
         menu.addItem(link("Alarms", "alarmapp://alarms", symbol: "alarm"))
         menu.addItem(link("Timers", "alarmapp://timers", symbol: "timer"))
         menu.addItem(link("To-Do", "alarmapp://todos", symbol: "checklist"))
         menu.addItem(link("Notes", "alarmapp://notes", symbol: "note.text"))
-        menu.addItem(link("Talk", "alarmapp://talk", symbol: "waveform"))
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit Alarmie", action: #selector(quit), keyEquivalent: "q")
@@ -82,7 +80,7 @@ final class AlarmieMenuBar: NSObject {
         return item
     }
 
-    /// Brings Alarmie to the front and opens the link (the app shows the tab, or starts Live Talk).
+    /// Brings Alarmie to the front and opens the link (the app shows that tab).
     @objc private func openLink(_ sender: NSMenuItem) {
         guard let url = sender.representedObject as? URL else { return }
         open(url)

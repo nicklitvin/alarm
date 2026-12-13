@@ -116,10 +116,6 @@ export interface Settings {
   todoDueAlertEnabled: boolean
   todoEarlyReminderMinutes: number
   notesSort: NotesSort
-  wakeWordEnabled: boolean
-  wakeWord: string
-  speakReplies: boolean
-  customInstructions: string
   todoQuickTimes: number[] // minutes after midnight
   timerQuickTimes: number[] // seconds
   timerUsesRecentTimes: boolean
@@ -128,8 +124,6 @@ export interface Settings {
   widgetShowsUntimedTodos: boolean
   /** Mac: the floating quick launcher (an X that opens a tab). */
   macLauncher?: boolean
-  /** Web preview only: show Talk as it looks on an iPhone that can't run Apple Intelligence. */
-  previewTalkUnsupported?: boolean
 }
 
 export const defaultSettings: Settings = {
@@ -139,10 +133,6 @@ export const defaultSettings: Settings = {
   todoDueAlertEnabled: true,
   todoEarlyReminderMinutes: 0,
   notesSort: 'edited',
-  wakeWordEnabled: false,
-  wakeWord: 'Hey Alarm',
-  speakReplies: true,
-  customInstructions: '',
   todoQuickTimes: [8 * 60, 14 * 60, 21 * 60],
   timerQuickTimes: [300, 600, 900],
   timerUsesRecentTimes: false,

@@ -1,17 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultSettings, emptyStopwatch, uid, type Stopwatch, WORKDAYS, type Alarm, type Note, type RecentTimer, type Settings, type TimerItem, type Todo } from './model'
 
-export type Tab = 'alarms' | 'timers' | 'todos' | 'notes' | 'talk'
+export type Tab = 'alarms' | 'timers' | 'todos' | 'notes'
 
 export interface Link { tab: Tab; id?: string }
-
-export interface ChatMessage {
-  id: string
-  role: 'user' | 'assistant' | 'event'
-  text: string
-  icon?: string
-  link?: Link
-}
 
 export interface AppData {
   alarms: Alarm[]
@@ -20,12 +12,9 @@ export interface AppData {
   stopwatch: Stopwatch
   todos: Todo[]
   notes: Note[]
-  chat: ChatMessage[]
   settings: Settings
   /** Pictures pasted into notes, by ID (small JPEG data URLs; the app saves files). */
   noteImages?: Record<string, string>
-  /** Timers set by asking Ask Me Anything. They live only in that tab, not the Timers tab. */
-  talkTimers?: TimerItem[]
 }
 
 const STORAGE_KEY = 'alarm-web-preview-v1'
@@ -59,7 +48,6 @@ export function seedData(now = Date.now()): AppData {
       { id: uid(), title: '', body: 'Groceries\nMilk\nEggs\nCoffee', createdAt: now - 30 * hour, updatedAt: now - 5 * hour, isPinned: false, sortIndex: 1 },
       { id: uid(), title: 'Meeting with Sam', body: 'Budget review and hiring plan.\nFollow up next week.', createdAt: now - 80 * hour, updatedAt: now - 26 * hour, isPinned: false, sortIndex: 2 },
     ],
-    chat: [],
     settings: defaultSettings,
   }
 }
@@ -85,7 +73,7 @@ interface Store {
   now: number
   tab: Tab
   setTab: (tab: Tab) => void
-  /** An item to open once its tab shows (chat links, widget taps). */
+  /** An item to open once its tab shows (widget taps, notifications). */
   pending: Link | null
   open: (link: Link) => void
   /** Goes up with every opened link; open settings panels watch it and close (AppNavigation.linkOpenCount). */
@@ -112,9 +100,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setNow(t)
       const done = (x: TimerItem) => x.state === 'running' && x.fireDate <= t
       const finish = (list: TimerItem[]) => list.map((x) => (done(x) ? { ...x, state: 'ringing' as const } : x))
-      setData((d) => d.timers.some(done) || (d.talkTimers ?? []).some(done)
-        ? { ...d, timers: finish(d.timers), talkTimers: finish(d.talkTimers ?? []) }
-        : d)
+      setData((d) => d.timers.some(done) ? { ...d, timers: finish(d.timers) } : d)
     }, 500)
     return () => clearInterval(id)
   }, [])

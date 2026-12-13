@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.47.0",
+      "build": 103,
+      "date": "2026-12-13",
+      "title": "Goodbye, Talk",
+      "notes": [
+        "The Talk tab is gone, along with Live Talk, Ask Alarmie in Siri and Shortcuts, and the Talk item in the Mac menu bar. Alarmie is back to Alarms, Timers, To-Do and Notes.",
+        "Alarmie no longer asks for the microphone or speech recognition."
+      ]
+    },
+    {
       "version": "1.46.2",
       "build": 102,
       "date": "2026-12-09",
