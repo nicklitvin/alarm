@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
 import { Alert, BottomAction, Section, TabHeader } from '../components/ui'
-import { noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
+import { listBackspace, noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore } from '../logic/store'
 
@@ -243,7 +243,7 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
       <div className="header plain" style={{ background: 'var(--bg)', justifyContent: 'space-between' }}>
         {/* Beside the list (Mac window) there's nothing to go back to. */}
         {besideList ? <span /> : <button className="text-btn" style={{ fontSize: 17 }} onClick={onBack}>‹ Notes</button>}
-        {/* Undo and Redo always there; Copy All, Clear and Delete in one menu. */}
+        {/* Undo and Redo always there; Copy, Cut, Clear and Delete in one menu. */}
         <div style={{ display: 'flex', gap: 8, position: 'relative' }}>
           <div className="header-pill">
             <button className="icon-btn" aria-label="Undo" title="Undo" disabled={!undoStack.current.length} onClick={() => step(undoStack, redoStack)}>↶</button>
@@ -252,7 +252,9 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
           <button className="icon-btn" aria-label={copied === note.id ? 'Copied' : 'More'} onClick={() => setMoreMenu(!moreMenu)}>{copied === note.id ? '✓' : '⋯'}</button>
           {moreMenu && (
             <div className="list-menu more-menu" role="menu">
-              <button role="menuitem" disabled={!note.title && !note.body} onClick={() => { copy(note); setMoreMenu(false) }}><span>Copy All</span><span className="list-menu-icon">⧉</span></button>
+              <button role="menuitem" disabled={!note.title && !note.body} onClick={() => { copy(note); setMoreMenu(false) }}><span>Copy</span><span className="list-menu-icon">⧉</span></button>
+              {/* Cut: everything below the title (Undo brings it back). */}
+              <button role="menuitem" disabled={!note.body} onClick={() => { copy({ ...note, title: '' }); edit({ body: '' }); setMoreMenu(false) }}><span>Cut</span><span className="list-menu-icon">✂︎</span></button>
               <button role="menuitem" disabled={!note.body} onClick={() => { setConfirm('clear'); setMoreMenu(false) }}><span>Clear</span><span className="list-menu-icon">⌫</span></button>
               <button role="menuitem" className="red" onClick={() => { setConfirm('delete'); setMoreMenu(false) }}><span>Delete</span><span className="list-menu-icon">🗑︎</span></button>
             </div>
@@ -380,6 +382,9 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
                   : e.key === 'Enter' ? sectionEdit(t.value, start, end, '\n') ?? (returned && { kind: 'replace' as const, ...returned })
                   : e.key.length === 1 ? sectionEdit(t.value, start, end, e.key) : null
                 if (r) { e.preventDefault(); applySectionEdit(r); return }
+                // Backspace on a checkbox, bullet or number removes it whole.
+                const list = e.key === 'Backspace' ? listBackspace(t.value, start === end ? start - 1 : start, end) : null
+                if (list) { e.preventDefault(); setBody(list.text, list.caret); return }
               }
               if (t.selectionStart !== t.selectionEnd) return
               const r = e.key === 'Enter' ? checklistReturn(t.value, t.selectionStart) : e.key === ' ' ? autoBullet(t.value, t.selectionStart) : null

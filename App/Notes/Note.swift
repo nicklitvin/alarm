@@ -69,7 +69,7 @@ struct Note: Identifiable, Codable, Hashable, Sendable {
         return lines.joined(separator: " ")
     }
 
-    /// What "Copy All" puts on the clipboard.
+    /// What "Copy" puts on the clipboard.
     var copyText: String {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let b = NoteImageText.readable(body).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -574,6 +574,19 @@ enum NoteChecklist {
         let insert = "\n" + next
         let newText = ns.replacingCharacters(in: NSRange(location: location, length: 0), with: insert)
         return renumbered(newText, caret: location + (insert as NSString).length)
+    }
+
+    /// Backspace on a list line's marker (its checkbox, bullet or number) removes the whole marker,
+    /// leaving a plain line, instead of a character of it (a lone box would show as a square).
+    /// Nil when the deletion isn't a single character inside a marker.
+    static func backspace(in text: String, range: NSRange) -> (text: String, caret: Int)? {
+        guard range.length == 1 else { return nil }
+        let ns = text as NSString
+        let line = lineRange(in: text, at: range.location)
+        let length = prefixLength(of: ns.substring(with: line))
+        guard length > 0, range.location >= line.location, NSMaxRange(range) <= line.location + length else { return nil }
+        let newText = ns.replacingCharacters(in: NSRange(location: line.location, length: length), with: "")
+        return renumbered(newText, caret: line.location)
     }
 
     /// Typing "- " or "* " at the start of a line makes a bullet, like Apple Notes. ("1. " is

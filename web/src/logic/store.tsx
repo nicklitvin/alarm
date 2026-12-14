@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultSettings, emptyStopwatch, uid, type Stopwatch, WORKDAYS, type Alarm, type Note, type RecentTimer, type Settings, type TimerItem, type Todo } from './model'
 
-export type Tab = 'alarms' | 'timers' | 'todos' | 'notes'
+export type Tab = 'alarms' | 'timers' | 'todos' | 'notes' | 'calculator'
 
 export interface Link { tab: Tab; id?: string }
 

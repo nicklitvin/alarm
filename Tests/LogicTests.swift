@@ -240,7 +240,7 @@ check(AlarmSound.chime.fileName == "alarmie-chime.wav" && AlarmSound.default.fil
 
 // Deep links (widget taps).
 let someID = UUID()
-for link in [DeepLink.alarms, .alarm(someID), .timers, .todos, .todo(someID), .notes, .note(someID), .newNote, .newTimer] {
+for link in [DeepLink.alarms, .alarm(someID), .timers, .todos, .todo(someID), .notes, .note(someID), .newNote, .newTimer, .calculator] {
     check(DeepLink(url: link.url) == link, "deep link round trip \(link.url.absoluteString)")
 }
 check(DeepLink(url: URL(string: "https://example.com/alarm")!) == nil && DeepLink(url: URL(string: "alarmapp://bogus")!) == nil, "foreign/unknown links ignored")
@@ -436,6 +436,14 @@ check(NoteImageText.imageLine(containing: 5, in: picNote) != nil && NoteImageTex
 check(NoteImageText.readable(picNote) == "a\n[Image]\nb", "previews and copying say [Image]")
 check(Note(title: "", body: "\(picToken)\nhi").displayTitle == "[Image]" && Note(title: "T", body: picNote).copyText == "T\n\na\n[Image]\nb", "titles and copied text never show the file ID")
 
+// Backspace on a list marker removes it whole (no lone box left behind).
+let boxBack = NoteChecklist.backspace(in: "a\n☐ milk", range: NSRange(location: 3, length: 1))
+check(boxBack?.text == "a\nmilk" && boxBack?.caret == 2, "Backspace after a checkbox removes the checkbox")
+check(NoteChecklist.backspace(in: "☐ ", range: NSRange(location: 1, length: 1))?.text == "", "Backspace on an empty checklist item clears it")
+check(NoteChecklist.backspace(in: "• x", range: NSRange(location: 0, length: 1))?.text == "x", "and bullets")
+check(NoteChecklist.backspace(in: "1. a\n2. b", range: NSRange(location: 7, length: 1))?.text == "1. a\nb", "and numbers")
+check(NoteChecklist.backspace(in: "☐ milk", range: NSRange(location: 4, length: 1)) == nil, "deleting the item's text is normal")
+
 // Copyable sections (``` … ``` in a note)
 do {
     let note = "a\n```\ncode\nmore\n```\nb"
@@ -605,6 +613,48 @@ check(sw.lapSplits().map(\.split) == [45, 30] && sw.lapSplits().first?.number ==
 check(Stopwatch.format(65.07) == "1:05.07" && Stopwatch.format(3723.5) == "1:02:03.50", "stopwatch formatting")
 sw.reset()
 check(sw.isReset, "reset clears it")
+
+// Calculator.
+func calc(_ keys: String) -> Calculator {
+    var c = Calculator()
+    for ch in keys {
+        switch ch {
+        case "A": c.press(.clear)
+        case "S": c.press(.sign)
+        case "<": c.press(.backspace)
+        default: if let key = CalculatorKey(keyboard: String(ch)) { c.press(key) }
+        }
+    }
+    return c
+}
+check(calc("").display == "0" && calc("").clearTitle == "AC", "calculator starts at 0")
+check(calc("2+3*4=").display == "14", "× before +")
+check(calc("2+3*4=").expression == "2 + 3 × 4 =", "the expression shows above the result")
+check(calc("2+3*").expression == "2 + 3 ×" && calc("2+3*").display == "3", "while typing: the expression so far, and the last number")
+check(calc("10-4/2=").display == "8", "÷ before −")
+check(calc(".1+.2=").display == "0.3", "decimals add exactly")
+check(calc("1/3=").display == "0.3333333333", "long results are rounded")
+check(calc("2/3*3=").display == "2", "rounding hides tiny leftovers")
+check(calc("1234567").display == "1,234,567", "thousands separators")
+check(calc("5/0=").display == "Error" && calc("5/0=3").display == "3", "dividing by zero is an error until the next number")
+check(calc("2+3==").display == "8" && calc("2+3==").expression == "5 + 3 =", "= again repeats the last step")
+check(calc("5+*2=").display == "10", "pressing another operator replaces the last one")
+check(calc("5+=").display == "10", "5 + = uses 5 again")
+check(calc("2+3=4").display == "4" && calc("2+3=4").expression == "", "a digit after a result starts over")
+check(calc("2+3=*2=").display == "10", "an operator after a result carries on from it")
+check(calc("12S").display == "-12" && calc("S5").display == "-5", "± flips the sign")
+check(calc("5+S3=").display == "2", "± after an operator types a negative number")
+check(calc("50+10%=").display == "55" && calc("50%").display == "0.5" && calc("8*50%=").display == "4", "%: of the number before + or −, otherwise ÷ 100")
+check(calc("123<").display == "12" && calc("7<").display == "0" && calc("2+3=<").display == "5", "backspace removes a typed digit, not a result")
+check(calc("12").clearTitle == "C" && calc("12A").display == "0" && calc("12A").clearTitle == "AC", "C clears the number being typed")
+check(calc("2+12A3=").display == "5", "C keeps the expression")
+check(calc("2+3A").expression == "2 +" && calc("2+3AA").expression == "", "AC clears everything")
+check(calc("1.2.3").display == "1.23", "only one decimal point")
+check(calc("0000").display == "0" && calc(".5").display == "0.5", "leading zeros and a bare point")
+check(calc("1234567890123456789").display == "123,456,789,012,345", "at most 15 digits")
+check(calc("123456789*100000000=").display == "1.23457e16", "huge results in scientific notation")
+check(calc("12.5").copyText == "12.5" && calc("12.").copyText == "12", "copy gives the plain number")
+check(Calculator.format(Decimal(string: "-0.0000000001")!) == "-1e-10", "tiny results in scientific notation")
 
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

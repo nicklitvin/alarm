@@ -632,3 +632,23 @@ button.due { padding: 0; margin-top: 2px; }
 .list-menu .menu-divider-above { border-top: 6px solid var(--separator, rgba(60,60,67,0.12)); }
 /* Selected text shows the drawn copy underneath (so hidden "```" lines stay hidden). */
 .note-body textarea::selection { color: transparent; background: color-mix(in srgb, var(--blue) 28%, transparent); }
+
+/* Segmented control (UISegmentedControl). */
+.segmented { display: flex; padding: 2px; border-radius: 9px; background: var(--fill); }
+.segmented button { flex: 1; padding: 6px 0; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--label); }
+.segmented button.active { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+:root[data-theme='dark'] .segmented button.active { background: #636366; }
+
+/* Calculator tab (CalculatorView). */
+.calc-tab { display: flex; flex-direction: column; height: calc(100% + 70px); }
+.calc { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 16px; width: 100%; max-width: 480px; margin: 0 auto; }
+.calc-display { text-align: right; padding: 0 8px 16px; min-width: 0; }
+.calc-expression { color: var(--secondary); font-size: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-number { font-size: 76px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; font-family: ui-rounded, -apple-system, system-ui, sans-serif; }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.calc-key { height: clamp(52px, 9vh, 72px); border-radius: 20px; font-size: 30px; font-weight: 500; font-family: ui-rounded, -apple-system, system-ui, sans-serif; transition: opacity 0.12s, transform 0.12s; }
+.calc-key:active { opacity: 0.6; transform: scale(0.97); }
+.calc-key.digit { background: var(--card); color: var(--label); }
+.calc-key.fn { background: var(--fill); color: var(--orange); }
+.calc-key.op { background: var(--orange); color: #fff; }
+.calc-key.op.active { background: color-mix(in srgb, var(--orange) 20%, transparent); color: var(--orange); }

@@ -57,6 +57,7 @@ final class AlarmieMenuBar: NSObject {
         menu.addItem(link("Timers", "alarmapp://timers", symbol: "timer"))
         menu.addItem(link("To-Do", "alarmapp://todos", symbol: "checklist"))
         menu.addItem(link("Notes", "alarmapp://notes", symbol: "note.text"))
+        menu.addItem(link("Calculator", "alarmapp://calculator", symbol: "plus.forwardslash.minus"))
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit Alarmie", action: #selector(quit), keyEquivalent: "q")

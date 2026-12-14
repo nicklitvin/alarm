@@ -124,7 +124,11 @@ export interface Settings {
   widgetShowsUntimedTodos: boolean
   /** Mac: the floating quick launcher (an X that opens a tab). */
   macLauncher?: boolean
+  /** Light or Dark for the whole app, or follow the system (every tab's settings). */
+  appearance?: Appearance
 }
+
+export type Appearance = 'system' | 'light' | 'dark'
 
 export const defaultSettings: Settings = {
   alarmHeadsUpEnabled: true,
@@ -673,6 +677,15 @@ export function checklistReturn(text: string, at: number): { text: string; caret
 }
 
 /** Typing "- " or "* " at the start of a line makes a bullet. */
+/** Backspace on a list marker (box, bullet, number) removes the whole marker, never leaving a lone box. */
+export function listBackspace(text: string, start: number, end: number): { text: string; caret: number } | null {
+  if (end - start !== 1) return null
+  const [ls, le] = lineBounds(text, start)
+  const length = prefixLength(text.slice(ls, le))
+  if (!length || start < ls || end > ls + length) return null
+  return renumber(text.slice(0, ls) + text.slice(ls + length), ls)
+}
+
 export function autoBullet(text: string, at: number): { text: string; caret: number } | null {
   const [s] = lineBounds(text, at)
   const before = text.slice(s, at)
@@ -807,4 +820,149 @@ export function searchNotes(notes: Note[], query: string): { note: Note; hit: Se
   })
   const exact = run(false)
   return exact.length ? exact : run(true)
+}
+
+// MARK: Calculator (App/Calculator/Calculator.swift)
+
+export type CalcOp = '+' | '−' | '×' | '÷'
+export type CalcKey =
+  | { digit: number } | 'decimal' | { op: CalcOp } | 'equals' | 'clear' | 'sign' | 'percent' | 'backspace'
+
+export interface CalcState {
+  pending: { number: number; op: CalcOp }[]
+  entry: string
+  expression: string
+  isError: boolean
+  activeOp: CalcOp | null
+  typing: boolean
+  showingResult: boolean
+  repeatStep: { op: CalcOp; number: number } | null
+}
+
+export const newCalc = (): CalcState => ({ pending: [], entry: '0', expression: '', isError: false, activeOp: null, typing: false, showingResult: false, repeatStep: null })
+
+/** A key typed on a keyboard, or null (CalculatorKey(keyboard:)). */
+export function calcKeyFor(key: string): CalcKey | null {
+  if (/^[0-9]$/.test(key)) return { digit: Number(key) }
+  switch (key) {
+    case '.': case ',': return 'decimal'
+    case '+': return { op: '+' }
+    case '-': return { op: '−' }
+    case '*': case 'x': case 'X': return { op: '×' }
+    case '/': return { op: '÷' }
+    case '=': case 'Enter': return 'equals'
+    case '%': return 'percent'
+    case 'Backspace': case 'Delete': return 'backspace'
+    case 'Escape': case 'c': case 'C': return 'clear'
+  }
+  return null
+}
+
+export const calcClearTitle = (c: CalcState) => (c.typing && c.entry !== '0' && c.entry !== '-0' ? 'C' : 'AC')
+export const calcDisplay = (c: CalcState) => (c.isError ? 'Error' : calcGrouped(c.entry))
+export const calcCopyText = (c: CalcState) => (c.isError ? '' : c.entry.endsWith('.') ? c.entry.slice(0, -1) : c.entry)
+
+/** At most 12 significant digits; scientific (1.5e20) for huge or tiny numbers. */
+export function calcFormat(value: number): string {
+  if (!Number.isFinite(value)) return 'Error'
+  if (value === 0) return '0'
+  const magnitude = Math.abs(value)
+  if (magnitude >= 1e15 || magnitude < 1e-9) {
+    const [mantissa, exponent] = value.toExponential(5).split('e')
+    return `${mantissa.replace(/\.?0+$/, '')}e${Number(exponent)}`
+  }
+  const integerDigits = magnitude >= 1 ? Math.floor(Math.log10(magnitude)) + 1 : 0
+  const text = String(Number(value.toFixed(Math.max(0, Math.min(10, 12 - integerDigits)))))
+  return text === '-0' ? '0' : text
+}
+
+export function calcGrouped(text: string): string {
+  if (text.includes('e')) return text
+  const negative = text.startsWith('-')
+  const [whole, fraction] = (negative ? text.slice(1) : text).split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return (negative ? '-' : '') + grouped + (fraction !== undefined ? '.' + fraction : '')
+}
+
+const calcValue = (text: string) => Number(text.endsWith('.') ? text.slice(0, -1) : text) || 0
+const calcDescribe = (terms: { number: number; op: CalcOp }[]) => terms.map((t) => `${calcGrouped(calcFormat(t.number))} ${t.op}`).join(' ')
+
+/** × and ÷ before + and −; null when dividing by zero. */
+export function calcEvaluate(terms: { number: number; op: CalcOp }[], last: number): number | null {
+  const numbers = [...terms.map((t) => t.number), last]
+  const sums = [numbers[0]]
+  const signs: CalcOp[] = []
+  for (let i = 0; i < terms.length; i++) {
+    const next = numbers[i + 1]
+    const op = terms[i].op
+    if (op === '×') sums[sums.length - 1] *= next
+    else if (op === '÷') { if (next === 0) return null; sums[sums.length - 1] /= next }
+    else { signs.push(op); sums.push(next) }
+  }
+  let total = sums[0]
+  signs.forEach((sign, i) => { total = sign === '+' ? total + sums[i + 1] : total - sums[i + 1] })
+  // Round away binary leftovers (0.1 + 0.2), as the app's decimal math never has them.
+  total = Number(total.toPrecision(15))
+  return Number.isFinite(total) && Math.abs(total) < 1e100 ? total : null
+}
+
+/** One key press (Calculator.press). */
+export function calcPress(state: CalcState, key: CalcKey): CalcState {
+  let c = { ...state, pending: [...state.pending] }
+  if (c.isError) {
+    if (key === 'clear') return newCalc()
+    if (typeof key === 'object' && 'digit' in key || key === 'decimal') c = newCalc()
+    else return c
+  }
+  const startNumber = (text: string) => {
+    if (c.showingResult) { c.pending = []; c.expression = ''; c.showingResult = false }
+    c.entry = text; c.typing = true; c.activeOp = null
+  }
+  if (typeof key === 'object' && 'digit' in key) {
+    const digit = String(key.digit)
+    if (!c.typing) startNumber(digit)
+    else if (c.entry === '0') c.entry = digit
+    else if (c.entry === '-0') c.entry = '-' + digit
+    else if (c.entry.replace(/\D/g, '').length < 15) c.entry += digit
+  } else if (typeof key === 'object') {
+    if (c.activeOp && c.pending.length) c.pending[c.pending.length - 1] = { ...c.pending[c.pending.length - 1], op: key.op }
+    else c.pending.push({ number: calcValue(c.entry), op: key.op })
+    c.activeOp = key.op; c.typing = false; c.showingResult = false
+    c.expression = calcDescribe(c.pending)
+  } else if (key === 'decimal') {
+    if (!c.typing) startNumber('0.')
+    else if (!c.entry.includes('.')) c.entry += '.'
+  } else if (key === 'equals') {
+    const number = calcValue(c.entry)
+    let terms: { number: number; op: CalcOp }[]
+    let last: number
+    if (!c.pending.length) {
+      if (!c.repeatStep) return c
+      terms = [{ number, op: c.repeatStep.op }]; last = c.repeatStep.number
+    } else {
+      terms = c.pending; last = number
+      c.repeatStep = { op: c.pending[c.pending.length - 1].op, number }
+    }
+    const result = calcEvaluate(terms, last)
+    if (result === null) return { ...newCalc(), isError: true }
+    c.expression = `${calcDescribe(terms)} ${calcGrouped(calcFormat(last))} =`
+    c.pending = []; c.entry = calcFormat(result); c.typing = false; c.showingResult = true; c.activeOp = null
+  } else if (key === 'clear') {
+    if (calcClearTitle(c) === 'C') { c.entry = '0'; c.typing = false } else return newCalc()
+  } else if (key === 'sign') {
+    if (c.activeOp || (!c.typing && !c.showingResult && c.entry === '0')) startNumber('-0')
+    else c.entry = c.entry.startsWith('-') ? c.entry.slice(1) : '-' + c.entry
+  } else if (key === 'percent') {
+    const number = calcValue(c.entry)
+    const previous = c.pending[c.pending.length - 1]
+    const result = previous && (previous.op === '+' || previous.op === '−') ? (previous.number * number) / 100 : number / 100
+    c.entry = calcFormat(Number(result.toPrecision(15))); c.typing = false; c.activeOp = null
+  } else if (key === 'backspace') {
+    if (c.typing) {
+      c.entry = c.entry.slice(0, -1)
+      if (c.entry === '' ) c.entry = '0'
+      else if (c.entry === '-') c.entry = '-0'
+    }
+  }
+  return c
 }

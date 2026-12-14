@@ -13,9 +13,15 @@ struct TabSettingsView: View {
                 case .timers: TimerSettingsSection()
                 case .todos: TodoSettingsSection()
                 case .notes: NotesSettingsSection()
+                case .calculator: EmptyView() // nothing to set or delete
                 }
 
-                DeleteAllSection(tab: tab)
+                if tab != .calculator {
+                    DeleteAllSection(tab: tab)
+                }
+
+                // The same setting on every tab; it changes the whole app.
+                AppearanceSection()
 
                 #if targetEnvironment(macCatalyst)
                 MacLauncherSection()
@@ -56,6 +62,33 @@ struct TabSettingsView: View {
         case .timers: "Timer Settings"
         case .todos: "To-Do Settings"
         case .notes: "Notes Settings"
+        case .calculator: "Calculator Settings"
+        }
+    }
+}
+
+// MARK: - Appearance
+
+/// Light or Dark for the whole app, or follow the iPhone (Mac) setting.
+private struct AppearanceSection: View {
+    @AppStorage(AppSettings.appearanceKey, store: AppSettings.store) private var appearance = AppAppearance.system.rawValue
+
+    var body: some View {
+        Section {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(AppAppearance.allCases) { option in
+                    Text(option.title).tag(option.rawValue)
+                }
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        } header: {
+            Text("Appearance")
+        } footer: {
+            Text(appearance == AppAppearance.system.rawValue
+                 ? "Follows your device's Light or Dark setting. Applies to the whole app."
+                 : "Always \(AppAppearance(rawValue: appearance)?.title ?? ""), whatever your device uses. Applies to the whole app.")
         }
     }
 }
@@ -93,6 +126,7 @@ private struct DeleteAllSection: View {
             + (StopwatchController.shared.stopwatch.isReset ? 0 : 1)
         case .todos: TodoController.shared.todos.count
         case .notes: NotesController.shared.activeNotes.count
+        case .calculator: 0
         }
     }
 
@@ -102,6 +136,7 @@ private struct DeleteAllSection: View {
         case .timers: "Delete All Timers"
         case .todos: "Delete All To-Dos"
         case .notes: "Delete All Notes"
+        case .calculator: ""
         }
     }
 
@@ -111,6 +146,7 @@ private struct DeleteAllSection: View {
         case .timers: "Cancel running timers and clear recent times?"
         case .todos: "Delete all \(count) to-do\(count == 1 ? "" : "s"), including completed ones?"
         case .notes: "Delete all \(count) note\(count == 1 ? "" : "s")?"
+        case .calculator: ""
         }
     }
 
@@ -130,6 +166,7 @@ private struct DeleteAllSection: View {
             StopwatchController.shared.reset()
         case .todos: TodoController.shared.deleteAll()
         case .notes: NotesController.shared.deleteAll()
+        case .calculator: break
         }
     }
 }

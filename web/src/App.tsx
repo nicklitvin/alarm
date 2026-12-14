@@ -21,14 +21,15 @@ const read = <T extends string>(key: string, fallback: T): T => {
 const write = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* ignore */ } }
 
 export default function App() {
-  const { reset } = useStore()
+  const { data, reset } = useStore()
   const [theme, setTheme] = useState<Theme>(() => read('alarm-web-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const [view, setView] = useState<View>(() => read<View>('alarm-web-view', 'iphone'))
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    write('alarm-web-theme', theme)
-  }, [theme])
+  // The header pills stand in for the system setting; the app's own Appearance setting wins.
+  const appearance = data.settings.appearance ?? 'system'
+  const shown: Theme = appearance === 'system' ? theme : appearance
+  useEffect(() => { document.documentElement.dataset.theme = shown }, [shown])
+  useEffect(() => write('alarm-web-theme', theme), [theme])
   useEffect(() => write('alarm-web-view', view), [view])
 
   const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0]

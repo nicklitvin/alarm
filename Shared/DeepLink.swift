@@ -14,6 +14,7 @@ enum DeepLink: Hashable, Sendable {
     case newNote
     /// The Timers tab with New Timer open (the Up Next widget's timer button).
     case newTimer
+    case calculator
 
     static let scheme = "alarmapp"
 
@@ -30,6 +31,7 @@ enum DeepLink: Hashable, Sendable {
         case .note(let id): components.host = "note"; components.path = "/" + id.uuidString
         case .newNote: components.host = "new-note"
         case .newTimer: components.host = "new-timer"
+        case .calculator: components.host = "calculator"
         }
         return components.url!
     }
@@ -50,6 +52,7 @@ enum DeepLink: Hashable, Sendable {
         case ("note", nil): self = .notes
         case ("new-note", _): self = .newNote
         case ("new-timer", _): self = .newTimer
+        case ("calculator", _): self = .calculator
         default: return nil
         }
     }

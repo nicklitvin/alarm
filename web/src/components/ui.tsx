@@ -299,7 +299,7 @@ export function DeadlineInputs({ value, onChange }: { value: number; onChange: (
 
 // MARK: - Settings (per tab) + About
 
-const TITLES: Record<Tab, string> = { alarms: 'Alarm Settings', timers: 'Timer Settings', todos: 'To-Do Settings', notes: 'Notes Settings' }
+const TITLES: Record<Tab, string> = { alarms: 'Alarm Settings', timers: 'Timer Settings', todos: 'To-Do Settings', notes: 'Notes Settings', calculator: 'Calculator Settings' }
 
 function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
   const { data, update } = useStore()
@@ -402,13 +402,13 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
           <RecentlyDeleted />
         </>
       )}
-      {(() => {
+      {tab !== 'calculator' && (() => {
         const info = {
           alarms: { label: 'Delete All Alarms', count: data.alarms.length, ask: `Delete all ${data.alarms.length} alarms?` },
           timers: { label: 'Delete All Timers', count: data.timers.length + data.recents.length + (data.stopwatch && (data.stopwatch.startedAt !== undefined || data.stopwatch.accumulated > 0 || data.stopwatch.laps.length) ? 1 : 0), ask: 'Cancel running timers and clear recent times?' },
           todos: { label: 'Delete All To-Dos', count: data.todos.length, ask: `Delete all ${data.todos.length} to-dos, including completed ones?` },
           notes: { label: 'Delete All Notes', count: data.notes.filter((n) => !n.deletedAt).length, ask: `Delete all ${data.notes.filter((n) => !n.deletedAt).length} notes?` },
-        }[tab]
+        }[tab as Exclude<Tab, 'calculator'>]
         const clear = () => update((d) => tab === 'alarms' ? { ...d, alarms: [] } : tab === 'timers' ? { ...d, timers: [], recents: [], stopwatch: { accumulated: 0, laps: [] } }
           : tab === 'todos' ? { ...d, todos: [] }
           // Notes go to Recently Deleted (blank ones are just removed).
@@ -429,6 +429,17 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
             <Switch label="Show quick launcher" on={!!s.macLauncher} onChange={(v) => set('macLauncher', v)} /></div>
         </Section>
       )}
+      <Section header="Appearance" footer={(s.appearance ?? 'system') === 'system' ? "Follows your device's Light or Dark setting. Applies to the whole app."
+        : `Always ${s.appearance === 'dark' ? 'Dark' : 'Light'}, whatever your device uses. Applies to the whole app.`}>
+        <div className="row" style={{ background: 'transparent', padding: 0 }}>
+          <div className="segmented grow" role="radiogroup" aria-label="Appearance">
+            {(['system', 'light', 'dark'] as const).map((a) => (
+              <button key={a} role="radio" aria-checked={(s.appearance ?? 'system') === a} className={(s.appearance ?? 'system') === a ? 'active' : ''}
+                onClick={() => set('appearance', a)}>{a[0].toUpperCase() + a.slice(1)}</button>
+            ))}
+          </div>
+        </div>
+      </Section>
       <Section>
         <button className="row tappable" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAbout(true)}>
           <span className="grow">ⓘ About & Updates</span><span className="muted">Version {appVersion} ›</span>

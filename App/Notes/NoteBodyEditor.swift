@@ -506,6 +506,11 @@ struct NoteBodyEditor: UIViewRepresentable {
                 }
                 return false
             }
+            // Backspace on a checkbox, bullet or number removes it whole.
+            if replacement.isEmpty, textView.markedTextRange == nil, let result = NoteChecklist.backspace(in: text, range: range) {
+                replace(with: result.text, caret: result.caret)
+                return false
+            }
             // Typing "/section" makes a section.
             if !replacement.isEmpty, textView.markedTextRange == nil,
                let result = NoteSections.slashCommand(in: (text as NSString).replacingCharacters(in: range, with: replacement),

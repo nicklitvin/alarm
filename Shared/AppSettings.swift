@@ -5,6 +5,12 @@ import Foundation
 enum AppSettings {
     static var store: UserDefaults { AlarmStorage.defaults }
 
+    // MARK: Appearance
+
+    /// Light, Dark or System (follow the iPhone/Mac), from any tab's settings; applies to the whole app.
+    static let appearanceKey = "settings.appearance"
+    static var appearance: AppAppearance { AppAppearance(rawValue: store.string(forKey: appearanceKey) ?? "") ?? .system }
+
     // MARK: Alarms
 
     static let alarmHeadsUpEnabledKey = "settings.alarm.headsUpEnabled"
@@ -119,5 +125,20 @@ enum AppSettings {
 
     private static func int(_ key: String, default value: Int) -> Int {
         store.object(forKey: key) as? Int ?? value
+    }
+}
+
+/// The app's look: follow the system, or always light or dark.
+enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
+    case system, light, dark
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
     }
 }

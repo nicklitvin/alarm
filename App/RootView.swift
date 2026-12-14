@@ -4,7 +4,7 @@ import UIKit
 import WidgetKit
 
 enum AppTab: Hashable {
-    case alarms, timers, todos, notes
+    case alarms, timers, todos, notes, calculator
 }
 
 /// Which tab is showing, and which item to open. Notifications and widget links use it.
@@ -62,12 +62,15 @@ final class AppNavigation {
         case .newTimer:
             tab = .timers
             pendingNewTimer = true
+        case .calculator:
+            tab = .calculator
         }
     }
 }
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(AppSettings.appearanceKey, store: AppSettings.store) private var appearance = AppAppearance.system.rawValue
     @State private var navigation = AppNavigation.shared
     @State private var updates = UpdateChecker.shared
 
@@ -85,11 +88,17 @@ struct RootView: View {
             Tab("Notes", systemImage: "note.text", value: AppTab.notes) {
                 NotesListView()
             }
+            Tab("Calculator", systemImage: "plus.forwardslash.minus", value: AppTab.calculator) {
+                CalculatorView()
+            }
         }
         // A tab bar on iPhone; a sidebar on iPad and the Mac, where there's room for one.
         .tabViewStyle(.sidebarAdaptable)
         .tint(.orange)
         .onAppear(perform: MacWindow.configure)
+        // Light or Dark from settings, for every window (sheets and alerts included).
+        .onAppear { AppearanceStyle.apply(appearance) }
+        .onChange(of: appearance) { _, value in AppearanceStyle.apply(value) }
         .sheet(item: $updates.updatePrompt) { release in
             UpdatePromptView(release: release)
         }
@@ -132,5 +141,22 @@ enum MacWindow {
             scene.titlebar?.toolbar = nil
         }
         #endif
+    }
+}
+
+/// Applies the Appearance setting to all of the app's windows. Setting it on the window (not just
+/// SwiftUI's preferred color scheme) covers sheets, alerts, menus and the Mac's extra windows,
+/// and going back to System really follows the system again.
+enum AppearanceStyle {
+    @MainActor
+    static func apply(_ rawValue: String) {
+        let style: UIUserInterfaceStyle = switch AppAppearance(rawValue: rawValue) ?? .system {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+        }
     }
 }

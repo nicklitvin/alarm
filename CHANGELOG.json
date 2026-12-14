@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.48.0",
+      "build": 105,
+      "date": "2026-12-14",
+      "title": "Calculator and Dark Mode",
+      "notes": [
+        "New Calculator tab: a calculator in Alarmie's style that shows the sum so far above the number. Tap the copy button next to the gear to copy the result, and type on the keyboard on iPad and Mac.",
+        "Dark mode: choose System, Light or Dark under Appearance in any tab's settings. It changes the whole app.",
+        "In notes, the ⋯ menu now has Copy and a new Cut, which copies everything below the title and removes it. Delete is in red.",
+        "Backspace right after a checkbox, bullet or number removes it in one go, instead of leaving a stray mark behind."
+      ]
+    },
+    {
       "version": "1.47.1",
       "build": 104,
       "date": "2026-12-13",
