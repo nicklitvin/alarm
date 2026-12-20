@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
 import { BottomAction, DeadlineInputs, Section, Sheet, Switch, TabHeader, TimeOfDayChips } from '../components/ui'
-import { dueDescription, isOverdue, moveTodo, nextQuickTime, roundTo5, sortIndexForNew, todoSections, uid, type Todo } from '../logic/model'
+import { LinkedText, useLinkMenu } from '../components/LinkMenu'
+import { dueDescription, isOverdue, linkExpanded, linkify, makeLink, moveTodo, textLinks, nextQuickTime, roundTo5, sortIndexForNew, todoSections, uid, type Todo } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore } from '../logic/store'
 
@@ -115,7 +116,7 @@ function NewTodoSheet({ onClose }: { onClose: () => void }) {
   const [due, setDue] = useState(() => roundTo5(nextQuickTime(now, data.settings.todoQuickTimes)))
   const add = () => {
     if (!title.trim()) return
-    update((d) => ({ ...d, todos: [...d.todos, { id: uid(), title: title.trim(), details: details.trim(), due: hasDeadline ? due : undefined, isDone: false, createdAt: Date.now(),
+    update((d) => ({ ...d, todos: [...d.todos, { id: uid(), title: linkify(title.trim()), details: linkify(details.trim()), due: hasDeadline ? due : undefined, isDone: false, createdAt: Date.now(),
       sortIndex: sortIndexForNew(d.todos.filter((t) => !t.isDone), hasDeadline ? due : undefined) }] }))
     onClose()
   }
@@ -146,18 +147,34 @@ function TodoRow({ todo, now, onToggle, onDelete, onDue, onDetails, onHold, drag
 }) {
   const { update } = useStore()
   const [editing, setEditing] = useState(false)
-  const [title, setTitle] = useState(todo.title)
-  const [details, setDetails] = useState(todo.details)
+  // While typing, links are written out as their addresses; saving makes them links again (plus
+  // any new addresses, and text picked with Make Link).
+  const [title, setTitle] = useState(linkExpanded(todo.title))
+  const [details, setDetails] = useState(linkExpanded(todo.details))
+  const manual = useRef<string[]>([])
+  const linkMenu = useLinkMenu()
   const late = isOverdue(todo, now)
 
-  useEffect(() => { if (!editing) { setTitle(todo.title); setDetails(todo.details) } }, [todo.title, todo.details, editing])
+  useEffect(() => { if (!editing) { setTitle(linkExpanded(todo.title)); setDetails(linkExpanded(todo.details)); manual.current = [] } }, [todo.title, todo.details, editing])
 
   const commit = () => {
-    const t = title.trim()
-    if (t && (t !== todo.title || details.trim() !== todo.details.trim())) {
-      update((d) => ({ ...d, todos: d.todos.map((x) => (x.id === todo.id ? { ...x, title: t, details: details.trim() } : x)) }))
-    } else if (!t) setTitle(todo.title)
+    const keep = [...textLinks(todo.title + ' ' + todo.details).map((l) => l.address), ...manual.current]
+    const t = linkify(title.trim(), keep), dt = linkify(details.trim(), keep)
+    if (title.trim() && (t !== todo.title || dt !== todo.details.trim())) {
+      update((d) => ({ ...d, todos: d.todos.map((x) => (x.id === todo.id ? { ...x, title: t, details: dt } : x)) }))
+    } else if (!title.trim()) setTitle(linkExpanded(todo.title))
     setEditing(false)
+  }
+  /** Right-click a selection while typing: Make Link (saved as a link right away). */
+  const onContextMenu = (e: React.MouseEvent<HTMLInputElement>) => {
+    const input = e.currentTarget
+    const start = input.selectionStart ?? 0, end = input.selectionEnd ?? 0
+    const made = makeLink(input.value, start, end)
+    if (!made) return
+    linkMenu.open(e, input.value, start, end, () => {
+      manual.current.push(input.value.slice(start, end).trim().split(/\s+/).join('%20'))
+      commit()
+    })
   }
 
   return (
@@ -170,14 +187,17 @@ function TodoRow({ todo, now, onToggle, onDelete, onDue, onDetails, onHold, drag
         {editing ? (
           <>
             <input className="todo-input" autoFocus value={title} placeholder="To-Do"
-              onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()} />
+              onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+              onContextMenu={onContextMenu} />
             <input className="todo-input details" value={details} placeholder="Add details"
-              onChange={(e) => setDetails(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()} />
+              onChange={(e) => setDetails(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+              onContextMenu={onContextMenu} />
+            {linkMenu.element}
           </>
         ) : (
           <>
-            <div style={{ textDecoration: todo.isDone ? 'line-through' : undefined, color: todo.isDone ? 'var(--secondary)' : undefined }}>{todo.title}</div>
-            {todo.details.trim() && <div className="sub">{todo.details}</div>}
+            <div style={{ textDecoration: todo.isDone ? 'line-through' : undefined, color: todo.isDone ? 'var(--secondary)' : undefined }}><LinkedText text={todo.title} /></div>
+            {todo.details.trim() && <div className="sub"><LinkedText text={todo.details} /></div>}
           </>
         )}
         {todo.due && !todo.isDone && (
@@ -229,13 +249,17 @@ function TodoEditor({ todo, onClose }: { todo: Todo; onClose: () => void }) {
   const [deadline, setDeadline] = useState(live.due ?? nextQuickTime(now, data.settings.todoQuickTimes))
   const change = (changes: Partial<Todo>) => update((d) => ({ ...d, todos: d.todos.map((t) => (t.id === todo.id ? { ...t, ...changes } : t)) }))
   const setDue = (v: number) => { setDeadline(v); change({ due: v }) }
+  const [keepLinks] = useState(() => textLinks(todo.title + ' ' + todo.details).map((l) => l.address))
   return (
     <Sheet title="Details" onClose={onClose}
       left={<button className="red" aria-label="Delete To-Do" onClick={() => { update((d) => ({ ...d, todos: d.todos.filter((t) => t.id !== todo.id) })); onClose() }}>🗑︎</button>}
       right={<button onClick={onClose}>Done</button>}>
       <Section>
-        <div className="row"><input className="input" style={{ fontWeight: 500 }} value={live.title} onChange={(e) => change({ title: e.target.value })} /></div>
-        <div className="row"><input className="input" style={{ fontSize: 15, color: 'var(--secondary)' }} placeholder="Details (optional)" value={live.details} onChange={(e) => change({ details: e.target.value })} /></div>
+        {/* Links are written out while typing here and become links again when you leave the field. */}
+        <div className="row"><input className="input" style={{ fontWeight: 500 }} value={linkExpanded(live.title)} onChange={(e) => change({ title: e.target.value })}
+          onBlur={(e) => change({ title: linkify(e.target.value, keepLinks) })} /></div>
+        <div className="row"><input className="input" style={{ fontSize: 15, color: 'var(--secondary)' }} placeholder="Details (optional)" value={linkExpanded(live.details)} onChange={(e) => change({ details: e.target.value })}
+          onBlur={(e) => change({ details: linkify(e.target.value, keepLinks) })} /></div>
       </Section>
       <Section footer={live.due ? `You'll get a notification at ${dueDescription(live.due, now)}.` : undefined}>
         <div className="row"><span className="grow">Deadline</span>

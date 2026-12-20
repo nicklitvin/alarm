@@ -652,3 +652,11 @@ button.due { padding: 0; margin-top: 2px; }
 .calc-key.fn { background: var(--fill); color: var(--orange); }
 .calc-key.op { background: var(--orange); color: #fff; }
 .calc-key.op.active { background: color-mix(in srgb, var(--orange) 20%, transparent); color: var(--orange); }
+
+/* Links: a blue "link" (LinkEditing.style). In the note editor the rest of "[link](…)" can't be
+   hidden (the textarea needs the same text), so it's dimmed. */
+.text-link { color: #007aff; text-decoration: none; }
+:root[data-theme='dark'] .text-link { color: #0a84ff; }
+.note-backdrop .text-link { pointer-events: none; }
+.link-rest { color: var(--tertiary); }
+.link-menu { bottom: auto; right: auto; width: 200px; z-index: 200; }

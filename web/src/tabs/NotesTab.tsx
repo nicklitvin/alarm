@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
 import { Alert, BottomAction, Section, TabHeader } from '../components/ui'
-import { listBackspace, noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
+import { useLinkMenu } from '../components/LinkMenu'
+import { linkCaret, linkEdit, linkExpanded, linkURL, linkifyAddressEndingAt, textLinks, listBackspace, noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore } from '../logic/store'
 
@@ -180,6 +181,7 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
     edit({ body: text })
   }
   const [listMenu, setListMenu] = useState(false)
+  const linkMenu = useLinkMenu()
   // Copyable sections: where the cursor was (to step over the hidden "```" lines), the selection
   // (a fully selected section gets an orange border), the one just copied, and a swipe in progress.
   const lastCaret = useRef<number | null>(null)
@@ -203,8 +205,11 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
     setSelection([t.selectionStart, t.selectionEnd])
     if (t.selectionStart === t.selectionEnd && !mouseDown.current) {
       const move = sectionCaret(t.selectionStart, lastCaret.current, t.value)
+      // Links are one piece: the cursor never stops inside one.
+      const link = move ? null : linkCaret(t.selectionStart, lastCaret.current, t.value)
       if (move?.needsLine) setBody(t.value + '\n', t.value.length + 1)
       else if (move) t.setSelectionRange(move.caret, move.caret)
+      else if (link !== null) t.setSelectionRange(link, link)
     }
     lastCaret.current = t.selectionStart
   }
@@ -317,8 +322,8 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
               const kind = lineKind(line)
               // A picture line: its text stays (invisible) so wrapping matches; a chip sits on it.
               if (imageIdInLine(line)) return <div key={i} className="img-line"><span className="img-token">{line}</span><span className="img-chip">🖼 Image</span></div>
-              return <div key={i}>{kind === 'plain' || kind === 'bullet' ? (line || '\u200b')
-                : <><span className={`box ${kind}`}>{line[0]}</span> <span className={kind === 'checked' ? 'done' : ''}>{line.slice(2) || '\u200b'}</span></>}</div>
+              return <div key={i}>{kind === 'plain' || kind === 'bullet' ? (line ? withLinks(line) : '\u200b')
+                : <><span className={`box ${kind}`}>{line[0]}</span> <span className={kind === 'checked' ? 'done' : ''}>{line.length > 2 ? withLinks(line.slice(2)) : '\u200b'}</span></>}</div>
             }} section={(s, index, children) => (
               <div key={`s${index}`} className="copy-track">
                 {swipe?.index === index && <div className="swipe-red"><span>🗑︎</span></div>}
@@ -349,8 +354,37 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
             }}
             onSelect={keepCaretOffFences}
             onMouseDown={() => { mouseDown.current = true }}
+            onContextMenu={(e) => {
+              // Make Link on selected text; Open, Copy and Remove Link on a link.
+              const t = e.currentTarget
+              linkMenu.open(e, t.value, t.selectionStart, t.selectionEnd, setBody)
+            }}
+            onCopy={(e) => {
+              // Links copy as their addresses.
+              const t = e.currentTarget
+              const raw = t.value.slice(t.selectionStart, t.selectionEnd)
+              if (!textLinks(raw).length) return
+              e.preventDefault()
+              e.clipboardData.setData('text/plain', linkExpanded(raw))
+            }}
+            onCut={(e) => {
+              const t = e.currentTarget
+              const start = t.selectionStart, end = t.selectionEnd
+              const raw = t.value.slice(start, end)
+              if (!textLinks(raw).length) return
+              e.preventDefault()
+              e.clipboardData.setData('text/plain', linkExpanded(raw))
+              setBody(t.value.slice(0, start) + t.value.slice(end), start)
+            }}
             onMouseUp={(e) => {
               mouseDown.current = false
+              // Clicking the word "link" opens it.
+              {
+                const t = e.currentTarget
+                const at = t.selectionStart
+                const link = t.selectionStart === t.selectionEnd && textLinks(t.value).find((l) => at > l.labelStart && at < l.labelEnd)
+                if (link) { window.open(linkURL(link.address), '_blank', 'noreferrer'); t.setSelectionRange(link.end, link.end); return }
+              }
               // A click on a section's top or bottom edge (its hidden "```" lines) selects the whole section: Delete removes it.
               const t = e.currentTarget
               const at = t.selectionStart
@@ -360,7 +394,13 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
             onPaste={(e) => {
               // Pasting a picture: saved (small) and put on a line of its own.
               const file = [...e.clipboardData.items].find((item) => item.type.startsWith('image/'))?.getAsFile()
-              if (!file) return
+              if (!file) {
+                // A pasted web address becomes a link.
+                const t = e.currentTarget
+                const r = linkEdit(t.value, t.selectionStart, t.selectionEnd, e.clipboardData.getData('text/plain'))
+                if (r) { e.preventDefault(); setBody(r.text, r.caret) }
+                return
+              }
               e.preventDefault()
               const t = e.currentTarget
               const at = t.selectionStart, end = t.selectionEnd
@@ -382,6 +422,21 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
                   : e.key === 'Enter' ? sectionEdit(t.value, start, end, '\n') ?? (returned && { kind: 'replace' as const, ...returned })
                   : e.key.length === 1 ? sectionEdit(t.value, start, end, e.key) : null
                 if (r) { e.preventDefault(); applySectionEdit(r); return }
+                // Links are one piece: deleting into one takes it all; typing inside one goes after it.
+                const linked = e.key === 'Backspace' ? linkEdit(t.value, start === end ? Math.max(0, start - 1) : start, end, '')
+                  : e.key === 'Delete' ? linkEdit(t.value, start, start === end ? Math.min(t.value.length, end + 1) : end, '')
+                  : e.key.length === 1 ? linkEdit(t.value, start, end, e.key) : null
+                if (linked) { e.preventDefault(); setBody(linked.text, linked.caret); return }
+                // A space or Return right after a web address makes it a link.
+                const typed = (e.key === ' ' || e.key === 'Enter') && start === end ? linkifyAddressEndingAt(start, t.value) : null
+                if (typed) {
+                  e.preventDefault()
+                  const at = start + typed.growth
+                  const ret = e.key === 'Enter' ? checklistReturn(typed.text, at) : null
+                  if (ret) setBody(ret.text, ret.caret)
+                  else setBody(typed.text.slice(0, at) + (e.key === 'Enter' ? '\n' : ' ') + typed.text.slice(at), at + 1)
+                  return
+                }
                 // Backspace on a checkbox, bullet or number removes it whole.
                 const list = e.key === 'Backspace' ? listBackspace(t.value, start === end ? start - 1 : start, end) : null
                 if (list) { e.preventDefault(); setBody(list.text, list.caret); return }
@@ -409,6 +464,7 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
           </div>
         )}
       </div>
+      {linkMenu.element}
       {/* While writing: one list button (numbered, bulleted or checklist) and a checkmark that finishes. Just opening a note shows neither. */}
       <div className="float-check-wrap">
         {typing && <div className="list-menu-anchor">
@@ -482,4 +538,22 @@ function highlighted(text: string, range?: [number, number]) {
   if (!range) return text
   const [at, len] = range
   return <>{text.slice(0, at)}<b className="search-match">{text.slice(at, at + len)}</b>{text.slice(at + len)}</>
+}
+
+/** A line for the note's backdrop: each link's "link" in blue, the rest of it dimmed (the textarea
+ * on top has the same text, so it can't be hidden here as it is in the app). */
+function withLinks(line: string): React.ReactNode {
+  const links = textLinks(line)
+  if (!links.length) return line
+  const parts: React.ReactNode[] = []
+  let at = 0
+  links.forEach((l, i) => {
+    parts.push(line.slice(at, l.start))
+    parts.push(<span key={`a${i}`} className="link-rest">[</span>)
+    parts.push(<span key={`b${i}`} className="text-link">{line.slice(l.labelStart, l.labelEnd)}</span>)
+    parts.push(<span key={`c${i}`} className="link-rest">{line.slice(l.labelEnd, l.end)}</span>)
+    at = l.end
+  })
+  parts.push(line.slice(at))
+  return parts
 }

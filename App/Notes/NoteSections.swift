@@ -42,7 +42,7 @@ enum NoteSections {
 
     /// The text to copy from a section (pictures read as "[Image]").
     static func copyText(of section: Section, in text: String) -> String {
-        NoteImageText.readable((text as NSString).substring(with: section.content))
+        LinkText.expanded(NoteImageText.readable((text as NSString).substring(with: section.content)))
     }
 
     /// The indices of the fence lines (of `text.components(separatedBy: "\n")`), for leaving them

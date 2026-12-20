@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.49.0",
+      "build": 106,
+      "date": "2026-12-20",
+      "title": "Links",
+      "notes": [
+        "Paste or type a web address in a note or a to-do and it turns into a short blue \"link\". Tap it to open the page.",
+        "If an address isn't spotted, select it and choose Make Link. On a link, the same menu offers Open Link, Copy Link and Remove Link.",
+        "Copying text with a link in it gives you the full address."
+      ]
+    },
+    {
       "version": "1.48.0",
       "build": 105,
       "date": "2026-12-14",

@@ -226,7 +226,7 @@ struct UpNextWidgetView: View {
         if let first = entry.items.first {
             switch first.kind {
             case .alarmSoon(_, let date): Label("Alarm \(TimeFormat.string(for: date))", systemImage: "alarm.fill")
-            case .todo(let todo): Label(todo.due.map { "\(todo.title) · \(TimeFormat.dueDescription($0, relativeTo: entry.date))" } ?? todo.title,
+            case .todo(let todo): Label(todo.due.map { "\(todo.displayTitle) · \(TimeFormat.dueDescription($0, relativeTo: entry.date))" } ?? todo.displayTitle,
                                         systemImage: "checklist")
             case .nextAlarm(_, let date): Label(TimeFormat.dueDescription(date, relativeTo: entry.date), systemImage: "alarm")
             }
@@ -437,7 +437,7 @@ private struct UpNextRow: View {
                     .animation(.snappy(duration: 0.15), value: todo.isDone)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(todo.isDone ? "Mark \(todo.title) as not done" : "Mark \(todo.title) as done")
+            .accessibilityLabel(todo.isDone ? "Mark \(todo.displayTitle) as not done" : "Mark \(todo.displayTitle) as done")
         case .alarmSoon:
             icon("alarm.fill")
         case .nextAlarm:
@@ -453,12 +453,30 @@ private struct UpNextRow: View {
             .widgetAccentable()
     }
 
+    /// A to-do's title with each link as a blue "link", like in the app.
+    static func linkStyled(_ title: String) -> AttributedString {
+        let links = LinkText.links(in: title)
+        guard !links.isEmpty else { return AttributedString(title) }
+        let ns = title as NSString
+        var result = AttributedString()
+        var position = 0
+        for link in links {
+            result += AttributedString(ns.substring(with: NSRange(location: position, length: link.range.location - position)))
+            var word = AttributedString(LinkText.label)
+            word[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self] = .blue
+            result += word
+            position = NSMaxRange(link.range)
+        }
+        result += AttributedString(ns.substring(from: position))
+        return result
+    }
+
     @ViewBuilder private var title: some View {
         switch item.kind {
         case .alarmSoon(let alarm, let date):
             Text("\(alarm.title) · \(TimeFormat.string(for: date))")
         case .todo(let todo):
-            Text(todo.title)
+            Text(Self.linkStyled(todo.title))
                 .strikethrough(todo.isDone)
                 .foregroundStyle(todo.isDone ? Color.secondary : Color.primary)
         case .nextAlarm(let alarm, let date):
@@ -475,7 +493,7 @@ private struct UpNextRow: View {
                 Text(todo.isOverdue(at: now) ? "Overdue · \(TimeFormat.dueDescription(due, relativeTo: now))"
                                              : "Due \(TimeFormat.dueDescription(due, relativeTo: now))")
             } else if !todo.trimmedDetails.isEmpty {
-                Text(todo.trimmedDetails)
+                Text(Self.linkStyled(todo.trimmedDetails))
             }
         case .nextAlarm(_, let date):
             Text("in \(date, style: .relative)")

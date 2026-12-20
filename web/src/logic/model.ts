@@ -413,7 +413,7 @@ export function applyQuickTime(date: number, minutes: number, now: number) {
 
 // MARK: - Notes
 
-export const noteTitle = (n: Note) => n.title.trim() || readableNote(n.body).split('\n').find((l) => l.trim())?.trim() || 'New Note'
+export const noteTitle = (n: Note) => n.title.trim() || linkDisplay(readableNote(n.body)).split('\n').find((l) => l.trim())?.trim() || 'New Note'
 
 // Pictures in notes (NoteImageText in App/Notes/Note.swift): a line of its own, "[image:<id>]".
 const IMAGE_LINE = /^\[image:([A-Za-z0-9-]+)\]$/
@@ -466,7 +466,7 @@ export function fenceLineIndices(lines: string[]): Set<number> {
   return out
 }
 
-export const sectionCopyText = (text: string, s: NoteSection) => readableNote(text.slice(s.content[0], s.content[1]))
+export const sectionCopyText = (text: string, s: NoteSection) => linkExpanded(readableNote(text.slice(s.content[0], s.content[1])))
 
 /** `[start, end)` plus a line break after it (or before it, at the end of the text). */
 function withLineBreak([start, end]: [number, number], text: string): [number, number] {
@@ -585,7 +585,7 @@ export function insertImage(text: string, id: string, at: number): { text: strin
 }
 
 export function notePreview(n: Note) {
-  const lines = readableNote(n.body).split('\n').map((l) => (l.startsWith('☐ ') || l.startsWith('☑ ') ? l.slice(2) : l).trim()).filter(Boolean)
+  const lines = linkDisplay(readableNote(n.body)).split('\n').map((l) => (l.startsWith('☐ ') || l.startsWith('☑ ') ? l.slice(2) : l).trim()).filter(Boolean)
   if (!n.title.trim() && lines.length) lines.shift()
   return lines.join(' ')
 }
@@ -698,7 +698,7 @@ export function checklistProgress(body: string) {
   return kinds.length ? { done: kinds.filter((k) => k === 'checked').length, total: kinds.length } : null
 }
 
-export const noteCopyText = (n: Note) => [n.title.trim(), readableNote(n.body).trim()].filter(Boolean).join('\n\n')
+export const noteCopyText = (n: Note) => [n.title.trim(), linkExpanded(readableNote(n.body)).trim()].filter(Boolean).join('\n\n')
 
 export function sortNotes(notes: Note[], sort: NotesSort) {
   return [...notes].sort((a, b) => {
@@ -771,7 +771,7 @@ export function upNext(allAlarms: Alarm[], allTodos: Todo[], now: number, settin
 // first; if no note matches exactly, each word may be a letter off (two for long words).
 export interface SearchHit { snippet: string; highlight?: [number, number]; titleHighlight?: [number, number] }
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-const searchableBody = (n: Note) => readableNote(n.body).split('\n')
+const searchableBody = (n: Note) => linkExpanded(readableNote(n.body)).split('\n')
   .map((l) => l.slice(prefixLength(l)).trim()).filter((l) => l && l !== '[Image]').join(' · ')
 function exactRange(query: string, text: string): [number, number] | undefined {
   const i = fold(text).indexOf(fold(query))
@@ -965,4 +965,127 @@ export function calcPress(state: CalcState, key: CalcKey): CalcState {
     }
   }
   return c
+}
+
+// MARK: Links (Shared/LinkText.swift): saved as "[link](address)", shown as a blue "link".
+
+export const LINK_LABEL = 'link'
+const LINK_OPEN = `[${LINK_LABEL}](`
+export interface TextLink { start: number; end: number; labelStart: number; labelEnd: number; address: string }
+export const linkToken = (address: string) => `${LINK_OPEN}${address})`
+
+export function textLinks(text: string): TextLink[] {
+  const out: TextLink[] = []
+  let from = 0
+  while (from < text.length) {
+    const found = text.indexOf(LINK_OPEN, from)
+    if (found < 0) break
+    let i = found + LINK_OPEN.length, depth = 0, end = -1
+    for (; i < text.length; i++) {
+      const c = text[i]
+      if (c === ' ' || c === '\n' || c === '\t') break
+      if (c === '(') depth++
+      if (c === ')') { if (depth === 0) { end = i; break } depth-- }
+    }
+    if (end > found + LINK_OPEN.length) {
+      out.push({ start: found, end: end + 1, labelStart: found + 1, labelEnd: found + 1 + LINK_LABEL.length, address: text.slice(found + LINK_OPEN.length, end) })
+      from = end + 1
+    } else from = found + LINK_OPEN.length
+  }
+  return out
+}
+
+const rewriteLinks = (text: string, f: (l: TextLink) => string) => {
+  let out = '', at = 0
+  for (const l of textLinks(text)) { out += text.slice(at, l.start) + f(l); at = l.end }
+  return out + text.slice(at)
+}
+export const linkDisplay = (text: string) => rewriteLinks(text, () => LINK_LABEL)
+export const linkExpanded = (text: string) => rewriteLinks(text, (l) => l.address)
+
+export function linkURL(address: string): string {
+  const a = address.trim()
+  if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(a)) return a
+  if (a.includes('@') && !a.includes('/')) return 'mailto:' + a
+  return 'https://' + a
+}
+
+const TLDS = 'com|org|net|io|dev|app|co|edu|gov|me|ai|ly|gg|tv|uk|ca|de|fr|ru|us|info|xyz|so|to|fm|it|nl|es|jp|au|in|be|ch|se|pl|br|link|page|site|blog|news|shop'
+const ADDRESS = new RegExp(`(?<![\\w@.\\-/])(?:(?:https?://|www\\.)[^\\s<>\\[\\]"'\`]+|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\\.(?:${TLDS})(?![\\w\\-@])(?:[/?#:][^\\s<>\\[\\]"'\`]*)?)`, 'gi')
+
+/** Web addresses written out (not already links), without trailing punctuation: [start, end]. */
+export function textAddresses(text: string): [number, number][] {
+  const existing = textLinks(text)
+  const out: [number, number][] = []
+  for (const m of text.matchAll(ADDRESS)) {
+    const start = m.index ?? 0
+    let end = start + m[0].length
+    while (end > start) {
+      const sub = text.slice(start, end), last = sub[sub.length - 1]
+      const unbalanced = last === ')' && (sub.match(/\(/g)?.length ?? 0) < (sub.match(/\)/g)?.length ?? 0)
+      if (!'.,;:!?'.includes(last) && !unbalanced) break
+      end--
+    }
+    const sub = text.slice(start, end).toLowerCase()
+    if (end - start <= 3 || sub.endsWith('://') || sub === 'www.') continue
+    if (existing.some((l) => l.start < end && start < l.end)) continue
+    out.push([start, end])
+  }
+  return out
+}
+
+export function linkify(text: string, alsoLinking: string[] = []): string {
+  const ranges = textAddresses(text)
+  const taken = textLinks(text).map((l) => [l.start, l.end] as [number, number])
+  for (const a of alsoLinking) {
+    if (!a) continue
+    let from = 0
+    for (let i = text.indexOf(a, from); i >= 0; i = text.indexOf(a, from)) {
+      const r: [number, number] = [i, i + a.length]
+      if (![...ranges, ...taken].some(([s, e]) => s < r[1] && r[0] < e)) ranges.push(r)
+      from = r[1]
+    }
+  }
+  let out = text
+  for (const [s, e] of ranges.sort((a, b) => b[0] - a[0])) out = out.slice(0, s) + linkToken(text.slice(s, e)) + out.slice(e)
+  return out
+}
+
+export function linkifyAddressEndingAt(offset: number, text: string): { text: string; growth: number } | null {
+  const r = textAddresses(text).find(([, e]) => e === offset)
+  if (!r) return null
+  const token = linkToken(text.slice(r[0], r[1]))
+  return { text: text.slice(0, r[0]) + token + text.slice(r[1]), growth: token.length - (r[1] - r[0]) }
+}
+
+export function makeLink(text: string, start: number, end: number): { text: string; caret: number } | null {
+  if (end <= start || textLinks(text).some((l) => l.start < end && start < l.end)) return null
+  const selected = text.slice(start, end)
+  const address = selected.trim().split(/\s+/).filter(Boolean).join('%20')
+  if (!address) return null
+  const leading = selected.match(/^\s*/)![0], trailing = selected.match(/\s*$/)![0]
+  const caret = start + leading.length + linkToken(address).length
+  return { text: text.slice(0, start) + leading + linkToken(address) + trailing + text.slice(end), caret }
+}
+
+export const removeLink = (l: TextLink, text: string) => ({ text: text.slice(0, l.start) + l.address + text.slice(l.end), caret: l.start + l.address.length })
+
+export const linkAt = (text: string, start: number, end: number) =>
+  textLinks(text).find((l) => (start === end ? start >= l.start && start <= l.end : l.start < end && start < l.end))
+
+export function linkCaret(at: number, previous: number | null, text: string): number | null {
+  const l = textLinks(text).find((x) => at > x.start && at < x.end)
+  if (!l) return null
+  if (previous !== null) { if (previous <= l.start) return l.end; if (previous >= l.end) return l.start }
+  return at - l.start <= l.end - at ? l.start : l.end
+}
+
+/** Deleting into a link takes it whole; typing inside one goes after it; a pasted address becomes a link. */
+export function linkEdit(text: string, start: number, end: number, replacement: string): { text: string; caret: number } | null {
+  let s = start, e = end
+  if (end > start) for (const l of textLinks(text)) if (l.start < end && start < l.end && !(l.start >= start && l.end <= end)) { s = Math.min(s, l.start); e = Math.max(e, l.end) }
+  if (end === start) { const inside = textLinks(text).find((l) => start > l.start && start < l.end); if (inside) s = e = inside.end }
+  const insert = replacement.length > 1 ? linkify(replacement) : replacement
+  if (s === start && e === end && insert === replacement) return null
+  return { text: text.slice(0, s) + insert + text.slice(e), caret: s + insert.length }
 }

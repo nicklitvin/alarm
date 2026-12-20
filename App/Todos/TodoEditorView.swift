@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The calendar-button sheet for a to-do: deadline and the rest. Everything saves on its own;
 /// the trash icon deletes the to-do.
@@ -10,6 +11,8 @@ struct TodoEditorView: View {
     @State private var hasDeadline: Bool
     @State private var deadline: Date
     @State private var deleted = false
+    @State private var titleFocused = false
+    @State private var detailsFocused = false
 
     init(todo: TodoItem) {
         _draft = State(initialValue: todo)
@@ -21,12 +24,16 @@ struct TodoEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Title", text: $draft.title, axis: .vertical)
-                        .font(.body.weight(.medium))
-                    TextField("Details (optional)", text: $draft.details, axis: .vertical)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1...6)
+                    // Links show as a blue "link", like in the list.
+                    LinkTextField(text: $draft.title, isFocused: $titleFocused, placeholder: "Title",
+                                  font: UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 17, weight: .medium))) {
+                        titleFocused = false
+                    }
+                    .linkPlaceholder("Title", font: .body.weight(.medium), showing: draft.title.isEmpty)
+                    LinkTextField(text: $draft.details, isFocused: $detailsFocused, placeholder: "Details (optional)",
+                                  font: .preferredFont(forTextStyle: .subheadline), textColor: .secondaryLabel,
+                                  allowsNewlines: true)
+                        .linkPlaceholder("Details (optional)", font: .subheadline, showing: draft.details.isEmpty)
                 }
 
                 Section {

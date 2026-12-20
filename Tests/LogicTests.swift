@@ -614,6 +614,34 @@ check(Stopwatch.format(65.07) == "1:05.07" && Stopwatch.format(3723.5) == "1:02:
 sw.reset()
 check(sw.isReset, "reset clears it")
 
+// Links.
+check(LinkText.linkify("see https://example.com/a?b=1 now") == "see [link](https://example.com/a?b=1) now", "a pasted web address becomes a link")
+check(LinkText.linkify("Go to example.com.") == "Go to [link](example.com).", "bare domains, without the full stop")
+check(LinkText.linkify("www.apple.com, then") == "[link](www.apple.com), then", "www. addresses, without the comma")
+check(LinkText.linkify("(see https://en.wikipedia.org/wiki/Swift_(programming_language))") == "(see [link](https://en.wikipedia.org/wiki/Swift_(programming_language)))", "brackets inside an address stay; the closing one outside goes")
+check(LinkText.linkify("mail me at nick@gmail.com or 3.14 e.g. node.js") == "mail me at nick@gmail.com or 3.14 e.g. node.js", "emails, numbers and file names are left alone")
+check(LinkText.linkify("[link](https://a.com) and b.io") == "[link](https://a.com) and [link](b.io)", "existing links aren't linked twice")
+check(LinkText.linkify("call localhost:3000 now", alsoLinking: ["localhost:3000"]) == "call [link](localhost:3000) now", "links made by hand are kept when a to-do is saved")
+let wiki = "a [link](https://en.wikipedia.org/wiki/A_(b)) z"
+check(LinkText.links(in: wiki).first?.address == "https://en.wikipedia.org/wiki/A_(b)" && LinkText.links(in: wiki).first?.range == NSRange(location: 2, length: 43), "links are found with their address")
+check(LinkText.display(wiki) == "a link z" && LinkText.expanded(wiki) == "a https://en.wikipedia.org/wiki/A_(b) z", "shown as \"link\", copied as the address")
+check(LinkText.links(in: "[link](not closed").isEmpty && LinkText.links(in: "[link](has space)").isEmpty, "broken links are plain text")
+check(LinkText.linkifyAddress(endingAt: 11, in: "example.com ")?.text == "[link](example.com) " && LinkText.linkifyAddress(endingAt: 5, in: "example.com ") == nil, "a space after a typed address makes it a link")
+check(LinkText.makeLink(in: "go to my server ok", range: NSRange(location: 6, length: 10))! == ("go to [link](my%20server) ok", 25), "Make Link: the selection links to itself, spaces kept outside")
+check(LinkText.makeLink(in: "[link](a.com)", range: NSRange(location: 2, length: 3)) == nil, "Make Link isn't offered on a link")
+let one = "x [link](a.com) y"
+check(LinkText.removeLink(LinkText.links(in: one)[0], in: one) == ("x a.com y", 7), "Remove Link leaves the address")
+check(LinkText.caret(5, previous: 2, in: one) == 15 && LinkText.caret(5, previous: 16, in: one) == 2 && LinkText.caret(14, previous: nil, in: one) == 15 && LinkText.caret(2, previous: nil, in: one) == nil, "the cursor skips over a link")
+check(LinkText.expandedEdit(NSRange(location: 14, length: 1), in: one) == NSRange(location: 2, length: 13), "Backspace after a link deletes it whole")
+check(LinkText.expandedEdit(NSRange(location: 0, length: 1), in: one) == nil && LinkText.expandedEdit(NSRange(location: 0, length: 17), in: one) == nil, "edits beside or around a link are left alone")
+check(LinkText.edit(in: one, range: NSRange(location: 14, length: 1), replacement: "")! == ("x  y", 2), "deleting into a link removes it")
+check(LinkText.edit(in: "a ", range: NSRange(location: 2, length: 0), replacement: "see https://b.co/x")! == ("a see [link](https://b.co/x)", 28), "pasting an address makes a link")
+check(LinkText.edit(in: one, range: NSRange(location: 6, length: 0), replacement: "z")! == ("x [link](a.com)z y", 16), "typing inside a link goes after it")
+check(LinkText.edit(in: one, range: NSRange(location: 1, length: 0), replacement: "z") == nil && LinkText.edit(in: "a", range: NSRange(location: 1, length: 0), replacement: "bc") == nil, "other edits happen as usual")
+check(LinkText.url(for: "example.com")?.absoluteString == "https://example.com" && LinkText.url(for: "http://a.b")?.absoluteString == "http://a.b"
+      && LinkText.url(for: "localhost:3000")?.absoluteString == "https://localhost:3000" && LinkText.url(for: "me@x.com")?.absoluteString == "mailto:me@x.com", "addresses open with the right scheme")
+check(Note(body: "Read [link](a.com)\nok").displayTitle == "Read link" && Note(title: "t", body: "Read [link](a.com)").copyText == "t\n\nRead a.com", "note titles show \"link\", Copy gives the address")
+
 // Calculator.
 func calc(_ keys: String) -> Calculator {
     var c = Calculator()

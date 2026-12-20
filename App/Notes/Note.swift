@@ -49,7 +49,7 @@ struct Note: Identifiable, Codable, Hashable, Sendable {
     var displayTitle: String {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { return trimmed }
-        let firstLine = NoteImageText.readable(body).split(whereSeparator: \.isNewline).first.map(String.init)?
+        let firstLine = LinkText.display(NoteImageText.readable(body)).split(whereSeparator: \.isNewline).first.map(String.init)?
             .trimmingCharacters(in: .whitespaces) ?? ""
         return firstLine.isEmpty ? "New Note" : firstLine
     }
@@ -57,7 +57,7 @@ struct Note: Identifiable, Codable, Hashable, Sendable {
     /// Body text for the list, skipping a first line already used as the title.
     var preview: String {
         // Checklist boxes are left out; the list shows the checklist's progress instead.
-        var lines = NoteImageText.readable(body).split(whereSeparator: \.isNewline)
+        var lines = LinkText.display(NoteImageText.readable(body)).split(whereSeparator: \.isNewline)
             .map { line -> String in
                 let text = String(line)
                 let kind = NoteChecklist.kind(of: text)
@@ -69,10 +69,10 @@ struct Note: Identifiable, Codable, Hashable, Sendable {
         return lines.joined(separator: " ")
     }
 
-    /// What "Copy" puts on the clipboard.
+    /// What "Copy" puts on the clipboard (links written out as their addresses).
     var copyText: String {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let b = NoteImageText.readable(body).trimmingCharacters(in: .whitespacesAndNewlines)
+        let b = LinkText.expanded(NoteImageText.readable(body)).trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty { return b }
         if b.isEmpty { return t }
         return "\(t)\n\n\(b)"
@@ -202,7 +202,7 @@ enum NoteSearch {
 
     /// A note's body as one line of plain text: list markers and pictures left out.
     static func searchableBody(_ note: Note) -> String {
-        NoteImageText.readable(note.body).components(separatedBy: "\n").map { line in
+        LinkText.expanded(NoteImageText.readable(note.body)).components(separatedBy: "\n").map { line in
             String(line.dropFirst(NoteChecklist.prefixLength(of: line))).trimmingCharacters(in: .whitespaces)
         }
         .filter { !$0.isEmpty && $0 != "[Image]" }

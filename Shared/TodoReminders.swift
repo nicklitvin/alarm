@@ -104,8 +104,8 @@ enum TodoReminders {
 
     private static func request(id: String, todo: TodoItem, at date: Date, body: String) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = todo.title
-        content.body = todo.trimmedDetails.isEmpty ? body : "\(body)\n\(todo.trimmedDetails)"
+        content.title = todo.displayTitle
+        content.body = todo.displayDetails.isEmpty ? body : "\(body)\n\(todo.displayDetails)"
         content.sound = .default
         content.categoryIdentifier = categoryID
         content.threadIdentifier = "todos"

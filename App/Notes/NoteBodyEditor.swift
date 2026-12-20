@@ -20,7 +20,7 @@ final class NoteEditorCommands {
 /// strikes through done items, and continues checklists and bulleted lists (•) on Return.
 /// A text view that draws round checkboxes (like the To-Do tab's) over checklist items. The box
 /// characters stay in the text, invisible, so the note's text and copying are unchanged.
-final class ChecklistTextView: UITextView {
+final class ChecklistTextView: LinkTextView {
     private var circles: [UIImageView] = []
     /// Pictures, drawn over their hidden "[image:…]" lines.
     private var pictures: [UIImageView] = []
@@ -402,6 +402,8 @@ struct NoteBodyEditor: UIViewRepresentable {
         /// Set while the text is replaced in code: the selection jumps around (to the end, then to
         /// the new caret) and must not be "corrected".
         private var isReplacing = false
+        /// Where a space or Return was just typed: an address right before it becomes a link.
+        private var linkCheckAt: Int?
 
         static var bodyFont: UIFont { .preferredFont(forTextStyle: .body) }
 
@@ -414,6 +416,11 @@ struct NoteBodyEditor: UIViewRepresentable {
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
+            // An address typed last (no space after it) becomes a link when you're done.
+            let caret = textView.selectedRange.location
+            if let result = LinkText.linkifyAddress(endingAt: caret, in: textView.text ?? "") {
+                replace(with: result.text, caret: caret + result.growth, scroll: false)
+            }
             if parent.isEditing { parent.isEditing = false }
         }
 
@@ -438,6 +445,11 @@ struct NoteBodyEditor: UIViewRepresentable {
                 } else {
                     textView.selectedRange = NSRange(location: move.caret, length: 0)
                 }
+                return
+            }
+            // Nor inside a link (it's one piece: the word "link").
+            if let caret = LinkText.caret(selection.location, previous: lastCaret, in: text) {
+                textView.selectedRange = NSRange(location: caret, length: 0)
                 return
             }
             guard let line = NoteImageText.images(in: text).first(where: {
@@ -467,7 +479,19 @@ struct NoteBodyEditor: UIViewRepresentable {
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
             // Don't touch styling while a multi-stage keyboard (e.g. Japanese) is composing.
-            if textView.markedTextRange == nil { restyle() }
+            guard textView.markedTextRange == nil else { return }
+            if linkTypedAddress() { return }
+            restyle()
+        }
+
+        /// A space or Return just typed after a web address makes it a link. True if it did.
+        @discardableResult
+        private func linkTypedAddress() -> Bool {
+            guard let at = linkCheckAt, let textView else { return false }
+            linkCheckAt = nil
+            guard let result = LinkText.linkifyAddress(endingAt: at, in: textView.text ?? "") else { return false }
+            replace(with: result.text, caret: textView.selectedRange.location + result.growth)
+            return true
         }
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText replacement: String) -> Bool {
@@ -506,6 +530,12 @@ struct NoteBodyEditor: UIViewRepresentable {
                 }
                 return false
             }
+            // Links are one piece (deleting into one takes it all), and a pasted address becomes a link.
+            if textView.markedTextRange == nil, let result = LinkText.edit(in: text, range: range, replacement: replacement) {
+                replace(with: result.text, caret: result.caret)
+                return false
+            }
+            if range.length == 0, [" ", "\n", "\t"].contains(replacement) { linkCheckAt = range.location }
             // Backspace on a checkbox, bullet or number removes it whole.
             if replacement.isEmpty, textView.markedTextRange == nil, let result = NoteChecklist.backspace(in: text, range: range) {
                 replace(with: result.text, caret: result.caret)
@@ -532,6 +562,15 @@ struct NoteBodyEditor: UIViewRepresentable {
                 return false
             }
             return true
+        }
+
+        /// Make Link on selected text; Open, Copy and Remove Link on a link.
+        func textView(_ textView: UITextView, editMenuForTextIn range: NSRange,
+                      suggestedActions: [UIMenuElement]) -> UIMenu? {
+            let extra = LinkEditing.menuItems(for: range, in: textView) { [weak self] text, caret in
+                self?.replace(with: text, caret: caret)
+            }
+            return extra.isEmpty ? nil : UIMenu(children: extra + suggestedActions)
         }
 
         /// Paste: the picture is saved and goes on a line of its own at the cursor.
@@ -617,18 +656,21 @@ struct NoteBodyEditor: UIViewRepresentable {
             isReplacing = false
             lastCaret = textView.selectedRange.location
             parent.text = newText
+            // Return after an address (which a list may have handled) makes it a link too.
+            if linkTypedAddress() { return }
             restyle()
             if scroll { textView.scrollRangeToVisible(textView.selectedRange) }
         }
 
         // MARK: Tapping a box
 
-        /// Only taps on a checklist box or a section's border are ours; everything else is normal
+        /// Only taps on a checklist box, a link or a section's border are ours; everything else is normal
         /// text editing.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard let textView else { return false }
             let point = touch.location(in: textView)
             if (textView as? ChecklistTextView)?.sectionEdge(at: point) != nil { return true }
+            if LinkEditing.link(at: point, in: textView) != nil { return true }
             return boxLine(at: point, in: textView) != nil
         }
 
@@ -646,6 +688,11 @@ struct NoteBodyEditor: UIViewRepresentable {
             if let textView = textView as? ChecklistTextView,
                let section = textView.sectionEdge(at: recognizer.location(in: textView)) {
                 selectSection(at: section)
+                return
+            }
+            // Tapping a link opens it.
+            if let textView, let link = LinkEditing.link(at: recognizer.location(in: textView), in: textView) {
+                LinkEditing.open(link)
                 return
             }
             guard let textView, let lineStart = boxLine(at: recognizer.location(in: textView), in: textView),
@@ -721,6 +768,8 @@ struct NoteBodyEditor: UIViewRepresentable {
                                          range: NSRange(location: section.content.location, length: contentEnd - section.content.location))
                 }
             }
+            // Links: just the word "link", in blue.
+            LinkEditing.style(storage, text: text)
             // Picture lines: their "[image:…]" text is hidden and the line is as tall as the
             // picture drawn over it.
             if let checklistView = textView as? ChecklistTextView {

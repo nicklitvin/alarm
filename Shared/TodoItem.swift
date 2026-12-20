@@ -41,6 +41,10 @@ struct TodoItem: Identifiable, Codable, Hashable, Sendable {
 
     var trimmedDetails: String { details.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    /// The title and details as they read on screen: links are just "link" (see LinkText).
+    var displayTitle: String { LinkText.display(title) }
+    var displayDetails: String { LinkText.display(trimmedDetails) }
+
     func isOverdue(at now: Date) -> Bool {
         guard !isDone, let due else { return false }
         return due <= now

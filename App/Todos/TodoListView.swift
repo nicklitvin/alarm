@@ -19,7 +19,8 @@ struct TodoListView: View {
     @State private var editingDue: TodoItem?
     /// The Add To-Do sheet, like Add Alarm and New Timer.
     @State private var addingNew = false
-    @FocusState private var focus: TodoField?
+    /// Not a FocusState: the fields are text views (for links), which keep it up to date.
+    @State private var focus: TodoField?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
@@ -229,23 +230,30 @@ private struct TodoRow: View {
     @Environment(TodoController.self) private var controller
     let todo: TodoItem
     let now: Date
-    var focus: FocusState<TodoField?>.Binding
+    @Binding var focus: TodoField?
     let onShowDue: () -> Void
 
     @State private var title: String
     @State private var details: String
 
-    init(todo: TodoItem, now: Date, focus: FocusState<TodoField?>.Binding,
+    init(todo: TodoItem, now: Date, focus: Binding<TodoField?>,
          onShowDue: @escaping () -> Void) {
         self.onShowDue = onShowDue
         self.todo = todo
         self.now = now
-        self.focus = focus
+        _focus = focus
         _title = State(initialValue: todo.title)
         _details = State(initialValue: todo.details)
     }
 
-    private var isEditing: Bool { focus.wrappedValue?.todoID == todo.id }
+    private var isEditing: Bool { focus?.todoID == todo.id }
+
+    /// Whether `field` is the one being typed in.
+    private func focusBinding(_ field: TodoField) -> Binding<Bool> {
+        Binding(get: { focus == field }, set: { typing in
+            if typing { focus = field } else if focus == field { focus = nil }
+        })
+    }
 
     var body: some View {
         let overdue = todo.isOverdue(at: now)
@@ -266,33 +274,19 @@ private struct TodoRow: View {
             .accessibilityLabel(todo.isDone ? "Mark as not done" : "Mark as done")
 
             VStack(alignment: .leading, spacing: 2) {
-                TextField("To-Do", text: $title, axis: .vertical)
-                    .font(.body)
-                    .strikethrough(todo.isDone)
-                    .foregroundStyle(todo.isDone ? .secondary : .primary)
-                    .focused(focus, equals: .title(todo.id))
-                    .submitLabel(.done)
-                    // A multi-line field types a newline on Return: treat it as "done" instead.
-                    .onChange(of: title) { _, text in
-                        if text.contains("\n") {
-                            title = text.replacingOccurrences(of: "\n", with: "")
-                            focus.wrappedValue = nil
-                        }
-                    }
+                // Text views rather than TextFields, so links show as a blue "link" (tap to open).
+                // Return finishes typing.
+                LinkTextField(text: $title, isFocused: focusBinding(.title(todo.id)), placeholder: "To-Do",
+                              font: .preferredFont(forTextStyle: .body),
+                              textColor: todo.isDone ? .secondaryLabel : .label,
+                              strikethrough: todo.isDone) { focus = nil }
+                    .linkPlaceholder("To-Do", font: .body, showing: title.isEmpty)
 
                 if isEditing || !todo.trimmedDetails.isEmpty {
-                    TextField("Add details", text: $details, axis: .vertical)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1...4)
-                        .focused(focus, equals: .details(todo.id))
-                        .submitLabel(.done)
-                        .onChange(of: details) { _, text in
-                            if text.contains("\n") {
-                                details = text.replacingOccurrences(of: "\n", with: "")
-                                focus.wrappedValue = nil
-                            }
-                        }
+                    LinkTextField(text: $details, isFocused: focusBinding(.details(todo.id)), placeholder: "Add details",
+                                  font: .preferredFont(forTextStyle: .subheadline),
+                                  textColor: .secondaryLabel) { focus = nil }
+                        .linkPlaceholder("Add details", font: .subheadline, showing: details.isEmpty)
                 }
 
                 if let due = todo.due, !todo.isDone {
@@ -329,7 +323,7 @@ private struct TodoRow: View {
             }
         }
         .animation(.snappy, value: isEditing)
-        .onChange(of: focus.wrappedValue) { old, new in
+        .onChange(of: focus) { old, new in
             // Left this row's fields: save.
             if old?.todoID == todo.id, new?.todoID != todo.id { commit() }
         }
@@ -413,7 +407,8 @@ private struct NewTodoSheet: View {
 
     private func add() {
         guard canAdd else { return }
-        controller.add(title: title, details: details, due: hasDeadline ? deadline : nil)
+        // Web addresses become links (shown as a blue "link" in the list).
+        controller.add(title: LinkText.linkify(title), details: LinkText.linkify(details), due: hasDeadline ? deadline : nil)
         dismiss()
     }
 }
