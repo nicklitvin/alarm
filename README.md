@@ -122,6 +122,12 @@ note. The Mac window has a minimum size of 820 × 560
 (`MacWindow` in `App/RootView.swift`). The Mac build uses its own entitlements
 (`App/Alarm-Mac.entitlements`, `Widget/AlarmWidget-Mac.entitlements`) for the sandbox and network.
 
+**Uploading the Mac app.** `.github/workflows/mac-app-store.yml` archives the Mac Catalyst build and
+uploads it to App Store Connect (TestFlight for Mac) on every push to main that changes the app,
+next to the iPhone upload (`testflight.yml`). It needs Mac Catalyst App Store profiles for the app
+and widget and a Mac Installer Distribution certificate; the top of the file lists them, and a run
+that's missing one says which.
+
 **Menu bar item.** On the Mac, Alarmie puts a ⏰ in the menu bar (next to the battery). Its menu
 shows the next alarm and how many to-dos are open, and opens any tab. Mac Catalyst
 can't use AppKit, so the item is a small AppKit bundle (`MenuBar/AlarmieMenuBar.swift`, target

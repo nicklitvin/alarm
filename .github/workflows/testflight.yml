@@ -1,5 +1,5 @@
 # Builds Alarmie and uploads it to App Store Connect / TestFlight on every push to main that
-# changes the app. Runs entirely on GitHub's macOS runners: no Mac needed.
+# changes the app (the Mac version: mac-app-store.yml). Runs entirely on GitHub's macOS runners: no Mac needed.
 #
 # Signing never creates or changes certificates or profiles; it only uses what is already in
 # the Apple Developer account:

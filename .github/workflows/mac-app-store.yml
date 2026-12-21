@@ -1,0 +1,258 @@
+# Builds the Mac version of Alarmie (Mac Catalyst: the iPad app running on the Mac, same bundle ID)
+# and uploads it to App Store Connect / TestFlight for Mac, on every push to main that changes the
+# app. The iPhone build is testflight.yml; this one uses the same secrets.
+#
+# Like the iPhone workflow, it never creates or changes certificates or profiles. On top of what
+# the iPhone build uses, the Mac build needs:
+#   - Mac Catalyst App Store provisioning profiles ("Mac Catalyst" under Profiles > + > Distribution >
+#     Mac App Store Connect) for com.nicklitvin.alarm and com.nicklitvin.alarm.widget, made with
+#     the same Apple Distribution certificate as DIST_CERT_P12;
+#   - a Mac Installer Distribution certificate, which signs the .pkg that is uploaded. Put it in the
+#     DIST_CERT_P12 file, or in its own secret MAC_INSTALLER_P12 (base64 .p12) with its password in
+#     MAC_INSTALLER_PASSWORD;
+#   - the macOS platform on the app in App Store Connect.
+# Until those exist, the run says exactly what is missing and stops.
+name: Mac App Store
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'App/**'
+      - 'Shared/**'
+      - 'Widget/**'
+      - 'MenuBar/**'
+      - 'Config/**'
+      - 'project.yml'
+      - 'CHANGELOG.json'
+      - '.github/workflows/mac-app-store.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mac-app-store
+  cancel-in-progress: false
+
+env:
+  APP_NAME: Alarmie
+  PROJECT: Alarm
+  SCHEME: Alarm
+  BUNDLE_ID: com.nicklitvin.alarm
+  PROFILE_SUFFIX: App Store CI
+
+jobs:
+  upload:
+    name: Build and upload the Mac app
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'XM45YHWJLH' }}
+      KEYCHAIN_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the setup
+        id: setup
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_CERT_P12: ${{ secrets.DIST_CERT_P12 }}
+          DIST_CERT_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
+          MAC_INSTALLER_P12: ${{ secrets.MAC_INSTALLER_P12 }}
+        run: |
+          missing=""
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 DIST_CERT_P12 DIST_CERT_PASSWORD APPLE_TEAM_ID; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Mac upload skipped. Missing secrets/variables:$missing (see the top of .github/workflows/mac-app-store.yml)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "installer_secret=$([ -n "$MAC_INSTALLER_P12" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Install the API key
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Import the existing distribution certificate
+        if: steps.setup.outputs.ready == 'true'
+        uses: apple-actions/import-codesign-certs@v7
+        with:
+          p12-file-base64: ${{ secrets.DIST_CERT_P12 }}
+          p12-password: ${{ secrets.DIST_CERT_PASSWORD }}
+          keychain-password: ${{ env.KEYCHAIN_PASSWORD }}
+
+      - name: Import the Mac installer certificate
+        if: steps.setup.outputs.ready == 'true' && steps.setup.outputs.installer_secret == 'true'
+        uses: apple-actions/import-codesign-certs@v7
+        with:
+          p12-file-base64: ${{ secrets.MAC_INSTALLER_P12 }}
+          p12-password: ${{ secrets.MAC_INSTALLER_PASSWORD }}
+          create-keychain: false
+          keychain-password: ${{ env.KEYCHAIN_PASSWORD }}
+
+      - name: Download the Mac Catalyst profile for com.nicklitvin.alarm
+        if: steps.setup.outputs.ready == 'true'
+        # A missing profile is reported (with how to make it) in the next step.
+        continue-on-error: true
+        uses: apple-actions/download-provisioning-profiles@v7
+        with:
+          bundle-id: com.nicklitvin.alarm
+          profile-type: MAC_CATALYST_APP_STORE
+          issuer-id: ${{ secrets.ASC_ISSUER_ID }}
+          api-key-id: ${{ secrets.ASC_KEY_ID }}
+          api-private-key: ${{ secrets.ASC_KEY_P8 }}
+
+      - name: Download the Mac Catalyst profile for com.nicklitvin.alarm.widget
+        if: steps.setup.outputs.ready == 'true'
+        # A missing profile is reported (with how to make it) in the next step.
+        continue-on-error: true
+        uses: apple-actions/download-provisioning-profiles@v7
+        with:
+          bundle-id: com.nicklitvin.alarm.widget
+          profile-type: MAC_CATALYST_APP_STORE
+          issuer-id: ${{ secrets.ASC_ISSUER_ID }}
+          api-key-id: ${{ secrets.ASC_KEY_ID }}
+          api-private-key: ${{ secrets.ASC_KEY_P8 }}
+
+      - name: Check certificates and profiles
+        id: signing
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          problems=""
+          echo "Signing identities:"
+          security find-identity -v | sed 's/^/  /'
+          installer=$(security find-identity -v | grep -oE '"(Mac Installer Distribution|3rd Party Mac Developer Installer)[^"]*"' | head -n 1 | tr -d '"' | sed -E 's/:.*//')
+          if [ -z "$installer" ]; then
+            problems="$problems
+          - No Mac Installer Distribution certificate. Create one (Certificates > + > Mac Installer Distribution), export it with its private key as a .p12, and add it as the MAC_INSTALLER_P12 secret (base64) with MAC_INSTALLER_PASSWORD."
+          fi
+          echo "installer=$installer" >> "$GITHUB_OUTPUT"
+
+          # Every downloaded profile, wherever this Xcode keeps them.
+          export_profiles=""; overlay=ci-signing.yml
+          { echo "include: [project.yml]"; echo "name: $PROJECT"; echo "targets:"; } > "$overlay"
+          for pair in Alarm=$BUNDLE_ID AlarmWidget=$BUNDLE_ID.widget; do
+            target=${pair%%=*}; bundle=${pair#*=}
+            name=""; fallback=""
+            for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/* "$HOME/Library/MobileDevice/Provisioning Profiles"/*; do
+              [ -f "$f" ] || continue
+              security cms -D -i "$f" > "$RUNNER_TEMP/p.plist" 2>/dev/null || continue
+              appid=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$RUNNER_TEMP/p.plist" 2>/dev/null \
+                || /usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/p.plist" 2>/dev/null)
+              platforms=$(/usr/libexec/PlistBuddy -c 'Print :Platform' "$RUNNER_TEMP/p.plist" 2>/dev/null || true)
+              devices=$(/usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$RUNNER_TEMP/p.plist" 2>/dev/null || true)
+              [ "$appid" = "$APPLE_TEAM_ID.$bundle" ] && [ -z "$devices" ] || continue
+              echo "$platforms" | grep -q OSX || continue
+              pname=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/p.plist")
+              case "$pname" in *"$PROFILE_SUFFIX") name="$pname"; break ;; esac
+              [ -n "$fallback" ] || fallback="$pname"
+            done
+            name="${name:-$fallback}"
+            if [ -z "$name" ]; then
+              problems="$problems
+          - No Mac Catalyst App Store provisioning profile for $bundle. Create one: Profiles > + > Distribution > Mac App Store Connect, pick Mac Catalyst, the $bundle App ID and your Apple Distribution certificate."
+              continue
+            fi
+            echo "$target ($bundle) -> profile \"$name\""
+            {
+              echo "  $target:"
+              echo "    settings:"
+              echo "      base:"
+              echo "        PRODUCT_BUNDLE_IDENTIFIER: \"$bundle\""
+              echo "        DEVELOPMENT_TEAM: \"$APPLE_TEAM_ID\""
+              echo "        CODE_SIGN_STYLE: Manual"
+              echo "        CODE_SIGN_IDENTITY: \"Apple Distribution\""
+              echo "        PROVISIONING_PROFILE_SPECIFIER: \"$name\""
+            } >> "$overlay"
+            export_profiles="$export_profiles<key>$bundle</key><string>$name</string>"
+          done
+          # The menu bar plug-in is a plain bundle: signed with the same certificate, no profile.
+          {
+            echo "  AlarmieMenuBar:"
+            echo "    settings:"
+            echo "      base:"
+            echo "        DEVELOPMENT_TEAM: \"$APPLE_TEAM_ID\""
+            echo "        CODE_SIGN_STYLE: Manual"
+            echo "        CODE_SIGN_IDENTITY: \"Apple Distribution\""
+            echo "        PROVISIONING_PROFILE_SPECIFIER: \"\""
+          } >> "$overlay"
+          echo "EXPORT_PROFILES=$export_profiles" >> "$GITHUB_ENV"
+
+          if [ -n "$problems" ]; then
+            {
+              echo "### The Mac app can't be uploaded yet"
+              echo "Fix these in the Apple Developer account, then run this workflow again (Actions > Mac App Store > Run workflow):"
+              echo "$problems"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Mac upload blocked:$(echo "$problems" | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Generate the Xcode project
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          printf 'DEVELOPMENT_TEAM = %s\nAPP_BUNDLE_ID = %s\n' "$APPLE_TEAM_ID" "$BUNDLE_ID" > Config/Signing.local.xcconfig
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate --spec ci-signing.yml
+
+      - name: Archive for Mac Catalyst
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          build_number=$(date -u +%y%m%d.%H%M)
+          echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+          set -o pipefail
+          xcodebuild archive \
+            -project "$PROJECT.xcodeproj" -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -archivePath "$RUNNER_TEMP/mac.xcarchive" \
+            CURRENT_PROJECT_VERSION="$build_number" \
+            2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E 'error:|ARCHIVE (SUCCEEDED|FAILED)' || true
+          grep -q 'ARCHIVE SUCCEEDED' "$RUNNER_TEMP/archive.log" || { tail -n 80 "$RUNNER_TEMP/archive.log"; exit 1; }
+
+      - name: Sign and upload to App Store Connect
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          INSTALLER: ${{ steps.signing.outputs.installer }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>installerSigningCertificate</key><string>$INSTALLER</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>provisioningProfiles</key><dict>$EXPORT_PROFILES</dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          EOF
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/mac.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/export.log" | grep -E 'error|Upload|EXPORT (SUCCEEDED|FAILED)' || true
+          grep -q 'EXPORT SUCCEEDED' "$RUNNER_TEMP/export.log" || { tail -n 80 "$RUNNER_TEMP/export.log"; exit 1; }
+          {
+            echo "### $APP_NAME for Mac, build $BUILD_NUMBER, uploaded to App Store Connect"
+            echo "It shows up in TestFlight (Mac) once Apple has processed it (usually 5 to 30 minutes)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
