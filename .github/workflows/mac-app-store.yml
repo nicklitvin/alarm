@@ -11,7 +11,7 @@
 #     DIST_CERT_P12 file, or in its own secret MAC_INSTALLER_P12 (base64 .p12) with its password in
 #     MAC_INSTALLER_PASSWORD;
 #   - the macOS platform on the app in App Store Connect.
-# Until those exist, the run says exactly what is missing and stops.
+# Until those exist, each run says exactly what is missing (in its summary) and stops without failing.
 name: Mac App Store
 
 on:
@@ -193,19 +193,22 @@ jobs:
               echo "Fix these in the Apple Developer account, then run this workflow again (Actions > Mac App Store > Run workflow):"
               echo "$problems"
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Mac upload blocked:$(echo "$problems" | tr '\n' ' ')"
-            exit 1
+            # A warning, not a failure: every push would otherwise show a red X until it's set up.
+            echo "::warning::Mac upload skipped until this is set up:$(echo "$problems" | tr '\n' ' ')"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Generate the Xcode project
-        if: steps.setup.outputs.ready == 'true'
+        if: steps.signing.outputs.ready == 'true'
         run: |
           printf 'DEVELOPMENT_TEAM = %s\nAPP_BUNDLE_ID = %s\n' "$APPLE_TEAM_ID" "$BUNDLE_ID" > Config/Signing.local.xcconfig
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen generate --spec ci-signing.yml
 
       - name: Archive for Mac Catalyst
-        if: steps.setup.outputs.ready == 'true'
+        if: steps.signing.outputs.ready == 'true'
         run: |
           build_number=$(date -u +%y%m%d.%H%M)
           echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
@@ -218,7 +221,7 @@ jobs:
           grep -q 'ARCHIVE SUCCEEDED' "$RUNNER_TEMP/archive.log" || { tail -n 80 "$RUNNER_TEMP/archive.log"; exit 1; }
 
       - name: Sign and upload to App Store Connect
-        if: steps.setup.outputs.ready == 'true'
+        if: steps.signing.outputs.ready == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

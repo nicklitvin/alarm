@@ -275,7 +275,7 @@ private struct TodoRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 // Text views rather than TextFields, so links show as a blue "link" (tap to open).
-                // Return finishes typing.
+                // Return finishes the title; in the details it starts a new line.
                 LinkTextField(text: $title, isFocused: focusBinding(.title(todo.id)), placeholder: "To-Do",
                               font: .preferredFont(forTextStyle: .body),
                               textColor: todo.isDone ? .secondaryLabel : .label,
@@ -285,7 +285,7 @@ private struct TodoRow: View {
                 if isEditing || !todo.trimmedDetails.isEmpty {
                     LinkTextField(text: $details, isFocused: focusBinding(.details(todo.id)), placeholder: "Add details",
                                   font: .preferredFont(forTextStyle: .subheadline),
-                                  textColor: .secondaryLabel) { focus = nil }
+                                  textColor: .secondaryLabel, allowsNewlines: true)
                         .linkPlaceholder("Add details", font: .subheadline, showing: details.isEmpty)
                 }
 
@@ -304,8 +304,9 @@ private struct TodoRow: View {
                 }
             }
             .padding(.top, 3) // first line (22 pt) centered on the circle (28 pt)
-
-            Spacer(minLength: 0)
+            // The text takes all the width up to the calendar button (a Spacer beside it would
+            // take half, as both stretch).
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if isEditing {
                 Button {

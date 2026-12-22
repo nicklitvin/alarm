@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.49.1",
+      "build": 107,
+      "date": "2026-12-22",
+      "title": "Roomier To-Do Details",
+      "notes": [
+        "A to-do's title and details now use the full width of the row while you type, instead of stopping halfway.",
+        "Press Return in a to-do's details to start a new line. Tap elsewhere when you're done; Return in the title still finishes."
+      ]
+    },
+    {
       "version": "1.49.0",
       "build": 106,
       "date": "2026-12-20",

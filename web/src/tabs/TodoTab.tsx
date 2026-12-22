@@ -166,7 +166,7 @@ function TodoRow({ todo, now, onToggle, onDelete, onDue, onDetails, onHold, drag
     setEditing(false)
   }
   /** Right-click a selection while typing: Make Link (saved as a link right away). */
-  const onContextMenu = (e: React.MouseEvent<HTMLInputElement>) => {
+  const onContextMenu = (e: React.MouseEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const input = e.currentTarget
     const start = input.selectionStart ?? 0, end = input.selectionEnd ?? 0
     const made = makeLink(input.value, start, end)
@@ -189,15 +189,15 @@ function TodoRow({ todo, now, onToggle, onDelete, onDue, onDetails, onHold, drag
             <input className="todo-input" autoFocus value={title} placeholder="To-Do"
               onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
               onContextMenu={onContextMenu} />
-            <input className="todo-input details" value={details} placeholder="Add details"
-              onChange={(e) => setDetails(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-              onContextMenu={onContextMenu} />
+            {/* Return starts a new line in the details (tap elsewhere to finish). */}
+            <textarea className="todo-input details" value={details} placeholder="Add details" rows={Math.max(1, details.split('\n').length)}
+              onChange={(e) => setDetails(e.target.value)} onContextMenu={onContextMenu} />
             {linkMenu.element}
           </>
         ) : (
           <>
             <div style={{ textDecoration: todo.isDone ? 'line-through' : undefined, color: todo.isDone ? 'var(--secondary)' : undefined }}><LinkedText text={todo.title} /></div>
-            {todo.details.trim() && <div className="sub"><LinkedText text={todo.details} /></div>}
+            {todo.details.trim() && <div className="sub" style={{ whiteSpace: 'pre-wrap' }}><LinkedText text={todo.details} /></div>}
           </>
         )}
         {todo.due && !todo.isDone && (
