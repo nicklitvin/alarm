@@ -13,7 +13,6 @@ struct NoteEditorView: View {
     @State private var copied = false
     @State private var confirmDelete = false
     @State private var confirmClear = false
-    @State private var showMore = false
     @State private var bodyEditing = false
     @State private var commands = NoteEditorCommands()
     /// Undo and Redo (the note's own history, see NoteHistory).
@@ -146,30 +145,29 @@ struct NoteEditorView: View {
                 .accessibilityLabel("Redo")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                // Our own small dropdown (not a system menu), so Delete is red on iPhone and Mac.
-                Button { showMore = true } label: {
+                // A menu like the list button's. Its confirmations (Clear, Delete) open once the
+                // menu has closed, so they always show.
+                Menu {
+                    Button("Copy", systemImage: "doc.on.doc") { copyAll() }
+                        .disabled(title.isEmpty && text.isEmpty)
+                    Button("Cut", systemImage: "scissors") { cutBody() }
+                        .disabled(text.isEmpty)
+                    Button("Clear", systemImage: "eraser") { confirmClear = true }
+                        .disabled(text.isEmpty)
+                    Divider()
+                    // Destructive: shown in red.
+                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                } label: {
                     Image(systemName: copied ? "checkmark" : "ellipsis")
                         .imageScale(.large)
                         .contentTransition(.symbolEffect(.replace))
                 }
+                .menuOrder(.fixed)
                 .sensoryFeedback(.success, trigger: copied) { _, now in now }
                 .accessibilityLabel(copied ? "Copied" : "More")
-                .popover(isPresented: $showMore, arrowEdge: .top) {
-                    VStack(spacing: 0) {
-                        moreRow("Copy", systemImage: "doc.on.doc", disabled: title.isEmpty && text.isEmpty) { copyAll() }
-                        Divider()
-                        moreRow("Cut", systemImage: "scissors", disabled: text.isEmpty) { cutBody() }
-                        Divider()
-                        moreRow("Clear", systemImage: "eraser", disabled: text.isEmpty) { confirmClear = true }
-                        Divider()
-                        moreRow("Delete", systemImage: "trash", tint: .red) { confirmDelete = true }
-                    }
-                    .frame(width: 230)
-                    .presentationCompactAdaptation(.popover)
-                }
             }
         }
-        // Alerts (centered, no popover arrow) to confirm Clear and Delete.
+        // Alerts to confirm Clear and Delete.
         .alert("Clear this note?", isPresented: $confirmClear) {
             Button("Clear", role: .destructive) { text = "" }
             Button("Cancel", role: .cancel) {}
@@ -221,28 +219,6 @@ struct NoteEditorView: View {
         title = state.title
         text = state.body
         UISelectionFeedbackGenerator().selectionChanged()
-    }
-
-    /// A row of the ⋯ dropdown: the title on the left, its icon on the right, like a menu.
-    private func moreRow(_ label: String, systemImage: String, tint: Color = .primary, disabled: Bool = false,
-                         action: @escaping () -> Void) -> some View {
-        Button {
-            showMore = false
-            action()
-        } label: {
-            HStack {
-                Text(label)
-                Spacer()
-                Image(systemName: systemImage)
-            }
-            .foregroundStyle(tint)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(disabled)
-        .opacity(disabled ? 0.4 : 1)
     }
 
     /// Cut: copies everything below the title, then empties it (the title stays; Undo brings the
