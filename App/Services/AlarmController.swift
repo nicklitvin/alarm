@@ -180,6 +180,8 @@ final class AlarmController {
             await previous?.value
             let snapshot = self.alarms
             let now = Date()
+            // Screenshots: nothing is scheduled, and no "turn on alarms" banner shows.
+            guard !ScreenshotDemo.isActive else { return }
             self.isAuthorized = await self.scheduler.sync(snapshot, now: now)
             self.notificationsAllowed = await NotificationScheduler.sync(snapshot, now: now)
         }

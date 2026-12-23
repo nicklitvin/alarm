@@ -34,7 +34,7 @@ enum TodoReminders {
     /// Replaces all to-do reminders with ones for the soonest open to-dos.
     static func sync(_ todos: [TodoItem], now: Date = Date()) async {
         let center = UNUserNotificationCenter.current()
-        if await center.notificationSettings().authorizationStatus == .notDetermined {
+        if !ScreenshotMode.isActive, await center.notificationSettings().authorizationStatus == .notDetermined {
             _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
         }
         let pending = await center.pendingNotificationRequests()

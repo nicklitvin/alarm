@@ -1,0 +1,1 @@
+alarm,clock,wake up,timer,stopwatch,todo,reminder,checklist,notes,widget,calculator,productivity

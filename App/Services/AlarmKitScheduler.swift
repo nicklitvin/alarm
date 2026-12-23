@@ -23,6 +23,7 @@ final class AlarmKitScheduler {
         case .denied:
             return false
         case .notDetermined:
+            guard !ScreenshotDemo.isActive else { return false } // no prompt over the screenshots
             return (try? await manager.requestAuthorization()) == .authorized
         @unknown default:
             return false
@@ -115,6 +116,7 @@ final class AlarmKitScheduler {
         case .denied:
             return false
         case .notDetermined:
+            guard !ScreenshotDemo.isActive else { return false } // no prompt over the screenshots
             return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         @unknown default:
             return false

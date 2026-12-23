@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""Gets Alarmie's App Store listing ready and (with --submit) sends it to App Review.
+
+Uses the App Store Connect API with the key in ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_PATH. It:
+  - creates (or reuses) the App Store version for the version in project.yml, released right after
+    approval;
+  - fills in the listing from AppStore/en-US (subtitle, description, keywords, promotional text,
+    support and privacy policy links), the category, the age rating (4+: no objectionable content),
+    and Free in every country;
+  - attaches the newest processed build of that version;
+  - uploads the screenshots in AppStore/screenshots (iphone/, ipad/), replacing old ones;
+  - fills in App Review contact details that are still empty (REVIEW_* environment variables);
+  - with --submit, submits the version for review.
+
+What the API can't do is listed at the end (e.g. App Privacy, which is set on the website).
+Needs: pip install pyjwt cryptography requests
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import jwt
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+BUNDLE_ID = "com.nicklitvin.alarm"
+API = "https://api.appstoreconnect.apple.com"
+REPO = "https://github.com/nicklitvin/alarm"
+SUPPORT_URL = f"{REPO}/blob/main/SUPPORT.md"
+PRIVACY_URL = f"{REPO}/blob/main/PRIVACY.md"
+LOCALE = "en-US"
+SCREENSHOT_TYPES = {"iphone": "APP_IPHONE_67", "ipad": "APP_IPAD_PRO_3GEN_129"}
+EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
+
+todo = []  # things left for the person to do on the website
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+class ASC:
+    def __init__(self):
+        key = Path(os.environ["ASC_KEY_PATH"]).read_text()
+        self.key, self.kid, self.iss = key, os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"]
+        self.token_at = 0
+        self.session = requests.Session()
+
+    def headers(self):
+        if time.time() - self.token_at > 600:
+            now = int(time.time())
+            self.token = jwt.encode({"iss": self.iss, "iat": now, "exp": now + 1200, "aud": "appstoreconnect-v1"},
+                                    self.key, algorithm="ES256", headers={"kid": self.kid, "typ": "JWT"})
+            self.token_at = now
+        return {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
+
+    def call(self, method, path, body=None, ok=(200, 201, 204), params=None):
+        url = path if path.startswith("http") else API + path
+        r = self.session.request(method, url, headers=self.headers(), json=body, params=params, timeout=60)
+        if r.status_code not in ok:
+            raise APIError(method, path, r)
+        return r.json() if r.content else {}
+
+    def get(self, path, **params):
+        return self.call("GET", path, params=params or None)
+
+    def all(self, path, **params):
+        params.setdefault("limit", 200)
+        out, data = [], self.get(path, **params)
+        while True:
+            out += data.get("data", [])
+            nxt = data.get("links", {}).get("next")
+            if not nxt:
+                return out
+            data = self.call("GET", nxt)
+
+    def patch(self, type_, id_, attributes=None, relationships=None):
+        data = {"type": type_, "id": id_}
+        if attributes:
+            data["attributes"] = attributes
+        if relationships:
+            data["relationships"] = relationships
+        return self.call("PATCH", f"/v1/{type_}/{id_}", {"data": data})
+
+    def create(self, type_, attributes=None, relationships=None, included=None, version="v1"):
+        data = {"type": type_}
+        if attributes:
+            data["attributes"] = attributes
+        if relationships:
+            data["relationships"] = relationships
+        body = {"data": data}
+        if included:
+            body["included"] = included
+        return self.call("POST", f"/{version}/{type_}", body)["data"]
+
+
+class APIError(Exception):
+    def __init__(self, method, path, response):
+        self.status = response.status_code
+        try:
+            self.errors = response.json().get("errors", [])
+        except ValueError:
+            self.errors = [{"detail": response.text[:500]}]
+        details = "; ".join(f"{e.get('title', '')}: {e.get('detail', '')}" for e in self.errors)
+        super().__init__(f"{method} {path} -> {self.status}: {details}")
+
+
+def rel(type_, id_):
+    return {"data": {"type": type_, "id": id_}}
+
+
+def text(name):
+    path = ROOT / "AppStore" / LOCALE / f"{name}.txt"
+    return path.read_text().strip() if path.exists() else None
+
+
+def project_version():
+    yml = (ROOT / "project.yml").read_text()
+    return re.search(r'MARKETING_VERSION:\s*"([^"]+)"', yml).group(1)
+
+
+# MARK: Steps
+
+def find_app(api):
+    apps = api.get("/v1/apps", **{"filter[bundleId]": BUNDLE_ID})["data"]
+    if not apps:
+        sys.exit(f"No app with bundle ID {BUNDLE_ID} in App Store Connect.")
+    app = apps[0]
+    log(f"App: {app['attributes']['name']} ({app['id']})")
+    return app
+
+
+def state(v):
+    return v["attributes"].get("appVersionState") or v["attributes"].get("appStoreState")
+
+
+def app_store_version(api, app, version):
+    versions = api.all(f"/v1/apps/{app['id']}/appStoreVersions", **{"filter[platform]": "IOS"})
+    for v in versions:
+        if v["attributes"]["versionString"] == version and state(v) not in EDITABLE:
+            log(f"Version {version} is already {state(v)}: nothing to change.")
+            return v, False
+    editable = next((v for v in versions if state(v) in EDITABLE), None)
+    attributes = {"releaseType": "AFTER_APPROVAL", "copyright": f"{time.gmtime().tm_year} Nickolay Litvinov"}
+    if editable:
+        if editable["attributes"]["versionString"] != version:
+            attributes["versionString"] = version
+        api.patch("appStoreVersions", editable["id"], attributes)
+        log(f"Using App Store version {version} ({editable['id']}).")
+        return editable, True
+    v = api.create("appStoreVersions", {"platform": "IOS", "versionString": version, **attributes},
+                   {"app": rel("apps", app["id"])})
+    log(f"Created App Store version {version}.")
+    return v, True
+
+
+def listing(api, version):
+    locs = api.all(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
+    loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
+    attributes = {"description": text("description"), "keywords": text("keywords"),
+                  "promotionalText": text("promotional_text"), "supportUrl": SUPPORT_URL, "marketingUrl": REPO}
+    attributes = {k: v for k, v in attributes.items() if v}
+    if loc:
+        api.patch("appStoreVersionLocalizations", loc["id"], attributes)
+    else:
+        loc = api.create("appStoreVersionLocalizations", {"locale": LOCALE, **attributes},
+                         {"appStoreVersion": rel("appStoreVersions", version["id"])})
+    log("Listing text set (description, keywords, promotional text, support link).")
+    return loc
+
+
+def app_info(api, app):
+    infos = api.all(f"/v1/apps/{app['id']}/appInfos")
+    info = next((i for i in infos if (i["attributes"].get("state") or i["attributes"].get("appStoreState"))
+                 not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE", "REPLACED_WITH_NEW_INFO")), infos[0])
+    api.patch("appInfos", info["id"], relationships={
+        "primaryCategory": rel("appCategories", "PRODUCTIVITY"),
+        "secondaryCategory": rel("appCategories", "UTILITIES"),
+    })
+    locs = api.all(f"/v1/appInfos/{info['id']}/appInfoLocalizations")
+    loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
+    attributes = {"subtitle": text("subtitle"), "privacyPolicyUrl": PRIVACY_URL}
+    if loc:
+        api.patch("appInfoLocalizations", loc["id"], attributes)
+    else:
+        api.create("appInfoLocalizations", {"locale": LOCALE, "name": app["attributes"]["name"], **attributes},
+                   {"appInfo": rel("appInfos", info["id"])})
+    log("Category (Productivity, Utilities), subtitle and privacy policy link set.")
+    try:
+        api.patch("apps", app["id"], {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"})
+    except APIError as e:
+        log(f"  (content rights not set: {e})")
+    return info
+
+
+def age_rating(api, info):
+    decl = api.get(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")["data"]
+    none = "NONE"
+    attributes = {
+        "alcoholTobaccoOrDrugUseOrReferences": none, "contests": none, "gamblingSimulated": none,
+        "gunsOrOtherWeapons": none, "horrorOrFearThemes": none, "matureOrSuggestiveThemes": none,
+        "medicalOrTreatmentInformation": none, "profanityOrCrudeHumor": none,
+        "sexualContentGraphicAndNudity": none, "sexualContentOrNudity": none,
+        "violenceCartoonOrFantasy": none, "violenceRealistic": none,
+        "violenceRealisticProlongedGraphicOrSadistic": none,
+        "gambling": False, "lootBox": False, "unrestrictedWebAccess": False,
+        "advertising": False, "ageAssurance": False, "healthOrWellnessTopics": False,
+        "messagingAndChat": False, "parentalControls": False, "userGeneratedContent": False,
+    }
+    # Questions differ between API versions: drop any this one doesn't know and try again.
+    for _ in range(len(attributes)):
+        try:
+            api.patch("ageRatingDeclarations", decl["id"], attributes)
+            log("Age rating set: no objectionable content (4+).")
+            return
+        except APIError as e:
+            unknown = [k for k in attributes for err in e.errors
+                       if k in (err.get("detail", "") + json.dumps(err.get("source", {})))]
+            if not unknown:
+                raise
+            for k in unknown:
+                attributes.pop(k, None)
+    todo.append("Age rating: answer the questions under App Information > Age Rating.")
+
+
+def free_everywhere(api, app):
+    try:
+        has_price = bool(api.get(f"/v1/apps/{app['id']}/appPriceSchedule", include="manualPrices").get("included"))
+    except APIError:
+        has_price = False
+    if has_price:
+        log("Price already set.")
+    else:
+        points = api.all(f"/v1/apps/{app['id']}/appPricePoints", **{"filter[territory]": "USA"})
+        free = next(p for p in points if float(p["attributes"]["customerPrice"]) == 0)
+        api.create("appPriceSchedules", relationships={
+            "app": rel("apps", app["id"]),
+            "baseTerritory": rel("territories", "USA"),
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]},
+        }, included=[{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None},
+                      "relationships": {"appPricePoint": rel("appPricePoints", free["id"])}}])
+        log("Price set: Free.")
+    try:
+        api.get(f"/v1/apps/{app['id']}/appAvailabilityV2")
+        log("Availability already set.")
+    except APIError:
+        territories = api.all("/v1/territories")
+        api.create("appAvailabilities", {"availableInNewTerritories": True}, {
+            "app": rel("apps", app["id"]),
+            "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{t['id']}}}"} for t in territories]},
+        }, included=[{"type": "territoryAvailabilities", "id": f"${{{t['id']}}}", "attributes": {"available": True},
+                      "relationships": {"territory": rel("territories", t["id"])}} for t in territories], version="v2")
+        log(f"Available in all {len(territories)} countries and regions.")
+
+
+def attach_build(api, app, version, version_string, wait_minutes=0):
+    deadline = time.time() + wait_minutes * 60
+    while True:
+        builds = api.get("/v1/builds", **{
+            "filter[app]": app["id"], "filter[preReleaseVersion.version]": version_string,
+            "filter[preReleaseVersion.platform]": "IOS", "filter[processingState]": "VALID",
+            "sort": "-uploadedDate", "limit": 1,
+        })["data"]
+        if builds or time.time() > deadline:
+            break
+        log(f"Waiting for a processed build of {version_string}...")
+        time.sleep(60)
+    if not builds:
+        todo.append(f"No processed build of {version_string} yet: wait for the TestFlight upload to finish processing, then run again.")
+        return None
+    build = builds[0]
+    api.call("PATCH", f"/v1/appStoreVersions/{version['id']}/relationships/build", {"data": {"type": "builds", "id": build["id"]}})
+    log(f"Build {build['attributes']['version']} attached.")
+    return build
+
+
+def screenshots(api, loc):
+    folder = ROOT / "AppStore" / "screenshots"
+    if not folder.exists():
+        log("No screenshots folder: screenshots left as they are.")
+        return
+    sets = {s["attributes"]["screenshotDisplayType"]: s
+            for s in api.all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")}
+    for device, display in SCREENSHOT_TYPES.items():
+        files = sorted((folder / device).glob("*.png"))[:10]
+        if not files:
+            continue
+        shot_set = sets.get(display) or api.create("appScreenshotSets", {"screenshotDisplayType": display},
+                                                   {"appStoreVersionLocalization": rel("appStoreVersionLocalizations", loc["id"])})
+        for old in api.all(f"/v1/appScreenshotSets/{shot_set['id']}/appScreenshots"):
+            api.call("DELETE", f"/v1/appScreenshots/{old['id']}")
+        for path in files:
+            data = path.read_bytes()
+            shot = api.create("appScreenshots", {"fileName": path.name, "fileSize": len(data)},
+                              {"appScreenshotSet": rel("appScreenshotSets", shot_set["id"])})
+            for op in shot["attributes"]["uploadOperations"]:
+                chunk = data[op["offset"]:op["offset"] + op["length"]]
+                headers = {h["name"]: h["value"] for h in op.get("requestHeaders", [])}
+                r = requests.request(op["method"], op["url"], data=chunk, headers=headers, timeout=120)
+                r.raise_for_status()
+            api.patch("appScreenshots", shot["id"], {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()})
+        log(f"{len(files)} {device} screenshots uploaded.")
+
+
+def review_details(api, version):
+    try:
+        detail = api.get(f"/v1/appStoreVersions/{version['id']}/appStoreReviewDetail")["data"]
+    except APIError:
+        detail = None
+    current = (detail or {}).get("attributes", {}) or {}
+    wanted = {
+        "contactFirstName": os.environ.get("REVIEW_FIRST_NAME", ""),
+        "contactLastName": os.environ.get("REVIEW_LAST_NAME", ""),
+        "contactEmail": os.environ.get("REVIEW_EMAIL", ""),
+        "contactPhone": os.environ.get("REVIEW_PHONE", ""),
+    }
+    # Only fill what's empty: anything typed on the website wins.
+    attributes = {k: v for k, v in wanted.items() if v and not current.get(k)}
+    attributes["demoAccountRequired"] = False
+    if not current.get("notes"):
+        attributes["notes"] = ("No account or sign-in. Alarms use AlarmKit: allow alarms when asked, then add one on "
+                               "the Alarms tab. The To-Do, Notes and Calculator tabs work without any permissions.")
+    if detail:
+        api.patch("appStoreReviewDetails", detail["id"], attributes)
+    else:
+        api.create("appStoreReviewDetails", attributes, {"appStoreVersion": rel("appStoreVersions", version["id"])})
+    merged = {**current, **attributes}
+    missing = [label for key, label in [("contactFirstName", "first name"), ("contactLastName", "last name"),
+                                        ("contactEmail", "email"), ("contactPhone", "phone number")] if not merged.get(key)]
+    if missing:
+        todo.append("App Review contact: add your " + ", ".join(missing) + " (version page > App Review Information).")
+    else:
+        log("App Review contact details set.")
+
+
+def submit(api, app, version):
+    existing = api.all("/v1/reviewSubmissions", **{"filter[app]": app["id"], "filter[platform]": "IOS",
+                                                   "filter[state]": "READY_FOR_REVIEW"})
+    submission = existing[0] if existing else api.create("reviewSubmissions", {"platform": "IOS"}, {"app": rel("apps", app["id"])})
+    try:
+        api.create("reviewSubmissionItems", relationships={
+            "reviewSubmission": rel("reviewSubmissions", submission["id"]),
+            "appStoreVersion": rel("appStoreVersions", version["id"]),
+        })
+    except APIError as e:
+        if "already" not in str(e).lower():
+            raise
+    api.patch("reviewSubmissions", submission["id"], {"submitted": True})
+    log("Submitted for App Review. It goes live automatically once approved.")
+
+
+def main():
+    want_submit = "--submit" in sys.argv
+    api = ASC()
+    version_string = project_version()
+    app = find_app(api)
+    version, editable = app_store_version(api, app, version_string)
+    if editable:
+        loc = listing(api, version)
+        info = app_info(api, app)
+        age_rating(api, info)
+        free_everywhere(api, app)
+        build = attach_build(api, app, version, version_string,
+                             wait_minutes=int(os.environ.get("WAIT_FOR_BUILD_MINUTES", "0")) if want_submit else 0)
+        screenshots(api, loc)
+        review_details(api, version)
+        privacy = "App Privacy (only on the website, once): App Privacy > Get Started > \"No, we do not collect data from this app\" > Publish."
+        if not (want_submit and build):
+            todo.append(privacy)
+            if not want_submit:
+                todo.append("Then run the App Store workflow with \"submit\" checked.")
+        else:
+            try:
+                submit(api, app, version)
+            except APIError as e:
+                todo.append(privacy)
+                log(f"\nApple didn't accept the submission yet: {e}")
+                for err in e.errors:
+                    for item in (err.get("meta", {}) or {}).get("associatedErrors", {}).values():
+                        for sub in item:
+                            log(f"  - {sub.get('detail') or sub.get('title')}")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    lines = ["### Left to do in App Store Connect"] + [f"- {t}" for t in todo] if todo else ["### Nothing left to do"]
+    log("\n" + "\n".join(lines))
+    if summary:
+        with open(summary, "a") as f:
+            f.write("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()

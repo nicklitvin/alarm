@@ -113,6 +113,7 @@ struct RootView: View {
             navigation.open(url: url)
         }
         .task {
+            guard !ScreenshotDemo.isActive else { return } // no sheets over the screenshots
             updates.showWhatsNewIfUpdated()
             updates.checkIfNeeded()
         }
@@ -120,7 +121,7 @@ struct RootView: View {
             if phase == .active {
                 TodoController.shared.reload()
                 Task { await NotificationScheduler.removeDeliveredForRungAlarms() }
-                updates.checkIfNeeded()
+                if !ScreenshotDemo.isActive { updates.checkIfNeeded() }
             }
             if phase == .background {
                 Backups.backUpNow()

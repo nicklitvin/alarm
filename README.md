@@ -170,3 +170,12 @@ The scheduling and date logic can be tested without Xcode:
 
 - Each repeating alarm uses one pending notification per weekday. iOS allows 64 pending notifications per app, which is plenty for normal use.
 - The heads-up notification is Time Sensitive, so it gets through most Focus modes.
+
+### Publishing on the App Store
+
+`.github/workflows/app-store.yml` (Actions → App Store → Run workflow) takes the screenshots in the
+Simulator with sample data (`AppStore/screenshots.sh`), fills in the App Store listing from
+`AppStore/en-US` (free, all countries, released as soon as Apple approves it) and, with **submit**
+checked, sends the version in `project.yml` to App Review. The privacy policy and support page are
+`PRIVACY.md` and `SUPPORT.md`. The run summary lists what's left on the App Store Connect website:
+App Privacy ("Data Not Collected") can only be set there, once.

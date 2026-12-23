@@ -6,6 +6,8 @@ struct AlarmApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
+        // App Store screenshots only (a launch argument the Simulator workflow passes).
+        ScreenshotDemo.installIfActive()
         // Before anything loads: if the storage is brand new but a backup has data (a reinstall,
         // or a copy signed without the App Group), put the backup back.
         Backups.restoreIfNeeded()

@@ -1,0 +1,117 @@
+# Gets the App Store listing ready and, when asked, submits Alarmie for App Review.
+#
+#   1. Screenshots: runs the real app in the iPhone 6.9" and iPad 13" Simulators with sample data
+#      (AppStore/screenshots.sh) and keeps them as the "screenshots" artifact.
+#   2. Listing: with the same App Store Connect API key as the TestFlight upload, fills in the
+#      App Store version for the version in project.yml (text from AppStore/en-US, category,
+#      age rating, Free everywhere, build, screenshots, App Review contact) and, if "submit" is
+#      checked, sends it to review. It goes live as soon as Apple approves it.
+#
+# The run summary lists anything left to do on the App Store Connect website (App Privacy can only
+# be set there). Run it from Actions > App Store > Run workflow. Pushes that change the listing
+# text or this workflow get the listing ready without submitting.
+name: App Store
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'AppStore/**'
+      - '.github/workflows/app-store.yml'
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Submit for App Review (otherwise just get the listing ready)
+        type: boolean
+        default: false
+      screenshots:
+        description: Take new screenshots
+        type: boolean
+        default: true
+      contact_first_name:
+        description: App Review contact, first name (only fills an empty field)
+        default: Nickolay
+      contact_last_name:
+        description: App Review contact, last name
+        default: Litvinov
+      contact_email:
+        description: App Review contact, email (only Apple sees it)
+        default: ''
+      contact_phone:
+        description: App Review contact, phone, e.g. +1 555 123 4567 (only Apple sees it)
+        default: ''
+
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+jobs:
+  screenshots:
+    name: Take the screenshots
+    if: github.event_name == 'push' || inputs.screenshots
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and photograph the app in the Simulator
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          ./AppStore/screenshots.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: AppStore/screenshots
+          if-no-files-found: error
+
+  listing:
+    name: Fill in the App Store listing
+    needs: screenshots
+    if: ${{ !cancelled() && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        if: needs.screenshots.result == 'success'
+        with:
+          name: screenshots
+          path: AppStore/screenshots
+      - name: Check the setup
+        id: setup
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::warning::App Store listing skipped: the ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 secrets are needed (see testflight.yml)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fill in the listing${{ inputs.submit && ' and submit' || '' }}
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          REVIEW_FIRST_NAME: ${{ inputs.contact_first_name || 'Nickolay' }}
+          REVIEW_LAST_NAME: ${{ inputs.contact_last_name || 'Litvinov' }}
+          # From the run form, or the REVIEW_EMAIL / REVIEW_PHONE secrets.
+          REVIEW_EMAIL: ${{ inputs.contact_email || secrets.REVIEW_EMAIL }}
+          REVIEW_PHONE: ${{ inputs.contact_phone || secrets.REVIEW_PHONE }}
+          # A push to main also uploads a new build to TestFlight; give it time to finish processing.
+          WAIT_FOR_BUILD_MINUTES: '45'
+          SUBMIT: ${{ inputs.submit && '--submit' || '' }}
+        run: |
+          # Keep the contact details out of the log.
+          [ -n "$REVIEW_EMAIL" ] && echo "::add-mask::$REVIEW_EMAIL"
+          [ -n "$REVIEW_PHONE" ] && echo "::add-mask::$REVIEW_PHONE"
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/key.p8"
+          export ASC_KEY_PATH="$RUNNER_TEMP/keys/key.p8"
+          pip install --quiet pyjwt cryptography requests
+          python3 AppStore/asc.py $SUBMIT
+      - name: Clean up the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

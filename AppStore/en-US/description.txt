@@ -1,0 +1,29 @@
+Alarmie keeps the little things of your day in one place: alarms, timers, to-dos and notes, with widgets that show what's next.
+
+ALARMS
+• Set an alarm for any time and any days of the week, or just once.
+• Alarms ring through Silent mode and Focus, full screen on the Lock Screen.
+• A heads-up notification before each alarm lets you dismiss a single ring without turning the alarm off.
+• Choose a sound for each alarm.
+
+TIMERS AND STOPWATCH
+• Start a timer in one tap with your favorite times.
+• Running timers count down on the Lock Screen and in the Dynamic Island, with Pause and Cancel.
+• A stopwatch with laps that keeps counting while the app is closed.
+
+TO-DOS
+• Add a to-do and pick a deadline in one tap: in an hour, tonight, tomorrow morning, or any time.
+• Get a reminder when it's due, with Mark as Done and Remind Me Later buttons.
+• Drag to reorder; to-dos with deadlines sort themselves.
+
+NOTES
+• Quick, searchable notes with checklists, bulleted and numbered lists.
+• Sections with a copy button, for codes and text you paste often.
+• Paste pictures and links; links show as a tidy blue "link".
+• Pin notes, and recover deleted ones for 30 days.
+
+AND MORE
+• A calculator in the same style.
+• Home Screen and Lock Screen widgets with your next alarm and to-dos.
+• Light and Dark mode.
+• Your data stays on your device. No account, no ads, no tracking.

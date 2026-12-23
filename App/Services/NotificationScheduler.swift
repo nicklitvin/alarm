@@ -32,7 +32,7 @@ enum NotificationScheduler {
         let center = UNUserNotificationCenter.current()
 
         var status = await center.notificationSettings().authorizationStatus
-        if status == .notDetermined {
+        if status == .notDetermined, !ScreenshotDemo.isActive {
             _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
             status = await center.notificationSettings().authorizationStatus
         }
