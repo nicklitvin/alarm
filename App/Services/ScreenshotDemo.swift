@@ -7,6 +7,14 @@ import Foundation
 enum ScreenshotDemo {
     static var isActive: Bool { ScreenshotMode.isActive }
 
+    /// The screen to start on: `-AlarmieScreen notes` (any alarmapp:// link without the scheme).
+    /// Passed at launch because opening a link from outside shows an "Open in Alarmie?" prompt.
+    static var startLink: URL? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard isActive, let index = arguments.firstIndex(of: "-AlarmieScreen"), index + 1 < arguments.count else { return nil }
+        return URL(string: "\(DeepLink.scheme)://\(arguments[index + 1])")
+    }
+
     /// The sample note the workflow opens (alarmapp://note/<id>).
     static let featuredNoteID = UUID(uuidString: "A1A1E000-0000-4000-8000-000000000001")!
 

@@ -8,6 +8,7 @@ struct AlarmApp: App {
     init() {
         // App Store screenshots only (a launch argument the Simulator workflow passes).
         ScreenshotDemo.installIfActive()
+        if let link = ScreenshotDemo.startLink { AppNavigation.shared.open(url: link) }
         // Before anything loads: if the storage is brand new but a backup has data (a reinstall,
         // or a copy signed without the App Group), put the backup back.
         Backups.restoreIfNeeded()

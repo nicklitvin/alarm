@@ -46,22 +46,22 @@ shoot() { # device-id folder
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
   xcrun simctl ui "$id" appearance light
   xcrun simctl install "$id" "$app"
-  xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
-  xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots
-  sleep 8
-  local n=1
-  for page in alarms timers todos notes "note/$note" calculator; do
-    xcrun simctl openurl "$id" "alarmapp://$page"
-    sleep 4
-    local name=${page%%/*}
-    xcrun simctl io "$id" screenshot "$dir/$(printf %02d $n)-$name.png"
-    n=$((n + 1))
-  done
-  # One in Dark mode: the to-do list.
+  # Each screen is a fresh launch that starts on it (-AlarmieScreen): opening a link from
+  # outside the app would show an "Open in Alarmie?" prompt.
+  snap() { # screen file
+    xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
+    xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1"
+    sleep 7
+    xcrun simctl io "$id" screenshot "$dir/$2.png"
+  }
+  snap alarms 01-alarms
+  snap timers 02-timers
+  snap todos 03-todos
+  snap notes 04-notes
+  snap "note/$note" 05-note
+  snap calculator 06-calculator
   xcrun simctl ui "$id" appearance dark
-  xcrun simctl openurl "$id" "alarmapp://todos"
-  sleep 4
-  xcrun simctl io "$id" screenshot "$dir/$(printf %02d $n)-todos-dark.png"
+  snap todos 07-todos-dark
   xcrun simctl ui "$id" appearance light
   xcrun simctl shutdown "$id" || true
 }
