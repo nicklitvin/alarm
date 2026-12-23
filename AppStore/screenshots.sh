@@ -48,11 +48,20 @@ shoot() { # device-id folder
   xcrun simctl install "$id" "$app"
   # Each screen is a fresh launch that starts on it (-AlarmieScreen): opening a link from
   # outside the app would show an "Open in Alarmie?" prompt.
+  # Now and then the Simulator shows a launch before it's drawn: a blank screen makes a tiny PNG
+  # (under 150 KB; real ones are over 220 KB), so try again.
   snap() { # screen file
-    xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
-    xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1"
-    sleep 12
-    xcrun simctl io "$id" screenshot "$dir/$2.png"
+    local try
+    for try in 1 2 3 4; do
+      xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
+      xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1"
+      sleep $((10 + try * 4))
+      xcrun simctl io "$id" screenshot "$dir/$2.png"
+      [ "$(stat -f %z "$dir/$2.png")" -gt 150000 ] && return 0
+      echo "$2 came out blank, trying again"
+    done
+    echo "::error::$2 is still blank after 4 tries"
+    return 1
   }
   # A first launch after installing is slow: let it settle before the real shots.
   xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots
