@@ -324,17 +324,19 @@ def review_details(api, version):
     if not current.get("notes"):
         attributes["notes"] = ("No account or sign-in. Alarms use AlarmKit: allow alarms when asked, then add one on "
                                "the Alarms tab. The To-Do, Notes and Calculator tabs work without any permissions.")
-    if detail:
-        api.patch("appStoreReviewDetails", detail["id"], attributes)
-    else:
-        api.create("appStoreReviewDetails", attributes, {"appStoreVersion": rel("appStoreVersions", version["id"])})
     merged = {**current, **attributes}
     missing = [label for key, label in [("contactFirstName", "first name"), ("contactLastName", "last name"),
                                         ("contactEmail", "email"), ("contactPhone", "phone number")] if not merged.get(key)]
     if missing:
-        todo.append("App Review contact: add your " + ", ".join(missing) + " (version page > App Review Information).")
+        # Apple refuses any change here until the email and phone number are both given.
+        todo.append("App Review contact: add your " + ", ".join(missing) + " (version page > App Review Information), "
+                    "or run the App Store workflow with them filled in.")
+        return
+    if detail:
+        api.patch("appStoreReviewDetails", detail["id"], attributes)
     else:
-        log("App Review contact details set.")
+        api.create("appStoreReviewDetails", attributes, {"appStoreVersion": rel("appStoreVersions", version["id"])})
+    log("App Review contact details set.")
 
 
 def submit(api, app, version):
