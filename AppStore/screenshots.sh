@@ -51,9 +51,12 @@ shoot() { # device-id folder
   snap() { # screen file
     xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
     xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1"
-    sleep 7
+    sleep 12
     xcrun simctl io "$id" screenshot "$dir/$2.png"
   }
+  # A first launch after installing is slow: let it settle before the real shots.
+  xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots
+  sleep 20
   snap alarms 01-alarms
   snap timers 02-timers
   snap todos 03-todos

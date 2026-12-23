@@ -65,6 +65,8 @@ final class TimerController {
         #else
         observation = Task { [weak self] in
             for await alarms in AlarmManager.shared.alarmUpdates {
+                // The screenshot samples aren't scheduled; reconciling would remove them.
+                guard !ScreenshotDemo.isActive else { continue }
                 self?.reconcile(with: alarms)
                 // An alarm started ringing: its "Alarm in 1 hour" heads-up is out of date.
                 if alarms.contains(where: { $0.state == .alerting }) {
