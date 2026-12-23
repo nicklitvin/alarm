@@ -3,10 +3,13 @@
 <plist version="1.0">
 <dict>
 	<!-- The Mac (Catalyst) build: sandboxed like every Mac App Store app, with the network (update
-	     check) and the same App Group as the iPhone app and widgets. -->
+	     check), the microphone (voice input in notes) and the same App Group as the iPhone app
+	     and widgets. -->
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
 	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.device.audio-input</key>
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>

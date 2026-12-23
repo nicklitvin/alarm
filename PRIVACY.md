@@ -12,6 +12,10 @@ Alarmie does not collect, store or share any personal information.
   latest version number of Alarmie. This request contains no personal information.
 - **Links.** When you tap a link in a note or to-do, it opens in your browser; what that website
   does is governed by its own privacy policy.
+- **Voice input in notes.** When you tap the microphone in a note, what you say is turned into
+  text by Apple's speech recognition: on your device when it supports that, otherwise by Apple's
+  servers (Apple's privacy policy applies). The app only listens while the microphone button is
+  red, and it never records or keeps the audio.
 - **Notifications** are scheduled on your device by the system and never leave it.
 
 If you have a question about this policy, open an issue at

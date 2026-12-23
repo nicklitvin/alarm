@@ -7,6 +7,6 @@ cp Tests/LogicTests.swift "$out/main.swift"
 swiftc -swift-version 5 -o "$out/tests" \
   Shared/AlarmItem.swift Shared/AlarmSound.swift Shared/AlarmStorage.swift Shared/AppSettings.swift Shared/TimeFormat.swift \
   Shared/TodoItem.swift Shared/TimerItem.swift Shared/Stopwatch.swift Shared/UpNext.swift Shared/DeepLink.swift Shared/LinkText.swift App/Services/AlarmPlan.swift \
-  App/Todos/DueSuggestions.swift App/About/Changelog.swift App/About/AppStoreLookup.swift App/Notes/Note.swift App/Notes/NoteSections.swift App/Services/DataBackup.swift \
+  App/Todos/DueSuggestions.swift App/About/Changelog.swift App/About/AppStoreLookup.swift App/Notes/Note.swift App/Notes/NoteSections.swift App/Notes/NoteDictation.swift App/Services/DataBackup.swift \
   App/Calculator/Calculator.swift "$out/main.swift"
 TZ=America/New_York LANG=en_US.UTF-8 "$out/tests"

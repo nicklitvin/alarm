@@ -357,6 +357,9 @@ button.due { padding: 0; margin-top: 2px; }
 .note-backdrop .box { color: var(--orange); }
 .note-backdrop .done { text-decoration: line-through; color: var(--secondary); }
 .float-check-wrap { gap: 12px; }
+.float-mic { pointer-events: auto; width: 50px; height: 50px; border-radius: 25px; background: var(--card); color: var(--orange); font-size: 20px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
+.float-mic.listening { background: linear-gradient(#ff453a, #d70015); color: #fff; animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.45); } 50% { box-shadow: 0 0 0 10px rgba(255, 59, 48, 0); } }
 .float-list { pointer-events: auto; width: 50px; height: 50px; border-radius: 25px; background: var(--card); color: var(--orange); font-size: 22px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
 .qt-chip.selected { background: var(--orange); color: #fff; }
 

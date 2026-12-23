@@ -1089,3 +1089,29 @@ export function linkEdit(text: string, start: number, end: number, replacement: 
   if (s === start && e === end && insert === replacement) return null
   return { text: text.slice(0, s) + insert + text.slice(e), caret: s + insert.length }
 }
+
+// ---------- Voice input in notes (mirrors NoteDictation.swift) ----------
+
+/** Where spoken words start: at the cursor while typing (replacing a selection), otherwise on a new line at the end. */
+export function dictationAnchor(text: string, selection: [number, number] | null): { text: string; start: number; length: number } {
+  if (selection && selection[0] <= text.length) {
+    const [s, e] = [selection[0], Math.min(selection[1], text.length)]
+    return { text: text.slice(0, s) + text.slice(e), start: s, length: 0 }
+  }
+  const base = text && !text.endsWith('\n') ? text + '\n' : text
+  return { text: base, start: base.length, length: 0 }
+}
+
+/** `spoken` in place of the last update, with a space before it after a word and after it before a word. */
+export function dictationInsert(spoken: string, text: string, start: number, length: number): { text: string; start: number; length: number } {
+  start = Math.min(start, text.length)
+  length = Math.max(0, Math.min(length, text.length - start))
+  const words = spoken.trim()
+  if (!words) return { text: text.slice(0, start) + text.slice(start + length), start, length: 0 }
+  const before = text[start - 1] ?? ''
+  const after = text[start + length] ?? ''
+  let piece = words
+  if (before && !/\s/.test(before) && !'([{"\''.includes(before)) piece = ' ' + piece
+  if (after && !/\s/.test(after) && !'.,;:!?)]}'.includes(after)) piece += ' '
+  return { text: text.slice(0, start) + piece + text.slice(start + length), start, length: piece.length }
+}

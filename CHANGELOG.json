@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.50.0",
+      "build": 109,
+      "date": "2026-12-23",
+      "title": "Voice Input in Notes",
+      "notes": [
+        "Tap the microphone in a note and just talk: what you say is written into the note as you speak, with punctuation.",
+        "While you're typing, the words go in at the cursor; otherwise they start on a new line at the end. Tap the red button to stop.",
+        "When your device supports it, your voice is turned into text right on the device."
+      ]
+    },
+    {
       "version": "1.49.2",
       "build": 108,
       "date": "2026-12-22",

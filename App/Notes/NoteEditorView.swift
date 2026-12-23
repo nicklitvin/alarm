@@ -15,6 +15,8 @@ struct NoteEditorView: View {
     @State private var confirmClear = false
     @State private var bodyEditing = false
     @State private var commands = NoteEditorCommands()
+    @State private var dictation = VoiceDictation()
+    @Environment(\.scenePhase) private var scenePhase
     /// Undo and Redo (the note's own history, see NoteHistory).
     @State private var history = NoteHistory()
     /// A state set by loading, Undo or Redo (not by typing): not recorded as a change.
@@ -75,11 +77,12 @@ struct NoteEditorView: View {
         // No side padding here: the body runs edge to edge so its scroll bar sits at the screen's
         // right edge; the text keeps its 20 pt margins inside it (textContainerInset).
         .padding(.top, 8)
-        // Floating above the keyboard while writing in the note: one list button (numbered,
-        // bulleted or checklist) and a round checkmark that finishes. Just opening a note shows
-        // neither.
+        // Floating at the bottom: the microphone (voice input), and while writing in the note one
+        // list button (numbered, bulleted or checklist) and a round checkmark that finishes.
         .overlay(alignment: .bottomTrailing) {
             HStack(spacing: 12) {
+                dictationButton
+
                 if bodyEditing {
                 Menu {
                     // Choosing the kind the lines already are turns them back into text.
@@ -108,6 +111,7 @@ struct NoteEditorView: View {
 
                 if isTyping {
                     Button {
+                        dictation.stop()
                         focus = nil
                         bodyEditing = false
                     } label: {
@@ -190,9 +194,55 @@ struct NoteEditorView: View {
             if new == expected { expected = nil; return } // loaded, undone or redone: not a change
             history.record(old)
         }
+        .onChange(of: dictation.isListening) { _, listening in
+            if !listening { commands.endDictation() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { dictation.stop() }
+        }
+        .alert(dictation.problem == .notAllowed ? "Allow Voice Input" : "Voice Input Isn't Available",
+               isPresented: Binding(get: { dictation.problem != nil }, set: { if !$0 { dictation.problem = nil } })) {
+            if dictation.problem == .notAllowed {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+            }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(dictation.problem == .notAllowed
+                 ? "To type notes by voice, turn on Microphone and Speech Recognition for Alarmie in Settings."
+                 : "Speech recognition isn't available right now. Check your internet connection and try again.")
+        }
         .onDisappear {
+            dictation.stop()
             if let note = controller.note(noteID), note.isEmpty { controller.delete(noteID) }
         }
+    }
+
+    /// The microphone: tap to say what to write (it goes in at the cursor, or on a new line at the
+    /// end), tap again to stop. Red and moving with your voice while it listens.
+    private var dictationButton: some View {
+        Button {
+            dictation.toggle(onBegin: { commands.beginDictation() }, onText: { commands.dictate($0) })
+        } label: {
+            ZStack {
+                if dictation.isListening {
+                    Circle()
+                        .fill(Color.red.opacity(0.25))
+                        .scaleEffect(1 + dictation.level * 0.45)
+                        .animation(.easeOut(duration: 0.12), value: dictation.level)
+                }
+                Image(systemName: dictation.isListening ? "stop.fill" : "mic.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(dictation.isListening ? .white : .orange)
+                    .frame(width: 50, height: 50)
+                    .background(Circle().fill(dictation.isListening ? AnyShapeStyle(Color.red.gradient) : AnyShapeStyle(.regularMaterial)))
+                    .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .frame(width: 50, height: 50)
+        }
+        .accessibilityLabel(dictation.isListening ? "Stop Voice Input" : "Voice Input")
     }
 
     private func load() {

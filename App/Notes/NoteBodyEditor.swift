@@ -14,6 +14,14 @@ final class NoteEditorCommands {
 
     /// Puts the current line(s) in a copyable section, or takes the section away.
     func toggleSection() { coordinator?.toggleSection() }
+
+    /// Dictation: a new stretch of spoken text starts (at the cursor while typing, otherwise on a
+    /// new line at the end; after a pause, right after the last stretch).
+    func beginDictation() { coordinator?.beginDictation() }
+    /// What's been said in this stretch so far, in place of the last update. False if the note was
+    /// changed some other way meanwhile (dictation should stop).
+    func dictate(_ spoken: String) -> Bool { coordinator?.dictate(spoken) ?? false }
+    func endDictation() { coordinator?.endDictation() }
 }
 
 /// The note's body: a text view that draws checklist items (☐ / ☑ lines) as tappable boxes,
@@ -648,7 +656,44 @@ struct NoteBodyEditor: UIViewRepresentable {
             textView.scrollRangeToVisible(textView.selectedRange)
         }
 
-        private func replace(with newText: String, caret: Int, scroll: Bool = true) {
+        // MARK: Dictation
+
+        /// Where the current stretch of spoken text is, and the whole text right after the last
+        /// update (to notice edits made some other way).
+        private var dictationRange: NSRange?
+        private var dictationExpected: String?
+
+        func beginDictation() {
+            guard let textView else { return }
+            let text = textView.text ?? ""
+            if let range = dictationRange, dictationExpected == text {
+                dictationRange = NSRange(location: range.location + range.length, length: 0)
+                return
+            }
+            let anchor = NoteDictation.anchor(in: text, selection: textView.isFirstResponder ? textView.selectedRange : nil)
+            if anchor.text != text { replace(with: anchor.text, caret: anchor.range.location, checkLinks: false) }
+            dictationRange = anchor.range
+            dictationExpected = textView.text
+        }
+
+        func dictate(_ spoken: String) -> Bool {
+            guard let textView, let range = dictationRange, textView.text == dictationExpected else {
+                endDictation()
+                return false
+            }
+            let result = NoteDictation.insert(spoken, into: textView.text ?? "", replacing: range)
+            dictationRange = result.range
+            replace(with: result.text, caret: result.range.location + result.range.length, checkLinks: false)
+            dictationExpected = textView.text
+            return true
+        }
+
+        func endDictation() {
+            dictationRange = nil
+            dictationExpected = nil
+        }
+
+        private func replace(with newText: String, caret: Int, scroll: Bool = true, checkLinks: Bool = true) {
             guard let textView else { return }
             isReplacing = true
             textView.text = newText
@@ -657,7 +702,7 @@ struct NoteBodyEditor: UIViewRepresentable {
             lastCaret = textView.selectedRange.location
             parent.text = newText
             // Return after an address (which a list may have handled) makes it a link too.
-            if linkTypedAddress() { return }
+            if checkLinks, linkTypedAddress() { return }
             restyle()
             if scroll { textView.scrollRangeToVisible(textView.selectedRange) }
         }

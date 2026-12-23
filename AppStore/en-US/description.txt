@@ -18,6 +18,7 @@ TO-DOS
 
 NOTES
 • Quick, searchable notes with checklists, bulleted and numbered lists.
+• Type by voice: tap the microphone and talk.
 • Sections with a copy button, for codes and text you paste often.
 • Paste pictures and links; links show as a tidy blue "link".
 • Pin notes, and recover deleted ones for 30 days.

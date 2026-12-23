@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SwipeRow } from '../components/SwipeRow'
 import { Alert, BottomAction, Section, TabHeader } from '../components/ui'
 import { useLinkMenu } from '../components/LinkMenu'
-import { linkCaret, linkEdit, linkExpanded, linkURL, linkifyAddressEndingAt, textLinks, listBackspace, noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
+import { linkCaret, linkEdit, linkExpanded, linkURL, linkifyAddressEndingAt, textLinks, listBackspace, noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, dictationAnchor, dictationInsert, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore } from '../logic/store'
 
@@ -176,11 +176,31 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
     const t = body.current
     if (t && pendingCaret.current !== null) { t.focus(); t.setSelectionRange(pendingCaret.current, pendingCaret.current); pendingCaret.current = null }
   }, [note.body])
+  // The newest text, even before React has put it on screen (voice input can update faster).
+  const latestBody = useRef(note.body)
+  latestBody.current = note.body
   const setBody = (text: string, caret: number) => {
+    latestBody.current = text
     pendingCaret.current = caret
     edit({ body: text })
   }
   const [listMenu, setListMenu] = useState(false)
+  // Voice input (VoiceDictation in the app): the browser's speech recognition, where it has one.
+  const dictation = useDictation({
+    begin: () => {
+      const t = body.current
+      const focused = !!t && document.activeElement === t
+      const a = dictationAnchor(latestBody.current, focused && t ? [t.selectionStart, t.selectionEnd] : null)
+      if (a.text !== latestBody.current) setBody(a.text, a.start)
+      return { start: a.start, length: 0, text: a.text }
+    },
+    update: (spoken, at) => {
+      if (latestBody.current !== at.text) return null // changed some other way: stop
+      const r = dictationInsert(spoken, at.text, at.start, at.length)
+      setBody(r.text, r.start + r.length)
+      return { start: r.start, length: r.length, text: r.text }
+    },
+  })
   const linkMenu = useLinkMenu()
   // Copyable sections: where the cursor was (to step over the hidden "```" lines), the selection
   // (a fully selected section gets an orange border), the one just copied, and a swipe in progress.
@@ -465,8 +485,19 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
         )}
       </div>
       {linkMenu.element}
-      {/* While writing: one list button (numbered, bulleted or checklist) and a checkmark that finishes. Just opening a note shows neither. */}
+      {dictation.problem && (
+        <div className="alert-backdrop" onClick={() => dictation.setProblem(null)}>
+          <div className="alert" role="alertdialog" aria-label="Voice Input Isn't Available" onClick={(e) => e.stopPropagation()}>
+            <div className="alert-text"><b>Voice Input Isn't Available</b><span>{dictation.problem}</span></div>
+            <div className="alert-buttons"><button onClick={() => dictation.setProblem(null)}>OK</button></div>
+          </div>
+        </div>
+      )}
+      {/* The microphone (voice input), and while writing one list button (numbered, bulleted or checklist) and a checkmark that finishes. */}
       <div className="float-check-wrap">
+        <button className={'float-mic' + (dictation.listening ? ' listening' : '')}
+          aria-label={dictation.listening ? 'Stop Voice Input' : 'Voice Input'}
+          onMouseDown={(e) => e.preventDefault()} onClick={dictation.toggle}>{dictation.listening ? '■' : '🎙'}</button>
         {typing && <div className="list-menu-anchor">
           {listMenu && (
             <div className="list-menu" role="menu">
@@ -556,4 +587,52 @@ function withLinks(line: string): React.ReactNode {
   })
   parts.push(line.slice(at))
   return parts
+}
+
+type DictationSpot = { start: number; length: number; text: string }
+type SpeechResultList = ArrayLike<ArrayLike<{ transcript: string }>>
+type Recognition = {
+  continuous: boolean; interimResults: boolean; lang: string
+  onresult: ((e: { results: SpeechResultList }) => void) | null
+  onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null
+  start: () => void; stop: () => void
+}
+
+/** Listens until stopped, reporting everything said so far (each update replaces the last). */
+function useDictation({ begin, update }: { begin: () => DictationSpot; update: (spoken: string, at: DictationSpot) => DictationSpot | null }) {
+  const [listening, setListening] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const rec = useRef<Recognition | null>(null)
+  const spot = useRef<DictationSpot | null>(null)
+  const handlers = useRef({ begin, update })
+  handlers.current = { begin, update }
+  useEffect(() => () => rec.current?.stop(), [])
+  const stop = () => { const r = rec.current; rec.current = null; spot.current = null; setListening(false); r?.stop() }
+  const toggle = () => {
+    if (rec.current) { stop(); return }
+    const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
+    const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition
+    if (!Ctor) { setProblem('This browser has no speech recognition. The app uses the iPhone’s own.'); return }
+    const r = new Ctor()
+    r.continuous = true
+    r.interimResults = true
+    r.lang = navigator.language || 'en-US'
+    spot.current = handlers.current.begin()
+    r.onresult = (e) => {
+      if (!spot.current) return
+      const spoken = Array.from(e.results).map((res) => res[0]?.transcript ?? '').join('')
+      const next = handlers.current.update(spoken, spot.current)
+      if (next) spot.current = next
+      else stop()
+    }
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setProblem('Allow the microphone for this page to type notes by voice.')
+      stop()
+    }
+    r.onend = () => { if (rec.current === r) stop() }
+    rec.current = r
+    r.start()
+    setListening(true)
+  }
+  return { listening, toggle, problem, setProblem }
 }

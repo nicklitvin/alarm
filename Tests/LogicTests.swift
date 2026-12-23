@@ -684,5 +684,33 @@ check(calc("123456789*100000000=").display == "1.23457e16", "huge results in sci
 check(calc("12.5").copyText == "12.5" && calc("12.").copyText == "12", "copy gives the plain number")
 check(Calculator.format(Decimal(string: "-0.0000000001")!) == "-1e-10", "tiny results in scientific notation")
 
+// MARK: - Note dictation
+
+do {
+    func dictate(_ parts: [String], into text: String, selection: NSRange?) -> String {
+        var (body, range) = NoteDictation.anchor(in: text, selection: selection)
+        for part in parts { (body, range) = NoteDictation.insert(part, into: body, replacing: range) }
+        return body
+    }
+    check(dictate(["Buy", "Buy milk", "Buy milk and eggs"], into: "", selection: nil) == "Buy milk and eggs",
+          "each update replaces the last one")
+    check(dictate(["Call mom"], into: "Groceries", selection: nil) == "Groceries\nCall mom",
+          "not typing: on a new line at the end")
+    check(dictate(["Call mom"], into: "Groceries\n", selection: nil) == "Groceries\nCall mom",
+          "no extra blank line when the note ends with one")
+    check(dictate(["and eggs"], into: "milk", selection: NSRange(location: 4, length: 0)) == "milk and eggs",
+          "a space after the word before")
+    check(dictate(["very"], into: "a big dog", selection: NSRange(location: 2, length: 0)) == "a very big dog",
+          "a space before the word after")
+    check(dictate(["small"], into: "a big dog", selection: NSRange(location: 2, length: 3)) == "a small dog",
+          "replaces the selection")
+    check(dictate(["done"], into: "☐ ", selection: NSRange(location: 2, length: 0)) == "☐ done",
+          "no double space after a list marker")
+    check(dictate(["Well", ""], into: "x", selection: NSRange(location: 1, length: 0)) == "x",
+          "an empty update takes the words back out")
+    check(dictate(["it works"], into: "see.", selection: NSRange(location: 3, length: 0)) == "see it works.",
+          "no space before punctuation")
+}
+
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
