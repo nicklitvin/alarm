@@ -1,15 +1,15 @@
-# Alarmie privacy policy
+# Swiss Alarm privacy policy
 
 _Last updated: December 23, 2026_
 
-Alarmie does not collect, store or share any personal information.
+Swiss Alarm does not collect, store or share any personal information.
 
 - **Your data stays on your device.** Alarms, timers, to-dos, notes and pictures you add are saved
   only on your device (and in its own backups on that device). They are never sent to us or to
   anyone else.
 - **No account, no ads, no analytics, no tracking.**
 - **Update check.** To tell you when a new version is out, the app asks Apple's App Store for the
-  latest version number of Alarmie. This request contains no personal information.
+  latest version number of Swiss Alarm. This request contains no personal information.
 - **Links.** When you tap a link in a note or to-do, it opens in your browser; what that website
   does is governed by its own privacy policy.
 - **Voice input in notes.** When you tap the microphone in a note, what you say is turned into

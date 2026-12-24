@@ -315,10 +315,10 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
       <Sheet title="About & Updates" onClose={onClose} left={<button onClick={() => setAbout(false)}>‹ Back</button>}>
         <div style={{ textAlign: 'center', padding: '8px 0 20px' }}>
           <img src="/icon.png" width={72} height={72} style={{ borderRadius: 17 }} alt="" />
-          <div style={{ fontSize: 22, fontWeight: 600, marginTop: 8 }}>Alarmie</div>
+          <div style={{ fontSize: 22, fontWeight: 600, marginTop: 8 }}>Swiss Alarm</div>
           <div className="muted">Version {appVersion} · Web preview</div>
         </div>
-        <Section header="Your Data" footer="Alarmie keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.">
+        <Section header="Your Data" footer="Swiss Alarm keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.">
           <div className="row"><span style={{ color: 'var(--green, #34c759)' }}>✓</span><span className="grow">Saved and shared with widgets</span></div>
           <div className="row"><span className="grow">Backups</span><span className="muted">One per day, restore any ›</span></div>
         </Section>

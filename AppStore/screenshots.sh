@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Takes the App Store screenshots: builds Alarmie for the Simulator, runs it with sample data
+# Takes the App Store screenshots: builds Swiss Alarm for the Simulator, runs it with sample data
 # (-AlarmieScreenshots, see App/Services/ScreenshotDemo.swift) on an iPhone 6.9" and an iPad 13",
 # and saves each tab to AppStore/screenshots/<device>/NN-name.png. Needs macOS with Xcode.
 set -euo pipefail
@@ -47,7 +47,7 @@ shoot() { # device-id folder
   xcrun simctl ui "$id" appearance light
   xcrun simctl install "$id" "$app"
   # Each screen is a fresh launch that starts on it (-AlarmieScreen): opening a link from
-  # outside the app would show an "Open in Alarmie?" prompt.
+  # outside the app would show an "Open in Swiss Alarm?" prompt.
   # Now and then the Simulator shows a launch before it's drawn: a blank screen makes a tiny PNG
   # (under 150 KB; real ones are over 220 KB), so try again.
   snap() { # screen file

@@ -210,7 +210,7 @@ struct NoteEditorView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(dictation.problem == .notAllowed
-                 ? "To type notes by voice, turn on Microphone and Speech Recognition for Alarmie in Settings."
+                 ? "To type notes by voice, turn on Microphone and Speech Recognition for Swiss Alarm in Settings."
                  : "Speech recognition isn't available right now. Check your internet connection and try again.")
         }
         .onDisappear {

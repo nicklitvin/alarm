@@ -1,12 +1,12 @@
 import AppKit
 
-/// Alarmie's menu bar item on the Mac (next to the battery and Wi-Fi).
+/// Swiss Alarm's menu bar item on the Mac (next to the battery and Wi-Fi).
 ///
 /// The Mac app is the iPad app running on the Mac (Mac Catalyst), which can't use AppKit itself.
 /// So this small AppKit bundle is embedded in the app's PlugIns folder and loaded at launch
 /// (`MenuBarBridge` in the app). It talks to the app only through:
 /// - two text properties the app sets (`nextAlarmText`, `todoText`), shown at the top of the menu;
-/// - Alarmie's own links (alarmapp://…), which the app already handles for widgets and
+/// - Swiss Alarm's own links (alarmapp://…), which the app already handles for widgets and
 ///   notifications, so every menu item opens the right tab.
 @objc(AlarmieMenuBar)
 final class AlarmieMenuBar: NSObject {
@@ -34,10 +34,10 @@ final class AlarmieMenuBar: NSObject {
 
     private func install() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = NSImage(systemSymbolName: "alarm.fill", accessibilityDescription: "Alarmie")
+        let image = NSImage(systemSymbolName: "alarm.fill", accessibilityDescription: "Swiss Alarm")
         image?.isTemplate = true // black or white with the menu bar, like the system's icons
         item.button?.image = image
-        item.button?.toolTip = "Alarmie"
+        item.button?.toolTip = "Swiss Alarm"
         statusItem = item
         rebuildMenu()
     }
@@ -51,7 +51,7 @@ final class AlarmieMenuBar: NSObject {
         if !todoText.isEmpty { menu.addItem(info(todoText)) }
         menu.addItem(.separator())
 
-        menu.addItem(link("Open Alarmie", "alarmapp://alarms", key: "o"))
+        menu.addItem(link("Open Swiss Alarm", "alarmapp://alarms", key: "o"))
         menu.addItem(.separator())
         menu.addItem(link("Alarms", "alarmapp://alarms", symbol: "alarm"))
         menu.addItem(link("Timers", "alarmapp://timers", symbol: "timer"))
@@ -60,7 +60,7 @@ final class AlarmieMenuBar: NSObject {
         menu.addItem(link("Calculator", "alarmapp://calculator", symbol: "plus.forwardslash.minus"))
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "Quit Alarmie", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Swiss Alarm", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 
@@ -81,7 +81,7 @@ final class AlarmieMenuBar: NSObject {
         return item
     }
 
-    /// Brings Alarmie to the front and opens the link (the app shows that tab).
+    /// Brings Swiss Alarm to the front and opens the link (the app shows that tab).
     @objc private func openLink(_ sender: NSMenuItem) {
         guard let url = sender.representedObject as? URL else { return }
         open(url)

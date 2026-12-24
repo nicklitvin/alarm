@@ -13,7 +13,7 @@ enum TimerError: LocalizedError {
 
     var errorDescription: String? {
         #if targetEnvironment(macCatalyst)
-        "Allow notifications for Alarmie in System Settings so timers can ring."
+        "Allow notifications for Swiss Alarm in System Settings so timers can ring."
         #else
         "Allow alarms for this app in Settings so timers can ring."
         #endif

@@ -10,7 +10,7 @@ import UIKit
 @Observable
 final class VoiceDictation {
     enum Problem: Equatable {
-        /// Microphone or speech recognition was turned off for Alarmie.
+        /// Microphone or speech recognition was turned off for Swiss Alarm.
         case notAllowed
         /// Speech recognition isn't available right now (no network for a language without
         /// on-device support, or not supported here).

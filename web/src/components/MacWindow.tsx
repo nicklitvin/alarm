@@ -5,7 +5,7 @@ import { useStore, type Tab } from '../logic/store'
 import { TABS, TabScreen } from './Screens'
 
 /** The Mac app (the iPad build on the Mac): a sidebar instead of the tab bar, and each tab in its
- *  wide layout, under the Mac's menu bar with Alarmie's ⏰ item. Shares your preview data with
+ *  wide layout, under the Mac's menu bar with Swiss Alarm's ⏰ item. Shares your preview data with
  *  the iPhone. */
 export function MacWindow() {
   const { tab, setTab, data } = useStore()
@@ -34,7 +34,7 @@ export function MacWindow() {
   )
 }
 
-/** The Mac's menu bar: Alarmie's menus on the left; on the right Alarmie's ⏰ item (its menu shows
+/** The Mac's menu bar: Swiss Alarm's menus on the left; on the right Swiss Alarm's ⏰ item (its menu shows
  *  the next alarm and open to-dos and opens any tab), then the system's icons. */
 function MenuBar() {
   const { data, now, open } = useStore()
@@ -54,20 +54,20 @@ function MenuBar() {
   const clock = `${d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}  ${timeParts(d.getHours(), d.getMinutes()).time}`
   return (
     <div className="mac-menubar">
-      <b>Alarmie</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span>
+      <b>Swiss Alarm</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span>
       <span className="mac-menubar-spacer" />
       <div className="status-item-wrap" ref={ref}>
-        <button className={`status-item ${menuOpen ? 'open' : ''}`} aria-label="Alarmie" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>⏰</button>
+        <button className={`status-item ${menuOpen ? 'open' : ''}`} aria-label="Swiss Alarm" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>⏰</button>
         {menuOpen && (
           <div className="status-menu" role="menu">
             <div className="status-info">{next ? `Next alarm: ${dayDescription(next.date, now)} ${timeOf(next.date)}` : 'No alarms'}</div>
             <div className="status-info">{openTodos === 0 ? 'No to-dos' : `${openTodos} to-do${openTodos === 1 ? '' : 's'} open`}</div>
             <hr />
-            <button role="menuitem" onClick={() => go('alarms')}><span>Open Alarmie</span><kbd>⌘O</kbd></button>
+            <button role="menuitem" onClick={() => go('alarms')}><span>Open Swiss Alarm</span><kbd>⌘O</kbd></button>
             <hr />
             {TABS.map((t) => <button key={t.id} role="menuitem" onClick={() => go(t.id)}><span><i>{t.glyph}</i>{t.label}</span></button>)}
             <hr />
-            <button role="menuitem" onClick={() => setMenuOpen(false)}><span>Quit Alarmie</span><kbd>⌘Q</kbd></button>
+            <button role="menuitem" onClick={() => setMenuOpen(false)}><span>Quit Swiss Alarm</span><kbd>⌘Q</kbd></button>
           </div>
         )}
       </div>

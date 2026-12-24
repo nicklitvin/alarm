@@ -1,4 +1,4 @@
-# Gets the App Store listing ready and, when asked, submits Alarmie for App Review.
+# Gets the App Store listing ready and, when asked, submits Swiss Alarm for App Review.
 #
 #   1. Screenshots: runs the real app in the iPhone 6.9" and iPad 13" Simulators with sample data
 #      (AppStore/screenshots.sh) and keeps them as the "screenshots" artifact.

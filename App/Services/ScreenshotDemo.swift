@@ -8,7 +8,7 @@ enum ScreenshotDemo {
     static var isActive: Bool { ScreenshotMode.isActive }
 
     /// The screen to start on: `-AlarmieScreen notes` (any alarmapp:// link without the scheme).
-    /// Passed at launch because opening a link from outside shows an "Open in Alarmie?" prompt.
+    /// Passed at launch because opening a link from outside shows an "Open in Swiss Alarm?" prompt.
     static var startLink: URL? {
         let arguments = ProcessInfo.processInfo.arguments
         guard isActive, let index = arguments.firstIndex(of: "-AlarmieScreen"), index + 1 < arguments.count else { return nil }

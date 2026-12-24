@@ -410,7 +410,7 @@ button.due { padding: 0; margin-top: 2px; }
 .header .gear + .gear { margin-left: -2px; }
 .quick-times .time-pill { text-align: center; width: 100%; }
 
-/* Control Center → Ask Alarmie: Reminders-style quick prompt at the top of the screen */
+/* Control Center → Ask Swiss Alarm: Reminders-style quick prompt at the top of the screen */
 .quick-prompt { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 5; background: rgba(250, 250, 252, 0.94); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); color: #000; border-radius: 26px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4); animation: drop 0.25s cubic-bezier(.2, .9, .3, 1); }
 :root[data-theme='dark'] .quick-prompt { background: rgba(44, 44, 46, 0.95); color: #fff; }
 .qp-head { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: 0.8; }
@@ -561,7 +561,7 @@ button.due { padding: 0; margin-top: 2px; }
 .split-alarm-in { font-size: 12px; color: var(--secondary); white-space: nowrap; overflow: hidden; }
 .split-left { align-items: flex-start; }
 
-/* Mac menu bar above the Mac window, with Alarmie's ⏰ status item. */
+/* Mac menu bar above the Mac window, with Swiss Alarm's ⏰ status item. */
 .mac-desktop { display: flex; flex-direction: column; align-items: center; gap: 22px; width: min(1180px, calc(100vw - 32px)); }
 .mac-menubar { width: 100%; height: 30px; display: flex; align-items: center; gap: 16px; padding: 0 14px; border-radius: 10px; font-size: 13px; color: var(--page-text); background: color-mix(in srgb, var(--card) 70%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 0 0 0.5px var(--separator); position: relative; z-index: 120; }
 .mac-menubar .apple { font-size: 15px; }

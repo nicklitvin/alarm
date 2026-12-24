@@ -1,4 +1,4 @@
-# Builds the Mac version of Alarmie (Mac Catalyst: the iPad app running on the Mac, same bundle ID)
+# Builds the Mac version of Swiss Alarm (Mac Catalyst: the iPad app running on the Mac, same bundle ID)
 # and uploads it to App Store Connect / TestFlight for Mac, on every push to main that changes the
 # app. The iPhone build is testflight.yml; this one uses the same secrets.
 #
@@ -33,7 +33,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_NAME: Alarmie
+  APP_NAME: Swiss Alarm
   PROJECT: Alarm
   SCHEME: Alarm
   BUNDLE_ID: com.nicklitvin.alarm

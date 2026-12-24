@@ -38,7 +38,7 @@ final class QuickLauncher {
         panel.orderFrontRegardless()
         self.panel = panel
 
-        // Back in front whenever Alarmie goes to the background or the Space changes.
+        // Back in front whenever Swiss Alarm goes to the background or the Space changes.
         let center = NotificationCenter.default
         observers = [
             center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak panel] _ in
@@ -85,7 +85,7 @@ private final class LauncherView: NSView {
         wantsLayer = true
         layer?.backgroundColor = .clear
         buildLayers()
-        toolTip = "Alarmie: click an icon to open that tab, drag to move, click the middle to spin"
+        toolTip = "Swiss Alarm: click an icon to open that tab, drag to move, click the middle to spin"
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }

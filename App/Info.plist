@@ -5,11 +5,11 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSAlarmKitUsageDescription</key>
-	<string>Alarmie needs permission to ring your alarms on time, even when your iPhone is in Silent mode or a Focus.</string>
+	<string>Swiss Alarm needs permission to ring your alarms on time, even when your iPhone is in Silent mode or a Focus.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Alarmie uses the microphone only while you type a note by voice.</string>
+	<string>Swiss Alarm uses the microphone only while you type a note by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Alarmie turns what you say into text in your note. When your device can, this happens on the device.</string>
+	<string>Swiss Alarm turns what you say into text in your note. When your device can, this happens on the device.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>

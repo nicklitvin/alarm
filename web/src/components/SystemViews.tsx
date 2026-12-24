@@ -450,7 +450,7 @@ function Ringing() {
   return (
     <>
       <div className="ringing">
-        <div className="ring-top">⏰ Alarmie</div>
+        <div className="ring-top">⏰ Swiss Alarm</div>
         <div className="ring-time">{t.time}</div>
         <div className="ring-label">{alarm ? alarmTitle(alarm) : 'Alarm'}</div>
         <div style={{ flex: 1 }} />

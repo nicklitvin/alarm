@@ -1,4 +1,4 @@
-# Alarmie
+# Swiss Alarm
 
 A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms ring like the built-in Clock app: full screen on the lock screen, even in Silent mode or a Focus.
 
@@ -39,7 +39,7 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
    **Every build must use the same team and bundle ID as the copy on your phone.** Your data lives
    in the App Group `group.<bundle ID>`; a build with a different team or bundle ID (or without
    the App Group) can't see it, opens empty, and its widgets stop updating. To check a build:
-   `codesign -d --entitlements - Alarmie.app` must list `group.<bundle ID>` under
+   `codesign -d --entitlements - Swiss Alarm.app` must list `group.<bundle ID>` under
    `com.apple.security.application-groups` (the widget too).
 2. Generate the project and open it:
    ```sh
@@ -78,7 +78,7 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 | Lock screen widget | `Widget/NextAlarmWidget.swift` |
 | Alarm sounds (made by `Tools/make_sounds.py`) | `Shared/AlarmSound.swift`, `App/Sounds/` |
 
-**Opening a tab from another app.** Alarmie opens `alarmapp://alarms`, `alarmapp://timers`,
+**Opening a tab from another app.** Swiss Alarm opens `alarmapp://alarms`, `alarmapp://timers`,
 `alarmapp://todos` and `alarmapp://notes` (plus `alarmapp://new-note` and `alarmapp://new-timer`),
 e.g. from a Mac app with `NSWorkspace.shared.open(URL(string: "alarmapp://notes")!)`.
 
@@ -128,15 +128,15 @@ next to the iPhone upload (`testflight.yml`). It needs Mac Catalyst App Store pr
 and widget and a Mac Installer Distribution certificate; the top of the file lists them, and a run
 that's missing one says which.
 
-**Menu bar item.** On the Mac, Alarmie puts a ⏰ in the menu bar (next to the battery). Its menu
+**Menu bar item.** On the Mac, Swiss Alarm puts a ⏰ in the menu bar (next to the battery). Its menu
 shows the next alarm and how many to-dos are open, and opens any tab. Mac Catalyst
 can't use AppKit, so the item is a small AppKit bundle (`MenuBar/AlarmieMenuBar.swift`, target
 `AlarmieMenuBar`) embedded in the Mac build's PlugIns folder and loaded at launch by
-`App/Services/MenuBarBridge.swift`; its items open Alarmie's own `alarmapp://` links.
+`App/Services/MenuBarBridge.swift`; its items open Swiss Alarm's own `alarmapp://` links.
 
 **Quick launcher.** Settings → Mac → Show Quick Launcher puts a small round blob above every window,
 other apps included (an `NSPanel` at the status-bar level, on all Spaces and over full-screen apps,
-brought back to the front when Alarmie goes to the background; `MenuBar/QuickLauncher.swift`). Drag
+brought back to the front when Swiss Alarm goes to the background; `MenuBar/QuickLauncher.swift`). Drag
 it anywhere (the spot is remembered); its four icons open Alarms, Timers, Notes or To-Do, and the
 hub in the middle spins it.
 

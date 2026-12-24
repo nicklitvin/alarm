@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gets Alarmie's App Store listing ready and (with --submit) sends it to App Review.
+"""Gets Swiss Alarm's App Store listing ready and (with --submit) sends it to App Review.
 
 Uses the App Store Connect API with the key in ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_PATH. It:
   - creates (or reuses) the App Store version for the version in project.yml, released right after
@@ -33,6 +33,8 @@ REPO = "https://github.com/nicklitvin/alarm"
 SUPPORT_URL = f"{REPO}/blob/main/SUPPORT.md"
 PRIVACY_URL = f"{REPO}/blob/main/PRIVACY.md"
 LOCALE = "en-US"
+# The name on the App Store (at most 30 characters, and no other app may already use it).
+APP_NAME = (ROOT / "AppStore" / LOCALE / "name.txt").read_text().strip()
 SCREENSHOT_TYPES = {"iphone": "APP_IPHONE_67", "ipad": "APP_IPAD_PRO_3GEN_129"}
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 
@@ -187,9 +189,17 @@ def app_info(api, app):
     if loc:
         api.patch("appInfoLocalizations", loc["id"], attributes)
     else:
-        api.create("appInfoLocalizations", {"locale": LOCALE, "name": app["attributes"]["name"], **attributes},
-                   {"appInfo": rel("appInfos", info["id"])})
+        loc = api.create("appInfoLocalizations", {"locale": LOCALE, "name": APP_NAME, **attributes},
+                         {"appInfo": rel("appInfos", info["id"])})
     log("Category (Productivity, Utilities), subtitle and privacy policy link set.")
+    # The name separately: if another app already has it, say so and carry on with the rest.
+    if loc["attributes"].get("name") != APP_NAME:
+        try:
+            api.patch("appInfoLocalizations", loc["id"], {"name": APP_NAME})
+            log(f"App Store name set: {APP_NAME}.")
+        except APIError as e:
+            todo.append(f"App Store name: Apple didn't accept \"{APP_NAME}\" ({e}). It may be taken; pick another "
+                        "in AppStore/en-US/name.txt.")
     try:
         api.patch("apps", app["id"], {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"})
     except APIError as e:

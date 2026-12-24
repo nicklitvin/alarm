@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.50.1",
+      "build": 110,
+      "date": "2026-12-24",
+      "title": "Alarmie Is Now Swiss Alarm",
+      "notes": [
+        "The app has a new name: Swiss Alarm. Everything else stays the same, including all your alarms, to-dos and notes."
+      ]
+    },
+    {
       "version": "1.50.0",
       "build": 109,
       "date": "2026-12-23",

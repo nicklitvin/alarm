@@ -1,4 +1,4 @@
-// Signing for Alarmie. Don't put your own values here: create Config/Signing.local.xcconfig
+// Signing for Swiss Alarm. Don't put your own values here: create Config/Signing.local.xcconfig
 // (it's ignored by git, so updates never overwrite or conflict with it) containing:
 //
 //     DEVELOPMENT_TEAM = ABCDE12345

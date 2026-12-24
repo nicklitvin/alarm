@@ -13,7 +13,7 @@ struct DataSection: View {
         } header: {
             Text("Your Data")
         } footer: {
-            Text("Alarmie keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.")
+            Text("Swiss Alarm keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.")
         }
     }
 }

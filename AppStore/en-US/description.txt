@@ -1,4 +1,4 @@
-Alarmie keeps the little things of your day in one place: alarms, timers, to-dos and notes, with widgets that show what's next.
+Swiss Alarm keeps the little things of your day in one place: alarms, timers, to-dos and notes, with widgets that show what's next.
 
 ALARMS
 • Set an alarm for any time and any days of the week, or just once.
