@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.51.2",
+      "build": 113,
+      "date": "2026-12-25",
+      "title": "Tidier Ads",
+      "notes": [
+        "The ad now fills the width of the screen, with a neat Remove Ads button just above it.",
+        "Remove Ads now opens the App Store's payment screen."
+      ]
+    },
+    {
       "version": "1.51.1",
       "build": 112,
       "date": "2026-12-25",

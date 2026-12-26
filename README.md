@@ -189,11 +189,11 @@ and **Device ID** for analytics, not linked to the user and not used for trackin
 
 ## Ads and Remove Ads
 
-`AdSlot` (`App/Ads`) puts a small AdMob banner above the big button on Alarms, Timers, To-Do and Notes. The tiny
-**Remove Ads** button beside it opens the payment sheet for a non-consumable in-app purchase (`com.nicklitvin.alarm.removeads`).
+`AdSlot` (`App/Ads`) puts a full-width AdMob banner above the big button on Alarms, Timers, To-Do and Notes. The small
+**Remove Ads** button above it opens the payment sheet for a non-consumable in-app purchase (`com.nicklitvin.alarm.removeads`).
 The AdMob app and banner IDs are in `App/Info.plist`. Debug and TestFlight builds show Google's test ads, since
 tapping your own live ads can get an AdMob account suspended. The Mac app has no ads.
 
-Before the first release with ads: create the in-app purchase in App Store Connect (it needs the Paid Apps Agreement)
-and submit it with the version, add the Google Mobile Ads SDK's data to App Privacy, and set up a consent message for
+Before the first release with ads: submit the in-app purchase with the version (it's a draft in App Store Connect and
+still needs a review screenshot), add the Google Mobile Ads SDK's data to App Privacy, and set up a consent message for
 Europe in AdMob under Privacy & messaging. Once the app is live, link its App Store listing in AdMob.

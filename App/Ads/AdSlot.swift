@@ -7,7 +7,7 @@ import GoogleMobileAds
 /// A tab's big orange button with a small ad above it (Alarms, Timers, To-Do and Notes).
 ///
 /// The ad only takes up room once one has loaded, so offline the tab looks as if there were none.
-/// The tiny Remove Ads button beside it opens Apple's payment sheet. Bought: this is just the button.
+/// The small Remove Ads button above it opens Apple's payment sheet. Bought: this is just the button.
 /// Google's rules: both buttons must be clear of the ad, so nobody taps it by accident.
 struct AdSlot<Content: View>: View {
     @ViewBuilder let button: () -> Content
@@ -82,31 +82,41 @@ struct RemoveAdsSection: View {
 
 #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
 
-/// The banner (Google's standard 320 × 50) with a tiny Remove Ads button beside it, never on top of it.
+/// The banner, as wide as the screen, with a small Remove Ads capsule above its right end, never on it.
 private struct AdBannerRow: View {
     let onRemove: () -> Void
     @State private var loader = BannerLoader()
 
     var body: some View {
-        Group {
+        VStack(alignment: .trailing, spacing: 6) {
+            // Always there, so the width is known before the first ad is asked for.
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: 0)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { loader.show(width: $0) }
             if loader.isLoaded {
-                HStack(spacing: 6) {
-                    BannerHost(banner: loader.banner)
-                        .frame(width: 320, height: 50)
-                    Button(action: onRemove) {
-                        Text("Remove\nAds")
-                            .font(.system(size: 11, weight: .semibold))
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 44, height: 50)
-                            .contentShape(Rectangle())
+                Button(action: onRemove) {
+                    HStack(spacing: 5) {
+                        Text("Remove Ads")
+                        Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Remove Ads")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 11)
+                    .frame(height: 26)
+                    .background(.regularMaterial, in: .capsule)
+                    .overlay(Capsule().strokeBorder(Color(.separator), lineWidth: 0.5))
+                    // Easier to hit, on the sides away from the ad.
+                    .padding([.top, .leading], 10)
+                    .contentShape(Rectangle())
                 }
-                .transition(.opacity)
-            } else {
-                Color.clear.frame(height: 0)
+                .buttonStyle(.plain)
+                .padding(.trailing, 12)
+                .accessibilityLabel("Remove Ads")
+                BannerHost(banner: loader.banner)
+                    .frame(width: loader.size.width, height: loader.size.height)
+                    .frame(maxWidth: .infinity)
+                    .background(Color(.secondarySystemGroupedBackground))
             }
         }
         .animation(.snappy, value: loader.isLoaded)
@@ -126,6 +136,8 @@ private struct BannerHost: UIViewRepresentable {
 @Observable
 private final class BannerLoader: NSObject, BannerViewDelegate {
     private(set) var isLoaded = false
+    /// Google picks the height that suits the width: about 50 to 65 points on an iPhone.
+    private(set) var size = CGSize.zero
     /// Lazy: SwiftUI makes (and throws away) a loader each time the row is described.
     @ObservationIgnored lazy var banner = BannerView(adSize: AdSizeBanner)
     @ObservationIgnored private var lastTry = Date.distantPast
@@ -145,8 +157,19 @@ private final class BannerLoader: NSObject, BannerViewDelegate {
         #endif
     }
 
+    /// The room across the screen; a turned iPhone or resized iPad window gets a new ad that fits.
+    func show(width: CGFloat) {
+        guard width > 0, width != size.width else { return }
+        let fitting = currentOrientationAnchoredAdaptiveBanner(width: width)
+        banner.adSize = fitting
+        size = CGSize(width: width, height: fitting.size.height)
+        isLoaded = false
+        lastTry = .distantPast
+        loadIfNeeded()
+    }
+
     func loadIfNeeded() {
-        guard !isLoaded, !Self.unit.isEmpty, Date().timeIntervalSince(lastTry) > 60 else { return }
+        guard !isLoaded, size.width > 0, !Self.unit.isEmpty, Date().timeIntervalSince(lastTry) > 60 else { return }
         lastTry = Date()
         if !Self.hasStarted {
             Self.hasStarted = true
