@@ -169,9 +169,7 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
 
     // Ads and the no-ads upgrade
     case adTap = "Ad: Tap"
-    case adClose = "Ad: Close"
-    case noAdsBuyFromAd = "Remove Ads: Buy from Ad Pop-Up"
-    case noAdsNotNow = "Remove Ads: Not Now"
+    case noAdsBuyFromAd = "Remove Ads: Button by Ad"
     case noAdsBuyFromSettings = "Remove Ads: Buy from Settings"
     case noAdsRestore = "Remove Ads: Restore Purchase"
     /// The one that isn't a button: the App Store confirmed the purchase.

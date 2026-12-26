@@ -189,8 +189,8 @@ and **Device ID** for analytics, not linked to the user and not used for trackin
 
 ## Ads and Remove Ads
 
-`AdSlot` (`App/Ads`) puts a small AdMob banner above the big button on Alarms, Timers, To-Do and Notes. Its X hides
-ads for an hour and offers **Remove Ads**, a non-consumable in-app purchase (`com.nicklitvin.alarm.removeads`).
+`AdSlot` (`App/Ads`) puts a small AdMob banner above the big button on Alarms, Timers, To-Do and Notes. The tiny
+**Remove Ads** button beside it opens the payment sheet for a non-consumable in-app purchase (`com.nicklitvin.alarm.removeads`).
 The AdMob app and banner IDs are in `App/Info.plist`. Debug and TestFlight builds show Google's test ads, since
 tapping your own live ads can get an AdMob account suspended. The Mac app has no ads.
 

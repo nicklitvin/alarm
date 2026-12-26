@@ -7,60 +7,29 @@ import GoogleMobileAds
 /// A tab's big orange button with a small ad above it (Alarms, Timers, To-Do and Notes).
 ///
 /// The ad only takes up room once one has loaded, so offline the tab looks as if there were none.
-/// Its X hides the ads for a while and offers Remove Ads. Bought: this is just the button.
-/// Google's rules: the X and the orange button must be clear of the ad, so nobody taps it by accident.
+/// The tiny Remove Ads button beside it opens Apple's payment sheet. Bought: this is just the button.
+/// Google's rules: both buttons must be clear of the ad, so nobody taps it by accident.
 struct AdSlot<Content: View>: View {
     @ViewBuilder let button: () -> Content
 
     @State private var noAds = NoAds.shared
-    @State private var ads = AdSchedule.shared
-    @State private var offering = false
     @State private var message: String?
 
     var body: some View {
         VStack(spacing: 16) {
             #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
-            if !noAds.isUnlocked, !ads.isHidden, !ScreenshotMode.isActive {
+            if !noAds.isUnlocked, !ScreenshotMode.isActive {
                 AdBannerRow {
-                    Analytics.tap(.adClose)
-                    ads.hideForAWhile()
-                    offering = true
+                    Analytics.tap(.noAdsBuyFromAd)
+                    Task { message = await noAds.buy() }
                 }
+                .disabled(noAds.isWorking)
             }
             #endif
             button()
         }
         .animation(.snappy, value: noAds.isUnlocked)
-        .animation(.snappy, value: ads.isHidden)
-        .alert("Remove Ads?", isPresented: $offering) {
-            Button(noAds.price.map { "Remove Ads for \($0)" } ?? "Remove Ads") {
-                Analytics.tap(.noAdsBuyFromAd)
-                Task { message = await noAds.buy() }
-            }
-            Button("Not Now", role: .cancel) { Analytics.tap(.noAdsNotNow) }
-        } message: {
-            Text("Upgrade to the no-ads version of Swiss Alarm. You pay once and ads are gone for good.")
-        }
         .noAdsMessage($message)
-    }
-}
-
-/// When ads were closed with the X: all four tabs stay clear of them for a while.
-@MainActor
-@Observable
-final class AdSchedule {
-    static let shared = AdSchedule()
-    static let hiddenFor: Duration = .seconds(3600)
-
-    private(set) var isHidden = false
-
-    func hideForAWhile() {
-        isHidden = true
-        Task {
-            // The continuous clock keeps going while the phone sleeps.
-            try? await Task.sleep(for: Self.hiddenFor, clock: .continuous)
-            isHidden = false
-        }
     }
 }
 
@@ -91,7 +60,7 @@ struct RemoveAdsSection: View {
                     Task { message = await noAds.buy() }
                 } label: {
                     HStack {
-                        Label("Remove Ads", systemImage: "sparkles")
+                        Text("Remove Ads")
                         Spacer()
                         if let price = noAds.price { Text(price).foregroundStyle(.secondary) }
                     }
@@ -113,26 +82,27 @@ struct RemoveAdsSection: View {
 
 #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
 
-/// The banner (Google's standard 320 × 50) with its X beside it, never on top of it.
+/// The banner (Google's standard 320 × 50) with a tiny Remove Ads button beside it, never on top of it.
 private struct AdBannerRow: View {
-    let onClose: () -> Void
+    let onRemove: () -> Void
     @State private var loader = BannerLoader()
 
     var body: some View {
         Group {
             if loader.isLoaded {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     BannerHost(banner: loader.banner)
                         .frame(width: 320, height: 50)
-                    Button(action: onClose) {
-                        Image(systemName: "xmark")
-                            .font(.caption.weight(.bold))
+                    Button(action: onRemove) {
+                        Text("Remove\nAds")
+                            .font(.system(size: 11, weight: .semibold))
+                            .multilineTextAlignment(.center)
                             .foregroundStyle(.secondary)
-                            .frame(width: 26, height: 50)
+                            .frame(width: 44, height: 50)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Close Ad")
+                    .accessibilityLabel("Remove Ads")
                 }
                 .transition(.opacity)
             } else {

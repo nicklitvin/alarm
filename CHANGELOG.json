@@ -1,13 +1,22 @@
 {
   "releases": [
     {
+      "version": "1.51.1",
+      "build": 112,
+      "date": "2026-12-25",
+      "title": "Remove Ads in One Tap",
+      "notes": [
+        "A small Remove Ads button sits next to the ad and takes you straight to the payment screen."
+      ]
+    },
+    {
       "version": "1.51.0",
       "build": 111,
       "date": "2026-12-25",
       "title": "Ads, and a Way to Remove Them",
       "notes": [
         "Swiss Alarm now shows a small ad above the big button in Alarms, Timers, To-Do and Notes. It helps keep the app free.",
-        "Tap the X to close it for an hour. Or remove ads for good with a one-time purchase, there or in any tab's settings.",
+        "Remove ads for good with a one-time purchase, in any tab's settings.",
         "The app now counts which buttons get used, to learn what's useful. It never sees what you type, your labels or the times you set."
       ]
     },
