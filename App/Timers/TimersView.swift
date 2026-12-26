@@ -43,7 +43,7 @@ struct TimersView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                AdSlot {
+                AdSlot(tab: .timers) {
                     BottomActionButton(title: "New Timer", systemImage: "plus") {
                         Analytics.tap(.timerNew)
                         showNew = true

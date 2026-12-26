@@ -106,8 +106,12 @@ function AdSlot() {
   if (wide || removed) return null
   return (
     <div className="ad-row">
-      <button onClick={removeAds}>Remove Ads <span aria-hidden>✕</span></button>
-      <div className="ad-banner"><b>Ad</b> Example ad, full width</div>
+      <div className="ad-top"><b>Ad</b><button onClick={removeAds}>Remove Ads <span aria-hidden>✕</span></button></div>
+      <div className="ad-body">
+        <i aria-hidden>🛍️</i>
+        <div className="grow"><div className="ellipsis">Example ad</div><small className="ellipsis">A line about what it offers</small></div>
+        <em>Open</em>
+      </div>
     </div>
   )
 }

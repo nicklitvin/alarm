@@ -127,7 +127,7 @@ struct NotesListView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            AdSlot {
+            AdSlot(tab: .notes) {
                 BottomActionButton(title: "New Note", systemImage: "square.and.pencil") {
                     Analytics.tap(.noteNew)
                     open(controller.add().id)

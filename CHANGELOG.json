@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.52.0",
+      "build": 115,
+      "date": "2026-12-25",
+      "title": "Ads That Fit In",
+      "notes": [
+        "The ad is now a rounded card that lines up with everything else on the page, with Remove Ads in its corner.",
+        "Its space is there from the start, so the page no longer jumps when an ad loads."
+      ]
+    },
+    {
       "version": "1.51.3",
       "build": 114,
       "date": "2026-12-25",

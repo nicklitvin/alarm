@@ -33,7 +33,7 @@ struct AlarmListView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                AdSlot {
+                AdSlot(tab: .alarms) {
                     BottomActionButton(title: "New Alarm", systemImage: "plus") {
                         Analytics.tap(.alarmNew)
                         editorTarget = .new

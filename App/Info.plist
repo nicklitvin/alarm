@@ -35,8 +35,10 @@
 	<string>$(APP_GROUP_ID)</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-9446797371239289~4001199306</string>
-	<key>SwissAlarmBannerAdUnitID</key>
-	<string>ca-app-pub-9446797371239289/8511289953</string>
+	<key>SwissAlarmNativeAdUnitID</key>
+	<string>ca-app-pub-9446797371239289/7603559083</string>
+	<key>GADNativeAdValidatorEnabled</key>
+	<false/>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

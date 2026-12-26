@@ -40,7 +40,7 @@ struct TodoListView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if focus == nil {
-                    AdSlot {
+                    AdSlot(tab: .todos) {
                         BottomActionButton(title: "New To-Do", systemImage: "plus") {
                             Analytics.tap(.todoNew)
                             addingNew = true
