@@ -1,4 +1,4 @@
-# Builds Swiss Alarm and uploads it to App Store Connect / TestFlight on every push to main that
+# Builds Swiss Alarm and uploads it to App Store Connect / TestFlight on every push, to any branch, that
 # changes the app (the Mac version: mac-app-store.yml). Runs entirely on GitHub's macOS runners: no Mac needed.
 #
 # Signing never creates or changes certificates or profiles; it only uses what is already in
@@ -25,7 +25,7 @@ name: TestFlight
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - 'App/**'
       - 'Shared/**'
@@ -86,6 +86,9 @@ jobs:
             echo 'AlarmWidget=com.nicklitvin.alarm.widget'
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
+
+      - name: Run the logic tests
+        run: ./Tests/run.sh
 
       - name: Install the API key
         if: steps.setup.outputs.ready == 'true'

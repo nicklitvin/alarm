@@ -8,16 +8,12 @@
 #      checked, sends it to review. It goes live as soon as Apple approves it.
 #
 # The run summary lists anything left to do on the App Store Connect website (App Privacy can only
-# be set there). Run it from Actions > App Store > Run workflow. Pushes that change the listing
-# text or this workflow get the listing ready without submitting.
+# be set there).
+# Only runs by hand (Actions > App Store > Run workflow), never on a push: nothing about the App
+# Store changes until Nickolay says so. Every pushed update goes to TestFlight instead (testflight.yml).
 name: App Store
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'AppStore/**'
-      - '.github/workflows/app-store.yml'
   workflow_dispatch:
     inputs:
       submit:
@@ -48,7 +44,7 @@ concurrency:
 jobs:
   screenshots:
     name: Take the screenshots
-    if: github.event_name == 'push' || inputs.screenshots
+    if: inputs.screenshots
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 60
     steps:
@@ -100,7 +96,7 @@ jobs:
           # From the run form, or the REVIEW_EMAIL / REVIEW_PHONE secrets.
           REVIEW_EMAIL: ${{ inputs.contact_email || secrets.REVIEW_EMAIL }}
           REVIEW_PHONE: ${{ inputs.contact_phone || secrets.REVIEW_PHONE }}
-          # A push to main also uploads a new build to TestFlight; give it time to finish processing.
+          # A push also uploads a new build to TestFlight; give it time to finish processing.
           WAIT_FOR_BUILD_MINUTES: '45'
           SUBMIT: ${{ inputs.submit && '--submit' || '' }}
         run: |
