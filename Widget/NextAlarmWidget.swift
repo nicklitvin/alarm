@@ -187,7 +187,7 @@ struct NextAlarmWidget: Widget {
                 .widgetBackground()
         }
         .configurationDisplayName("Next Alarm")
-        .description("Your next alarm, with a Dismiss button on the home screen.")
+        .description("Your next alarm, with a Skip button on the home screen.")
         .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }

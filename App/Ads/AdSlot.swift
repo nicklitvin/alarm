@@ -73,7 +73,7 @@ struct RemoveAdsSection: View {
         } header: {
             Text("Ads")
         } footer: {
-            Text(noAds.isUnlocked ? "Thank you for supporting Swiss Alarm." : "Pay once and ads are gone for good.")
+            Text(noAds.isUnlocked ? "Thank you for supporting Skip Alarm." : "Pay once and ads are gone for good.")
         }
         .disabled(noAds.isWorking)
         .noAdsMessage($message)
@@ -123,7 +123,7 @@ private struct AdCard: View {
                     NativeAdRow(ad: ad).transition(.opacity)
                 } else if loader.hasFailed {
                     // Offline, or no ad to show: the card keeps its place.
-                    Text("Ads help keep Swiss Alarm free.")
+                    Text("Ads help keep Skip Alarm free.")
                         .font(.system(size: 14))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)

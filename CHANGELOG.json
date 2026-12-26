@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.53.0",
+      "build": 116,
+      "date": "2026-12-25",
+      "title": "Swiss Alarm Is Now Skip Alarm",
+      "notes": [
+        "The app has a new name: Skip Alarm. Everything else stays the same, including all your alarms, to-dos and notes.",
+        "Awake before your alarm? The Dismiss button is now called Skip, in the app, the widgets and the notification. Tap it before the alarm rings and nobody else gets woken up. Repeating alarms still ring on their other days."
+      ]
+    },
+    {
       "version": "1.52.0",
       "build": 115,
       "date": "2026-12-25",

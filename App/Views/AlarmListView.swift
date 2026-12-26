@@ -81,7 +81,7 @@ struct AlarmListView: View {
                     Section {
                         PermissionBanner(
                             title: "Notifications Are Off",
-                            message: "Turn on notifications for Swiss Alarm in Settings to get the heads-up an hour before each alarm."
+                            message: "Turn on notifications for Skip Alarm in Settings to get the heads-up an hour before each alarm."
                         )
                     }
                 }
@@ -314,7 +314,7 @@ private struct SoonAlarmCard: View {
                     isWorking = false
                 }
             } label: {
-                Text("Dismiss").fontWeight(.semibold)
+                Text("Skip").fontWeight(.semibold)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)

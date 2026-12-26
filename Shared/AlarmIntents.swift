@@ -8,7 +8,7 @@ enum AlarmIntentBridge {
 }
 
 struct DismissNextAlarmIntent: AppIntent, LiveActivityIntent {
-    static let title: LocalizedStringResource = "Dismiss Next Alarm"
+    static let title: LocalizedStringResource = "Skip Next Alarm"
     static var isDiscoverable: Bool { false }
 
     @Parameter(title: "Alarm ID") var alarmID: String

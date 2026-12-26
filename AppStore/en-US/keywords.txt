@@ -1,1 +1,1 @@
-alarm,clock,wake up,timer,stopwatch,todo,reminder,checklist,notes,widget,calculator,productivity
+clock,wake up,early,partner,quiet,silent,cancel,once,timer,stopwatch,todo,reminder,notes,widget

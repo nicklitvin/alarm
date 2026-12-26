@@ -1,8 +1,8 @@
-# Swiss Alarm privacy policy
+# Skip Alarm privacy policy
 
 _Last updated: December 25, 2026_
 
-Swiss Alarm never collects what you write or set. It counts which buttons are used, and shows ads
+Skip Alarm never collects what you write or set. It counts which buttons are used, and shows ads
 from Google unless you remove them.
 
 - **Your data stays on your device.** Alarms, timers, to-dos, notes and pictures you add are saved
@@ -21,7 +21,7 @@ from Google unless you remove them.
 - **Removing ads.** You can remove ads with a one-time purchase. Apple handles the payment; we never see
   your payment details. The app then no longer loads ads.
 - **Update check.** To tell you when a new version is out, the app asks Apple's App Store for the
-  latest version number of Swiss Alarm. This request contains no personal information.
+  latest version number of Skip Alarm. This request contains no personal information.
 - **Links.** When you tap a link in a note or to-do, it opens in your browser; what that website
   does is governed by its own privacy policy.
 - **Voice input in notes.** When you tap the microphone in a note, what you say is turned into

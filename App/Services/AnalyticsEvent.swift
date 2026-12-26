@@ -1,6 +1,6 @@
 import Foundation
 
-/// Every button Swiss Alarm counts taps on. The name is all that is ever sent about a tap, and it
+/// Every button Skip Alarm counts taps on. The name is all that is ever sent about a tap, and it
 /// comes from this fixed list: there is deliberately no way to attach text, a label, a time or a
 /// choice, so nothing you type or set can end up in the counts.
 ///

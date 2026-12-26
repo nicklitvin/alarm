@@ -1,6 +1,6 @@
 import Foundation
 
-/// Backups of everything Swiss Alarm saves (alarms, to-dos, notes, timers, settings), so nothing is
+/// Backups of everything Skip Alarm saves (alarms, to-dos, notes, timers, settings), so nothing is
 /// ever lost to a bad update or a build that can't reach the shared storage.
 ///
 /// - Every change is copied into today's backup file (one per day, holding that day's latest
@@ -24,7 +24,7 @@ enum DataBackup {
         dataKeys.contains(key) || key.hasPrefix("settings.")
     }
 
-    /// Everything Swiss Alarm saved in `defaults`.
+    /// Everything Skip Alarm saved in `defaults`.
     static func values(in defaults: UserDefaults) -> [String: Any] {
         defaults.dictionaryRepresentation().filter { isOwned($0.key) }
     }

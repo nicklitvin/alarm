@@ -25,7 +25,7 @@ enum NoteImageStore {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: url(id), options: .atomic)
         } catch {
-            print("Swiss Alarm: couldn't save a note picture: \(error)")
+            print("Skip Alarm: couldn't save a note picture: \(error)")
             return nil
         }
         cache.setObject(scaled, forKey: id.uuidString as NSString)

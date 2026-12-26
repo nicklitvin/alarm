@@ -52,7 +52,7 @@ export function AlarmsTab() {
                     <div style={{ fontWeight: 600 }}>{alarmTitle(alarm)}</div>
                     <div className="sub">{timeOf(date)} · in {countdown(now, date)}</div>
                   </div>
-                  <button className="btn prominent small" onClick={() => setAlarm(alarm.id, (a) => a.weekdays.length ? { ...a, skippedOccurrence: date } : { ...a, isEnabled: false })}>Dismiss</button>
+                  <button className="btn prominent small" onClick={() => setAlarm(alarm.id, (a) => a.weekdays.length ? { ...a, skippedOccurrence: date } : { ...a, isEnabled: false })}>Skip</button>
                 </div>
               ))}
             </Section>

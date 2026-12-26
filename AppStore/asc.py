@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gets Swiss Alarm's App Store listing ready and (with --submit) sends it to App Review.
+"""Gets Skip Alarm's App Store listing ready and (with --submit) sends it to App Review.
 
 Uses the App Store Connect API with the key in ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_PATH. It:
   - creates (or reuses) the App Store version for the version in project.yml, released right after

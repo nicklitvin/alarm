@@ -1,9 +1,16 @@
-Swiss Alarm keeps the little things of your day in one place: alarms, timers, to-dos and notes, with widgets that show what's next.
+Awake before your alarm? Skip it before it rings, so it doesn't wake your partner, the kids or your roommates.
 
-ALARMS
+Skip Alarm shows your next alarm ahead of time with a Skip button. One tap and that ring is off. A repeating alarm stays on for its other days, so there's nothing to remember to turn back on.
+
+SKIP BEFORE IT RINGS
+• From 12 hours before an alarm, a Skip button waits at the top of the app. Choose anywhere from 1 to 24 hours.
+• Skip from your Home Screen with the widgets, without opening the app.
+• Get a notification an hour before each alarm. Touch and hold it to skip.
+• Only the next ring is skipped. Skip Friday, and next Friday still rings.
+
+ALARMS YOU CAN COUNT ON
 • Set an alarm for any time and any days of the week, or just once.
 • Alarms ring through Silent mode and Focus, full screen on the Lock Screen.
-• A heads-up notification before each alarm lets you dismiss a single ring without turning the alarm off.
 • Choose a sound for each alarm.
 
 TIMERS AND STOPWATCH
@@ -11,17 +18,11 @@ TIMERS AND STOPWATCH
 • Running timers count down on the Lock Screen and in the Dynamic Island, with Pause and Cancel.
 • A stopwatch with laps that keeps counting while the app is closed.
 
-TO-DOS
-• Add a to-do and pick a deadline in one tap: in an hour, tonight, tomorrow morning, or any time.
-• Get a reminder when it's due, with Mark as Done and Remind Me Later buttons.
-• Drag to reorder; to-dos with deadlines sort themselves.
-
-NOTES
-• Quick, searchable notes with checklists, bulleted and numbered lists.
-• Type by voice: tap the microphone and talk.
-• Sections with a copy button, for codes and text you paste often.
-• Paste pictures and links; links show as a tidy blue "link".
-• Pin notes, and recover deleted ones for 30 days.
+TO-DOS AND NOTES
+• Add a to-do, pick a deadline in one tap, and get a reminder when it's due.
+• Quick, searchable notes with checklists, lists, pictures and links.
+• Type notes by voice: tap the microphone and talk.
+• Recover deleted notes for 30 days.
 
 AND MORE
 • A calculator in the same style.

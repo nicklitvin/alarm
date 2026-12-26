@@ -37,7 +37,7 @@ export default function App() {
     <div className="page">
       <header className="topbar">
         <div className="title-row">
-          <h1>Swiss Alarm · UI Preview</h1>
+          <h1>Skip Alarm · UI Preview</h1>
           <span className="version-badge" title="App version this preview matches">v{appVersion}</span>
         </div>
         <nav className="view-tabs" role="tablist" aria-label="What to preview">

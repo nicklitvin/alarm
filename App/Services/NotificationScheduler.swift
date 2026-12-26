@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 
-/// Schedules a heads-up notification 1 hour before each alarm, with a "Dismiss Alarm" action.
+/// Schedules a heads-up notification 1 hour before each alarm, with a "Skip Alarm" action.
 enum NotificationScheduler {
     static let categoryID = "ALARM_HEADS_UP"
     static let dismissActionID = "DISMISS_NEXT_ALARM"
@@ -11,12 +11,12 @@ enum NotificationScheduler {
     static func registerCategories() {
         let dismiss = UNNotificationAction(
             identifier: dismissActionID,
-            title: "Dismiss Alarm",
+            title: "Skip Alarm",
             options: [.destructive],
             icon: UNNotificationActionIcon(systemImageName: "alarm")
         )
         // No `.customDismissAction`: swiping the heads-up away is never reported, so it can't
-        // dismiss the alarm. Only the Dismiss Alarm button (or a tap, if that setting is on) does.
+        // dismiss the alarm. Only the Skip Alarm button (or a tap, if that setting is on) does.
         let category = UNNotificationCategory(
             identifier: categoryID,
             actions: [dismiss],

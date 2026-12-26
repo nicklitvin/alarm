@@ -1,0 +1,37 @@
+# Takes the App Store screenshots and keeps them as the "screenshots" artifact, to look at before a
+# release. It never touches App Store Connect: only app-store.yml, run by hand, uploads them.
+name: Screenshots
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'AppStore/screenshots.sh'
+      - 'AppStore/frame.py'
+      - 'App/Services/ScreenshotDemo.swift'
+      - '.github/workflows/screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Take the screenshots
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and photograph the app in the Simulator
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          ./AppStore/screenshots.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: AppStore/screenshots
+          if-no-files-found: error

@@ -197,7 +197,7 @@ private struct AlarmSettingsSection: View {
             Text("Notifications")
         } footer: {
             Text(headsUpEnabled
-                 ? "You'll get a notification \(AppSettings.leadTimeName(headsUpMinutes)) before each alarm, with a button to dismiss that ring."
+                 ? "You'll get a notification \(AppSettings.leadTimeName(headsUpMinutes)) before each alarm, with a button to skip that ring."
                  : "No notification before alarms.")
         }
         .onChange(of: headsUpEnabled) { AlarmController.shared.refresh() }
@@ -229,7 +229,7 @@ private struct AlarmSettingsSection: View {
         } header: {
             Text("Widgets")
         } footer: {
-            Text("When your next alarm appears in widgets and can be dismissed.")
+            Text("When your next alarm appears in widgets and can be skipped.")
         }
         .onChange(of: widgetHours) {
             AlarmController.shared.refresh()

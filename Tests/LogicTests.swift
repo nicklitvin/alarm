@@ -535,7 +535,7 @@ good.set(try! JSONEncoder().encode([Note(title: "n"), oldDeleted]), forKey: "not
 good.set(true, forKey: "settings.widget.alarms")
 good.set("not ours", forKey: "someone.else")
 let snapshot = DataBackup.values(in: good)
-check(snapshot["alarms.v1"] != nil && snapshot["settings.widget.alarms"] != nil && snapshot["someone.else"] == nil, "a backup holds Swiss Alarm's data and settings only")
+check(snapshot["alarms.v1"] != nil && snapshot["settings.widget.alarms"] != nil && snapshot["someone.else"] == nil, "a backup holds Skip Alarm's data and settings only")
 check(DataBackup.summary(of: snapshot).text == "1 alarm · 2 to-dos · 1 note", "backup summary counts (deleted notes left out)")
 DataBackup.save(snapshot, in: backupDir, now: Date())
 let foundBackups = DataBackup.backups(in: [backupDir])

@@ -14,7 +14,7 @@ struct DataSection: View {
         } header: {
             Text("Your Data")
         } footer: {
-            Text("Swiss Alarm keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.")
+            Text("Skip Alarm keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.")
         }
     }
 }

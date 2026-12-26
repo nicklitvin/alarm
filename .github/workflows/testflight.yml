@@ -1,4 +1,4 @@
-# Builds Swiss Alarm and uploads it to App Store Connect / TestFlight on every push, to any branch, that
+# Builds Skip Alarm and uploads it to App Store Connect / TestFlight on every push, to any branch, that
 # changes the app (the Mac version: mac-app-store.yml). Runs entirely on GitHub's macOS runners: no Mac needed.
 #
 # Signing never creates or changes certificates or profiles; it only uses what is already in
@@ -42,7 +42,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_NAME: Swiss Alarm
+  APP_NAME: Skip Alarm
   PROJECT_DIR: .
   PROJECT: Alarm
   SCHEME: Alarm

@@ -8,7 +8,7 @@ enum ScreenshotDemo {
     static var isActive: Bool { ScreenshotMode.isActive }
 
     /// The screen to start on: `-AlarmieScreen notes` (any alarmapp:// link without the scheme).
-    /// Passed at launch because opening a link from outside shows an "Open in Swiss Alarm?" prompt.
+    /// Passed at launch because opening a link from outside shows an "Open in Skip Alarm?" prompt.
     static var startLink: URL? {
         let arguments = ProcessInfo.processInfo.arguments
         guard isActive, let index = arguments.firstIndex(of: "-AlarmieScreen"), index + 1 < arguments.count else { return nil }
@@ -22,12 +22,21 @@ enum ScreenshotDemo {
     static func installIfActive(now: Date = Date()) {
         guard isActive else { return }
         let calendar = Calendar.current
-        let weekdays: Set<Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
+        let weekdays = Weekday.workdays
+        // The alarm screenshots are taken "the evening before": Wake up is always tomorrow's only
+        // morning alarm, whatever day the workflow runs, so exactly one alarm offers Skip.
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now).flatMap { Weekday(date: $0, calendar: calendar) }
+        let worksTomorrow = tomorrow.map(weekdays.contains) ?? true
+        var wakeUp = AlarmItem(hour: 6, minute: 45, label: "Wake up", weekdays: worksTomorrow ? weekdays : Set(Weekday.allCases))
+        if ProcessInfo.processInfo.arguments.contains("-AlarmieSkipNext") {
+            wakeUp.skippedOccurrence = wakeUp.nextOccurrence(after: now, calendar: calendar)
+        }
         AlarmStorage.save([
-            AlarmItem(hour: 6, minute: 45, label: "Wake up", weekdays: weekdays),
-            AlarmItem(hour: 8, minute: 30, label: "Weekend run", weekdays: [.saturday, .sunday], sound: .rise),
+            wakeUp,
+            worksTomorrow ? AlarmItem(hour: 8, minute: 30, label: "Weekend run", weekdays: Weekday.weekend, sound: .rise)
+                : AlarmItem(hour: 8, minute: 30, label: "School run", weekdays: weekdays, sound: .rise),
             AlarmItem(hour: 13, minute: 0, label: "Take vitamins", weekdays: weekdays, sound: .chime),
-            AlarmItem(hour: 22, minute: 30, label: "Wind down", weekdays: Set(Weekday.allCases), isEnabled: false, sound: .bells),
+            AlarmItem(hour: 21, minute: 30, label: "Wind down", weekdays: Set(Weekday.allCases), isEnabled: false, sound: .bells),
         ])
 
         TimerStorage.save([

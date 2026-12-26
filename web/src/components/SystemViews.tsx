@@ -15,7 +15,7 @@ type Example = [label: string, make: (now: number) => AppData]
 
 const SECTIONS: { id: string; label: string; examples: Example[]; view: () => ReactNode }[] = [
   { id: 'home', label: 'Home Screen', view: () => <HomeScreen />, examples: [
-    ['Alarm within 12 hours (the widget window): it shows, with Dismiss; more to-dos than fit', ex.alarmSoon],
+    ['Alarm within 12 hours (the widget window): it shows, with Skip; more to-dos than fit', ex.alarmSoon],
     ['Next alarm days away: not in the widgets yet (zzz)', ex.alarmFar],
     ['No alarms: Next Alarm shows zzz', ex.noAlarms],
     ['Nothing at all', ex.empty],
@@ -87,7 +87,7 @@ function Row({ item, compact = false, light = false, single = false }: { item: U
   switch (item.kind) {
     case 'alarmSoon':
       title = `${alarmTitle(item.alarm)} · ${timeOf(item.date)}`; sub = `Rings in ${Math.max(1, Math.ceil((item.date - now) / 60000))} min`
-      trailing = <button className="mini" onClick={(e) => { e.stopPropagation(); dismiss(item.alarm.id, item.date) }}>Dismiss</button>
+      trailing = <button className="mini" onClick={(e) => { e.stopPropagation(); dismiss(item.alarm.id, item.date) }}>Skip</button>
       break
     case 'todo': {
       const t = item.todo
@@ -151,7 +151,7 @@ function HomeScreen() {
               <div className="big">{bigTime(featured.date).time}<small> {bigTime(featured.date).period}</small></div>
               {featured.alarm.label.trim() && <div className="muted ellipsis" style={{ fontSize: 14, fontWeight: 500 }}>{featured.alarm.label.trim()}</div>}
               {(featured.alarm.skippedOccurrence ?? 0) <= now && featured.date - now <= alarmWindow(data.settings) &&
-                <button className="dismiss-full" onClick={(e) => { e.stopPropagation(); dismiss(featured.alarm.id, featured.date) }}>Dismiss</button>}
+                <button className="dismiss-full" onClick={(e) => { e.stopPropagation(); dismiss(featured.alarm.id, featured.date) }}>Skip</button>}
             </div>
           ) : (
             <>{first ? <Row item={first} compact /> : <div style={{ marginTop: 10 }}><b>All clear</b></div>}</>
@@ -174,7 +174,7 @@ function HomeScreen() {
                 <div className="big">{bigTime(shownNext.date).time}<small> {bigTime(shownNext.date).period}</small></div>
                 {shownNext.alarm.label.trim() && <div className="muted ellipsis" style={{ fontSize: 14, fontWeight: 500 }}>{shownNext.alarm.label.trim()}</div>}
                 {(shownNext.alarm.skippedOccurrence ?? 0) <= now &&
-                  <button className="dismiss-full" onClick={(e) => { e.stopPropagation(); dismiss(shownNext.alarm.id, shownNext.date) }}>Dismiss</button>}
+                  <button className="dismiss-full" onClick={(e) => { e.stopPropagation(); dismiss(shownNext.alarm.id, shownNext.date) }}>Skip</button>}
               </div>
             ) : <div className="small-alarm" style={{ alignItems: 'center', justifyContent: 'center' }}><Zzz size={72} muted /></div>}
           </div>
@@ -182,7 +182,7 @@ function HomeScreen() {
           {upNextWidget('large')}
         </div>
       </div>
-      <Caption>Next Alarm (small, with Dismiss) and Up Next (medium, large). Your next alarm shows (with Dismiss) from 12 hours before it rings, or whatever Alarm settings → Show Alarm says; your to-dos follow (timers don't: they have their own countdown on the lock screen). Up Next is laid out like the Reminders widget: Notes and Timers buttons and the number of open to-dos on the left, the alarm with Dismiss and then to-dos on the right. Tapping anything opens its tab and a to-do's circle checks it off.</Caption>
+      <Caption>Next Alarm (small, with Skip) and Up Next (medium, large). Your next alarm shows (with Skip) from 12 hours before it rings, or whatever Alarm settings → Show Alarm says; your to-dos follow (timers don't: they have their own countdown on the lock screen). Up Next is laid out like the Reminders widget: Notes and Timers buttons and the number of open to-dos on the left, the alarm with Dismiss and then to-dos on the right. Tapping anything opens its tab and a to-do's circle checks it off.</Caption>
     </>
   )
 }
@@ -226,7 +226,7 @@ function UpNextSplit({ size }: { size: 'medium' | 'large' }) {
         <span className="split-alarm-time">{bigTime(featured.date).time}<small> {bigTime(featured.date).period}</small></span>
         <span className="split-alarm-in">in {countdown(now, featured.date)}</span>
         <span className="split-spacer" />
-        {canDismiss && <button className="mini" onClick={(e) => { e.stopPropagation(); dismiss(featured.alarm.id, featured.date) }}>Dismiss</button>}
+        {canDismiss && <button className="mini" onClick={(e) => { e.stopPropagation(); dismiss(featured.alarm.id, featured.date) }}>Skip</button>}
       </div>,
     )
   }
@@ -329,7 +329,7 @@ function Notifications() {
           </button>
           {expanded === 'alarm' && (
             <div className="notif-actions">
-              <button className="red" onClick={() => { if (alarm) dismiss(alarm.id, ring); setExpanded(null) }}>🔕 Dismiss Alarm</button>
+              <button className="red" onClick={() => { if (alarm) dismiss(alarm.id, ring); setExpanded(null) }}>🔕 Skip Alarm</button>
             </div>
           )}
         </div>
@@ -368,7 +368,7 @@ function Notifications() {
         )}
       </div>
       <Caption>
-        Tap a notification to open it: the alarm one opens the Alarms tab, which already shows its Dismiss card.
+        Tap a notification to open it: the alarm one opens the Alarms tab, which already shows its Skip card.
         Right-click one to see the actions iOS shows when you press and hold it.
         Which notifications appear follows each tab's settings{!s.todoEarlyReminderMinutes ? ' (to-do early reminders are off)' : ''}.
         The alarm heads-up clears itself once that alarm rings.
@@ -451,7 +451,7 @@ function Ringing() {
   return (
     <>
       <div className="ringing">
-        <div className="ring-top">⏰ Swiss Alarm</div>
+        <div className="ring-top">⏰ Skip Alarm</div>
         <div className="ring-time">{t.time}</div>
         <div className="ring-label">{alarm ? alarmTitle(alarm) : 'Alarm'}</div>
         <div style={{ flex: 1 }} />

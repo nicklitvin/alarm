@@ -1,4 +1,4 @@
-# Swiss Alarm
+# Skip Alarm
 
 A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms ring like the built-in Clock app: full screen on the lock screen, even in Silent mode or a Focus.
 
@@ -7,15 +7,15 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 - **Works sideways too.** Turn your iPhone and Alarms shows a grid of cards, each with its time and switch side by side.
 - **Alarms for specific days and times.** Pick a time and any set of weekdays, or none for a one-time alarm, and a sound (Default, Chime, Beacon, Pulse, Rise or Bells).
 - **Lock screen widget** that shows when your next alarm will go off. It comes in three sizes: rectangular, circular and inline.
-- **Heads-up notification before each alarm** (1 hour by default; change it in Alarm settings). It says when the alarm rings. Tap it to open the Alarms tab, where a **Dismiss** button is waiting, or touch and hold it and tap **Dismiss Alarm**. Swiping the notification away never cancels anything. The next ring still happens as normal.
-- **Dismiss in the app.** From 12 hours before an alarm (Alarm settings → Show Alarm: any number of hours from 1 to 24), a card at the top of the Alarms tab has a **Dismiss** button (the widgets offer it too). Once dismissed, the card goes away.
+- **Heads-up notification before each alarm** (1 hour by default; change it in Alarm settings). It says when the alarm rings. Tap it to open the Alarms tab, where a **Skip** button is waiting, or touch and hold it and tap **Skip Alarm**. Swiping the notification away never cancels anything. The next ring still happens as normal.
+- **Skip in the app.** From 12 hours before an alarm (Alarm settings → Show Alarm: any number of hours from 1 to 24), a card at the top of the Alarms tab has a **Skip** button (the widgets offer it too). Once skipped, the card goes away.
 - **Timers tab.** Your running timers, and a **Stopwatch** (button next to New Timer) with laps that keeps counting while the app is closed. **New Timer** opens a sheet with hour, minute and second wheels, three one-tap quick times (5, 10 and 15 min to start; change them in Timer settings, or turn on **Use Recent Times** to get your last three times instead), and a label. Timers ring through Silent mode and show a countdown on the lock screen and in the Dynamic Island, with Pause and Cancel buttons.
 - **To-Do tab.** Add a to-do and tap a suggested time ("In 1 hour", "Tonight", "Tomorrow morning", …) or pick a custom time and date. Under the deadline, three one-tap quick times (8 AM, 2 PM and 9 PM to start) can be changed in To-Do settings. Tap **New To-Do** to open a sheet like Add Alarm: title, details and an optional deadline, then **Add To-Do**. Edit any to-do right in the list (Return in the details starts a new line), and tap 📅 for the deadline (your quick times, or any date and time). You get a notification at the deadline with **Mark as Done**, **Remind Me in 1 Hour** and **Remind Me Tomorrow** buttons. To-dos are one simple list: press and hold one and drag it to rearrange. New to-dos slot in by deadline. Completed ones sit in a compact list at the bottom.
 - **Notes tab.** Searchable notes. Inside a note: **Undo** and **Redo** (always at the top; `NoteHistory`), and a **⋯** menu with **Copy**, **Cut** (everything below the title), **Clear** (removes the text, keeps the title) and **Delete**. The list button makes a numbered list, a bulleted list (or type "- ") or a checklist (tap a box to check it off); Return starts the next item, and Backspace right after a bullet, number or checkbox removes it. **Sections** (list button → Section, or type "/section", or "```" and Return): a light gray rounded box with a copy button in its top-right corner that copies just what's inside. Swipe a section left to delete it, or select it (Backspace at its start, or click its edge on the Mac) and press Delete. **Links**: a pasted or typed web address (once you type a space or Return after it) becomes a blue **link**; tap it to open the page. Select any text and pick **Make Link** for addresses that weren't spotted; on a link, the menu has **Open Link**, **Copy Link** and **Remove Link**. Copying gives the full address. To-dos work the same way (`Shared/LinkText.swift`). **Paste pictures** right into a note: each sits on a line of its own, full width, and Backspace on the line below removes it. Pin notes to the top (swipe right) and sort by date edited, date created or title. Search shows the text around each match, highlighted, and forgives small typos when nothing matches exactly (`NoteSearch`). Deleted notes wait in Notes settings → Recently Deleted for 30 days.
 - **Calculator tab.** A pocket calculator in the app's style: digits on white cards, orange operators, and the sum so far above the number ("12 + 3 ×"). × and ÷ go before + and −, = again repeats the last step, % works like a shop calculator (50 + 10% = 55), and ⌫ removes the last digit. The copy button next to the gear (or touch and hold the number) copies the result. On iPad and the Mac you can type on the keyboard. The logic is `App/Calculator/Calculator.swift`.
 - **Widgets.**
-  - **Up Next:** home screen (medium, large) and lock screen. Your next alarm sits on top with a **Dismiss** button from 12 hours before it rings (change it in Alarm settings → Show Alarm), followed by your to-dos in the To-Do tab's order. Timers aren't listed: they count down on the lock screen and in the Dynamic Island. Tap anything to open its tab, or tap a to-do's circle to check it off. The title shows how many to-dos you have.
-  - **Next Alarm:** home screen (small: the next alarm with a full-width **Dismiss** button) and lock screen (circular, rectangular, inline; zzz until the alarm is within the Show Alarm window). Tap it to open the Alarms tab.
+  - **Up Next:** home screen (medium, large) and lock screen. Your next alarm sits on top with a **Skip** button from 12 hours before it rings (change it in Alarm settings → Show Alarm), followed by your to-dos in the To-Do tab's order. Timers aren't listed: they count down on the lock screen and in the Dynamic Island. Tap anything to open its tab, or tap a to-do's circle to check it off. The title shows how many to-dos you have.
+  - **Next Alarm:** home screen (small: the next alarm with a full-width **Skip** button) and lock screen (circular, rectangular, inline; zzz until the alarm is within the Show Alarm window). Tap it to open the Alarms tab.
 - **Settings per tab.** The gear next to each tab's title opens that tab's settings: when to get alarm heads-ups and to-do reminders, your to-do quick times, and how to sort notes. Each also has **Delete All** for that tab, **Appearance** (System, Light or Dark; the same setting on every tab, and it changes the whole app) and **About & Updates**.
 - **Updates and patch notes.**
   - The app checks the App Store for a newer version and offers to open it there. A copy installed from Xcode isn't on the App Store, so it just says so.
@@ -39,7 +39,7 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
    **Every build must use the same team and bundle ID as the copy on your phone.** Your data lives
    in the App Group `group.<bundle ID>`; a build with a different team or bundle ID (or without
    the App Group) can't see it, opens empty, and its widgets stop updating. To check a build:
-   `codesign -d --entitlements - Swiss Alarm.app` must list `group.<bundle ID>` under
+   `codesign -d --entitlements - Skip Alarm.app` must list `group.<bundle ID>` under
    `com.apple.security.application-groups` (the widget too).
 2. Generate the project and open it:
    ```sh
@@ -63,7 +63,7 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 | Syncs that plan to AlarmKit | `App/Services/AlarmKitScheduler.swift` |
 | Re-syncs when an alarm's Stop is tapped | `App/Services/StopAlarmIntent.swift` |
 | Background refresh after a dismissed ring | `App/Services/BackgroundRefresh.swift` |
-| Heads-up notifications and the Dismiss action | `App/Services/NotificationScheduler.swift` |
+| Heads-up notifications and the Skip action | `App/Services/NotificationScheduler.swift` |
 | App state; every change syncs AlarmKit, notifications and widget | `App/Services/AlarmController.swift` |
 | Alarms UI | `App/Views/` |
 | Timers (AlarmKit countdowns) and their tab | `App/Timers/` |
@@ -78,17 +78,17 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 | Lock screen widget | `Widget/NextAlarmWidget.swift` |
 | Alarm sounds (made by `Tools/make_sounds.py`) | `Shared/AlarmSound.swift`, `App/Sounds/` |
 
-**Opening a tab from another app.** Swiss Alarm opens `alarmapp://alarms`, `alarmapp://timers`,
+**Opening a tab from another app.** Skip Alarm opens `alarmapp://alarms`, `alarmapp://timers`,
 `alarmapp://todos` and `alarmapp://notes` (plus `alarmapp://new-note` and `alarmapp://new-timer`),
 e.g. from a Mac app with `NSWorkspace.shared.open(URL(string: "alarmapp://notes")!)`.
 
-**Dismissing one ring of a repeating alarm.** Each weekday of an alarm is its own weekly system alarm. AlarmKit can't skip a single occurrence, so when you dismiss Friday's ring, only Friday is touched: it's swapped for a one-time alarm next Friday, and Mon–Thu are left alone. The weekly Friday alarm comes back the first time any app code runs after the dismissed time:
+**Skipping one ring of a repeating alarm.** Each weekday of an alarm is its own weekly system alarm. AlarmKit can't skip a single occurrence, so when you dismiss Friday's ring, only Friday is touched: it's swapped for a one-time alarm next Friday, and Mon–Thu are left alone. The weekly Friday alarm comes back the first time any app code runs after the dismissed time:
 
 - iOS gives the app background time, which it requests for 1 minute after the dismissed ring.
 - You tap **Stop** on any of the app's alarms. This includes next Friday's one-time alarm itself, so restoring never depends on opening the app.
 - You open the app or use a notification action.
 
-**Dismissing a one-time alarm** simply turns it off.
+**Skipping a one-time alarm** simply turns it off.
 
 ## Your data: backups and Recently Deleted
 
@@ -128,15 +128,15 @@ next to the iPhone upload (`testflight.yml`). It needs Mac Catalyst App Store pr
 and widget and a Mac Installer Distribution certificate; the top of the file lists them, and a run
 that's missing one says which.
 
-**Menu bar item.** On the Mac, Swiss Alarm puts a ⏰ in the menu bar (next to the battery). Its menu
+**Menu bar item.** On the Mac, Skip Alarm puts a ⏰ in the menu bar (next to the battery). Its menu
 shows the next alarm and how many to-dos are open, and opens any tab. Mac Catalyst
 can't use AppKit, so the item is a small AppKit bundle (`MenuBar/AlarmieMenuBar.swift`, target
 `AlarmieMenuBar`) embedded in the Mac build's PlugIns folder and loaded at launch by
-`App/Services/MenuBarBridge.swift`; its items open Swiss Alarm's own `alarmapp://` links.
+`App/Services/MenuBarBridge.swift`; its items open Skip Alarm's own `alarmapp://` links.
 
 **Quick launcher.** Settings → Mac → Show Quick Launcher puts a small round blob above every window,
 other apps included (an `NSPanel` at the status-bar level, on all Spaces and over full-screen apps,
-brought back to the front when Swiss Alarm goes to the background; `MenuBar/QuickLauncher.swift`). Drag
+brought back to the front when Skip Alarm goes to the background; `MenuBar/QuickLauncher.swift`). Drag
 it anywhere (the spot is remembered); its four icons open Alarms, Timers, Notes or To-Do, and the
 hub in the middle spins it.
 
@@ -174,11 +174,13 @@ The scheduling and date logic can be tested without Xcode:
 ### Publishing on the App Store
 
 `.github/workflows/app-store.yml` (Actions → App Store → Run workflow) takes the screenshots in the
-Simulator with sample data (`AppStore/screenshots.sh`), fills in the App Store listing from
+Simulator with sample data and adds captions (`AppStore/screenshots.sh`, `AppStore/frame.py`), fills in the App Store listing from
 `AppStore/en-US` (free, all countries, released as soon as Apple approves it) and, with **submit**
 checked, sends the version in `project.yml` to App Review. The privacy policy and support page are
 `PRIVACY.md` and `SUPPORT.md`. The run summary lists what's left on the App Store Connect website:
 App Privacy can only be set there (see "Usage counts" and "Ads" below for what to declare).
+To only look at the screenshots, `.github/workflows/screenshots.yml` takes them without touching App Store Connect
+(on every push that changes them; download the "screenshots" artifact).
 
 ## Usage counts (Mixpanel)
 
