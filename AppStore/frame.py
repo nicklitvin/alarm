@@ -3,12 +3,13 @@
 
     python3 frame.py <folder with iphone/ and ipad/> <output folder>
 
-The result is the same size as the screenshot it's made from. Needs: pip install pillow
+The result is the same size as the screenshot it's made from, plus iphone-medium/: the iPhone ones for
+6.1" and 6.3" displays, which have a place of their own on the App Store. Needs: pip install pillow
 """
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 # File name (without .png): headline, line under it.
 CAPTIONS = {
@@ -19,6 +20,7 @@ CAPTIONS = {
     "05-note": ("Quick notes\nand checklists", "Type, or just talk."),
     "06-calculator": ("A calculator too", "Everything in one simple app."),
 }
+MEDIUM = (1206, 2622)
 TOP, BOTTOM = (255, 160, 10), (255, 94, 58)  # the app icon's orange
 FONTS = ["/System/Library/Fonts/SFNS.ttf", "C:/Windows/Fonts/segoeui.ttf",
          "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
@@ -76,7 +78,11 @@ def main():
         (out / device).mkdir(parents=True, exist_ok=True)
         for name, (headline, line) in CAPTIONS.items():
             with Image.open(source / device / f"{name}.png") as shot:
-                frame(shot, headline, line, device == "ipad").save(out / device / f"{name}.png")
+                picture = frame(shot, headline, line, device == "ipad")
+            picture.save(out / device / f"{name}.png")
+            if device == "iphone":
+                (out / "iphone-medium").mkdir(exist_ok=True)
+                ImageOps.fit(picture, MEDIUM, Image.LANCZOS).save(out / "iphone-medium" / f"{name}.png")
             print(f"{device}/{name}.png")
 
 

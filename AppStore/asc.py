@@ -8,7 +8,7 @@ Uses the App Store Connect API with the key in ASC_KEY_ID / ASC_ISSUER_ID / ASC_
     support and privacy policy links), the category, the age rating (4+: no objectionable content),
     and Free in every country;
   - attaches the newest processed build of that version;
-  - uploads the screenshots in AppStore/screenshots (iphone/, ipad/), replacing old ones;
+  - uploads the screenshots in AppStore/screenshots (iphone/, iphone-medium/, ipad/), replacing old ones;
   - fills in App Review contact details that are still empty (REVIEW_* environment variables);
   - with --submit, submits the version for review.
 
@@ -36,7 +36,7 @@ PRIVACY_URL = f"{SITE}/privacy.html"
 LOCALE = "en-US"
 # The name on the App Store (at most 30 characters, and no other app may already use it).
 APP_NAME = (ROOT / "AppStore" / LOCALE / "name.txt").read_text().strip()
-SCREENSHOT_TYPES = {"iphone": "APP_IPHONE_67", "ipad": "APP_IPAD_PRO_3GEN_129"}
+SCREENSHOT_TYPES = {"iphone": "APP_IPHONE_67", "iphone-medium": "APP_IPHONE_61", "ipad": "APP_IPAD_PRO_3GEN_129"}
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 
 todo = []  # things left for the person to do on the website
