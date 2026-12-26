@@ -1,7 +1,7 @@
 # Skip Alarm support
 
 Need help with Skip Alarm, found a bug, or have an idea?
-Open an issue at https://github.com/nicklitvin/alarm/issues and describe what happened.
+Email nicklitvinov23@gmail.com and describe what happened.
 
 **Common questions**
 

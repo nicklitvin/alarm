@@ -177,7 +177,7 @@ The scheduling and date logic can be tested without Xcode:
 Simulator with sample data and adds captions (`AppStore/screenshots.sh`, `AppStore/frame.py`), fills in the App Store listing from
 `AppStore/en-US` (free, all countries, released as soon as Apple approves it) and, with **submit**
 checked, sends the version in `project.yml` to App Review. The privacy policy and support page are
-`PRIVACY.md` and `SUPPORT.md`. The run summary lists what's left on the App Store Connect website:
+`PRIVACY.md` and `SUPPORT.md` (the listing links to their web pages, `web/public/privacy.html` and `support.html`: change both). The run summary lists what's left on the App Store Connect website:
 App Privacy can only be set there (see "Usage counts" and "Ads" below for what to declare).
 To only look at the screenshots, `.github/workflows/screenshots.yml` takes them without touching App Store Connect
 (on every push that changes them; download the "screenshots" artifact).

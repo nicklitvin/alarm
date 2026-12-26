@@ -31,5 +31,5 @@ from Google unless you remove them.
   red, and it never records or keeps the audio.
 - **Notifications** are scheduled on your device by the system and never leave it.
 
-If you have a question about this policy, open an issue at
-https://github.com/nicklitvin/alarm/issues.
+If you have a question about this policy, email
+nicklitvinov23@gmail.com.

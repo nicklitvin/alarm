@@ -29,9 +29,10 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE_ID = "com.nicklitvin.alarm"
 API = "https://api.appstoreconnect.apple.com"
-REPO = "https://github.com/nicklitvin/alarm"
-SUPPORT_URL = f"{REPO}/blob/main/SUPPORT.md"
-PRIVACY_URL = f"{REPO}/blob/main/PRIVACY.md"
+# The web preview's site (web/public). AdMob looks for app-ads.txt on the marketing URL's domain.
+SITE = "https://alarm-five-theta.vercel.app"
+SUPPORT_URL = f"{SITE}/support.html"
+PRIVACY_URL = f"{SITE}/privacy.html"
 LOCALE = "en-US"
 # The name on the App Store (at most 30 characters, and no other app may already use it).
 APP_NAME = (ROOT / "AppStore" / LOCALE / "name.txt").read_text().strip()
@@ -164,7 +165,7 @@ def listing(api, version):
     locs = api.all(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
     loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
     attributes = {"description": text("description"), "keywords": text("keywords"),
-                  "promotionalText": text("promotional_text"), "supportUrl": SUPPORT_URL, "marketingUrl": REPO}
+                  "promotionalText": text("promotional_text"), "supportUrl": SUPPORT_URL, "marketingUrl": SITE}
     attributes = {k: v for k, v in attributes.items() if v}
     if loc:
         api.patch("appStoreVersionLocalizations", loc["id"], attributes)
