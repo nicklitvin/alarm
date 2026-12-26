@@ -219,7 +219,7 @@ def age_rating(api, info):
         "violenceCartoonOrFantasy": none, "violenceRealistic": none,
         "violenceRealisticProlongedGraphicOrSadistic": none,
         "gambling": False, "lootBox": False, "unrestrictedWebAccess": False,
-        "advertising": False, "ageAssurance": False, "healthOrWellnessTopics": False,
+        "advertising": True, "ageAssurance": False, "healthOrWellnessTopics": False,
         "messagingAndChat": False, "parentalControls": False, "userGeneratedContent": False,
     }
     # Questions differ between API versions: drop any this one doesn't know and try again.
