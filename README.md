@@ -197,5 +197,8 @@ The AdMob app and native ad unit IDs are in `App/Info.plist`. Debug and TestFlig
 tapping your own live ads can get an AdMob account suspended. The Mac app has no ads.
 
 Before the first release with ads: submit the in-app purchase with the version (it's a draft in App Store Connect and
-still needs a review screenshot), add the Google Mobile Ads SDK's data to App Privacy, and set up a consent message for
-Europe in AdMob under Privacy & messaging. Once the app is live, link its App Store listing in AdMob.
+still needs a review screenshot) and add the Google Mobile Ads SDK's data to App Privacy.
+
+`AdConsent` asks for consent before any ads load in the EU, UK and Switzerland, with the message set up in AdMob under
+Privacy & messaging. No ads load anywhere while that message is unpublished. `web/public/app-ads.txt` only counts once the
+App Store listing's marketing URL is the web preview's address. Once the app is live, link its App Store listing in AdMob.

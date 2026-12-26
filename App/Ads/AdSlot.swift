@@ -49,6 +49,9 @@ extension View {
 struct RemoveAdsSection: View {
     @State private var noAds = NoAds.shared
     @State private var message: String?
+    #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+    @State private var consent = AdConsent.shared
+    #endif
 
     var body: some View {
         Section {
@@ -69,6 +72,14 @@ struct RemoveAdsSection: View {
                     Analytics.tap(.noAdsRestore)
                     Task { message = await noAds.restore() }
                 }
+                #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+                if consent.hasChoices {
+                    Button("Ad Privacy Choices") {
+                        Analytics.tap(.adPrivacyChoices)
+                        Task { await consent.change() }
+                    }
+                }
+                #endif
             }
         } header: {
             Text("Ads")
@@ -88,6 +99,7 @@ private struct AdCard: View {
     let loader: AdCardLoader
     let isBusy: Bool
     let onRemove: () -> Void
+    @State private var consent = AdConsent.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -121,7 +133,7 @@ private struct AdCard: View {
             ZStack {
                 if let ad = loader.ad {
                     NativeAdRow(ad: ad).transition(.opacity)
-                } else if loader.hasFailed {
+                } else if loader.hasFailed || consent.hasFailed {
                     // Offline, or no ad to show: the card keeps its place.
                     Text("Ads help keep Skip Alarm free.")
                         .font(.system(size: 14))
@@ -141,10 +153,10 @@ private struct AdCard: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .shadow(color: .black.opacity(0.08), radius: 10, y: 3) // the list scrolls underneath
         .scenePadding(.horizontal) // the lists' own margins
-        .task {
-            // While the tab is showing: the first ad, then a new one now and then.
+        .task(id: consent.canLoadAds) {
+            // While the tab is showing: consent where it's needed, the first ad, then a new one now and then.
             while !Task.isCancelled {
-                loader.loadIfNeeded()
+                if consent.canLoadAds { loader.loadIfNeeded() } else { consent.askIfNeeded() }
                 try? await Task.sleep(for: .seconds(20))
             }
         }

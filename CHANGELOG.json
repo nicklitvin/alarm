@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.54.0",
+      "build": 117,
+      "date": "2026-12-26",
+      "title": "Your Say Over Ads",
+      "notes": [
+        "In the EU, UK and Switzerland, Skip Alarm now asks before it shows ads. Change your answer any time in settings, under Ad Privacy Choices."
+      ]
+    },
+    {
       "version": "1.53.0",
       "build": 116,
       "date": "2026-12-25",

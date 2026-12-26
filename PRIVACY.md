@@ -1,6 +1,6 @@
 # Skip Alarm privacy policy
 
-_Last updated: December 25, 2026_
+_Last updated: December 26, 2026_
 
 Skip Alarm never collects what you write or set. It counts which buttons are used, and shows ads
 from Google unless you remove them.
@@ -17,7 +17,8 @@ from Google unless you remove them.
 - **Ads.** The iPhone and iPad app shows ads from Google AdMob. To show them, measure them and prevent
   fraud, Google may collect device identifiers, your internet address (which can give a rough
   location), and how you interact with ads. The app does not ask for permission to track you across
-  other apps. See [how Google uses this information](https://policies.google.com/technologies/partner-sites).
+  other apps. In the EU, UK and Switzerland it asks for your consent before it loads any ads, and you can
+  change your answer in settings, under Ad Privacy Choices. See [how Google uses this information](https://policies.google.com/technologies/partner-sites).
 - **Removing ads.** You can remove ads with a one-time purchase. Apple handles the payment; we never see
   your payment details. The app then no longer loads ads.
 - **Update check.** To tell you when a new version is out, the app asks Apple's App Store for the

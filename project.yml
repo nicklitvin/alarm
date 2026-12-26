@@ -16,6 +16,9 @@ packages:
   GoogleMobileAds:  # AdMob, for the ad above the big button (App/Ads)
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads
     majorVersion: 13.0.0
+  GoogleUserMessagingPlatform:  # its ad consent form, for Europe
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
+    majorVersion: 3.0.0
 
 settings:
   base:
@@ -26,8 +29,8 @@ settings:
     SWIFT_VERSION: "5.0"
     # Version: bump both for every release and add a matching entry to CHANGELOG.json
     # (Tests/run.sh fails if they don't match).
-    MARKETING_VERSION: "1.53.0"
-    CURRENT_PROJECT_VERSION: "116"
+    MARKETING_VERSION: "1.54.0"
+    CURRENT_PROJECT_VERSION: "117"
     # iPhone and iPad; the Mac app is the iPad build running on the Mac (Mac Catalyst), which
     # keeps AlarmKit alarms and widgets without a separate codebase.
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -50,6 +53,8 @@ targets:
       - target: AlarmWidget
       # Google has no Mac version, so the Mac app has no ads.
       - package: GoogleMobileAds
+        platformFilter: iOS
+      - package: GoogleUserMessagingPlatform
         platformFilter: iOS
       # The Mac app's menu bar item: an AppKit plugin, only in the Mac (Catalyst) build.
       - target: AlarmieMenuBar
