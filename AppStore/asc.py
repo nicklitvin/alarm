@@ -380,7 +380,7 @@ def main():
                              wait_minutes=int(os.environ.get("WAIT_FOR_BUILD_MINUTES", "0")) if want_submit else 0)
         screenshots(api, loc)
         review_details(api, version)
-        privacy = "App Privacy (only on the website, once): App Privacy > Get Started > \"No, we do not collect data from this app\" > Publish."
+        privacy = "App Privacy (only on the website): declare the button counts and Google ads as described in README.md > Publish."
         if not (want_submit and build):
             todo.append(privacy)
             if not want_submit:

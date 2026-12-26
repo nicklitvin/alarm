@@ -25,11 +25,14 @@ struct TabSettingsView: View {
 
                 #if targetEnvironment(macCatalyst)
                 MacLauncherSection()
+                #else
+                RemoveAdsSection() // the Mac app has no ads
                 #endif
 
                 Section {
                     NavigationLink {
                         AboutView()
+                            .countsOpening(.settingsAbout)
                     } label: {
                         HStack {
                             Label("About & Updates", systemImage: "info.circle")
@@ -75,7 +78,7 @@ private struct AppearanceSection: View {
 
     var body: some View {
         Section {
-            Picker("Appearance", selection: $appearance) {
+            Picker("Appearance", selection: $appearance.counting(.settingsAppearance)) {
                 ForEach(AppAppearance.allCases) { option in
                     Text(option.title).tag(option.rawValue)
                 }
@@ -103,6 +106,7 @@ private struct DeleteAllSection: View {
     var body: some View {
         Section {
             Button(role: .destructive) {
+                if let event = tab.deleteAllEvent { Analytics.tap(event) }
                 if count > 0 { confirming = true }
             } label: {
                 Label(title, systemImage: "trash")
@@ -113,7 +117,7 @@ private struct DeleteAllSection: View {
         }
         .alert(question, isPresented: $confirming) {
             Button("Delete All", role: .destructive, action: deleteAll)
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
         } message: {
             Text(tab == .notes ? "They stay in Recently Deleted for 30 days." : "This can't be undone.")
         }
@@ -159,6 +163,7 @@ private struct DeleteAllSection: View {
     }
 
     private func deleteAll() {
+        Analytics.tap(.settingsConfirmDeleteAll)
         switch tab {
         case .alarms: AlarmController.shared.deleteAll()
         case .timers:
@@ -181,8 +186,8 @@ private struct AlarmSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Heads-Up Notification", isOn: $headsUpEnabled)
-            Picker("Notify Me", selection: $headsUpMinutes) {
+            Toggle("Heads-Up Notification", isOn: $headsUpEnabled.counting(.settingsHeadsUp))
+            Picker("Notify Me", selection: $headsUpMinutes.counting(.settingsNotifyMe)) {
                 ForEach(AppSettings.alarmHeadsUpChoices, id: \.self) { minutes in
                     Text("\(AppSettings.leadTimeName(minutes)) before").tag(minutes)
                 }
@@ -201,6 +206,7 @@ private struct AlarmSettingsSection: View {
         Section {
             // Tap to scroll to any number of hours (1–24), right below.
             Button {
+                Analytics.tap(.settingsWidgetHours)
                 withAnimation(.snappy) { pickingWidgetHours.toggle() }
             } label: {
                 LabeledContent("Show Alarm") {
@@ -231,20 +237,20 @@ private struct AlarmSettingsSection: View {
         }
 
         WidgetToggles(rows: [
-            ("Show Alarms", AppSettings.widgetShowsAlarmsKey),
+            ("Show Alarms", AppSettings.widgetShowsAlarmsKey, .settingsWidgetAlarms),
         ], footer: "Whether alarms appear in the Up Next widget.")
     }
 }
 
 /// "Widget" section: what the Up Next widget includes.
 private struct WidgetToggles: View {
-    let rows: [(title: String, key: String)]
+    let rows: [(title: String, key: String, event: AnalyticsEvent)]
     let footer: String
 
     var body: some View {
         Section {
             ForEach(rows, id: \.key) { row in
-                WidgetToggleRow(title: row.title, key: row.key)
+                WidgetToggleRow(title: row.title, key: row.key, event: row.event)
             }
         } header: {
             Text("Up Next Widget")
@@ -256,15 +262,17 @@ private struct WidgetToggles: View {
 
 private struct WidgetToggleRow: View {
     let title: String
+    let event: AnalyticsEvent
     @AppStorage private var isOn: Bool
 
-    init(title: String, key: String) {
+    init(title: String, key: String, event: AnalyticsEvent) {
         self.title = title
+        self.event = event
         _isOn = AppStorage(wrappedValue: true, key, store: AppSettings.store)
     }
 
     var body: some View {
-        Toggle(title, isOn: $isOn)
+        Toggle(title, isOn: $isOn.counting(event))
             .onChange(of: isOn) { WidgetCenter.shared.reloadAllTimelines() }
     }
 }
@@ -285,12 +293,16 @@ private struct TimerSettingsSection: View {
     var body: some View {
         // One switch: your quick times when on, your last three times when off.
         Section {
-            Toggle("Use Quick Times", isOn: Binding(get: { !useRecent }, set: { on in withAnimation { useRecent = !on } }))
+            Toggle("Use Quick Times", isOn: Binding(get: { !useRecent }, set: { on in
+                Analytics.tap(.settingsUseQuickTimes)
+                withAnimation { useRecent = !on }
+            }))
             if !useRecent {
                 HStack(spacing: 8) {
                     ForEach(Array(times.enumerated()), id: \.offset) { index, seconds in
                         let selected = editing == index
                         Button {
+                            Analytics.tap(.settingsTimerQuickTime)
                             withAnimation(.snappy) { editing = selected ? nil : index }
                         } label: {
                             Text(TimeFormat.compactDuration(TimeInterval(seconds)))
@@ -345,8 +357,8 @@ private struct TodoSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("At the Deadline", isOn: $dueAlert)
-            Picker("Early Reminder", selection: $earlyMinutes) {
+            Toggle("At the Deadline", isOn: $dueAlert.counting(.settingsTodoAtDeadline))
+            Picker("Early Reminder", selection: $earlyMinutes.counting(.settingsTodoEarlyReminder)) {
                 ForEach(AppSettings.todoEarlyReminderChoices, id: \.self) { minutes in
                     Text(minutes == 0 ? "None" : "\(AppSettings.leadTimeName(minutes)) before").tag(minutes)
                 }
@@ -362,8 +374,8 @@ private struct TodoSettingsSection: View {
         QuickTimesSection()
 
         WidgetToggles(rows: [
-            ("To-Dos with a Deadline", AppSettings.widgetShowsTimedTodosKey),
-            ("To-Dos without a Deadline", AppSettings.widgetShowsUntimedTodosKey),
+            ("To-Dos with a Deadline", AppSettings.widgetShowsTimedTodosKey, .settingsWidgetTimedTodos),
+            ("To-Dos without a Deadline", AppSettings.widgetShowsUntimedTodosKey, .settingsWidgetUntimedTodos),
         ], footer: "Choose which to-dos appear in the Up Next widget.")
     }
 
@@ -393,6 +405,7 @@ private struct QuickTimesSection: View {
                 ForEach(Array(times.enumerated()), id: \.offset) { index, minutes in
                     let selected = editing == index
                     Button {
+                        Analytics.tap(.settingsTodoQuickTime)
                         withAnimation(.snappy) { editing = selected ? nil : index }
                     } label: {
                         Text(QuickTime(minutes: minutes).label)
@@ -450,7 +463,10 @@ private struct NotesSettingsSection: View {
 
     var body: some View {
         Section {
-            Picker("Sort By", selection: Binding(get: { notes.sort }, set: { notes.setSort($0) })) {
+            Picker("Sort By", selection: Binding(get: { notes.sort }, set: {
+                Analytics.tap(.settingsNotesSort)
+                notes.setSort($0)
+            })) {
                 ForEach(NotesSort.allCases) { sort in
                     Text(sort.name).tag(sort)
                 }
@@ -465,7 +481,10 @@ private struct NotesSettingsSection: View {
 
         // Deleted notes wait here for 30 days. Opens as its own sheet (swipe down to close).
         Section {
-            Button { showRecentlyDeleted = true } label: {
+            Button {
+                Analytics.tap(.settingsRecentlyDeleted)
+                showRecentlyDeleted = true
+            } label: {
                 HStack {
                     Label("Recently Deleted", systemImage: "trash")
                         .foregroundStyle(.primary)
@@ -484,3 +503,23 @@ private struct NotesSettingsSection: View {
         }
     }
 }
+
+#if targetEnvironment(macCatalyst)
+// MARK: - Mac
+
+/// Mac: the floating quick launcher. In every tab's settings, since it isn't about one tab.
+private struct MacLauncherSection: View {
+    @AppStorage(AppSettings.macShowsLauncherKey, store: AppSettings.store) private var showsLauncher = false
+
+    var body: some View {
+        Section {
+            Toggle("Show Quick Launcher", isOn: $showsLauncher.counting(.settingsMacLauncher))
+        } header: {
+            Text("Mac")
+        } footer: {
+            Text("A small X that floats above all your windows. Drag it anywhere; click an arm to open Alarms, Timers, To-Do or Notes, or click the middle to give it a spin.")
+        }
+        .onChange(of: showsLauncher) { MenuBarBridge.update() }
+    }
+}
+#endif

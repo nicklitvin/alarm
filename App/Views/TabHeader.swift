@@ -57,7 +57,7 @@ struct TabHeader<Accessory: View>: View {
             }
             accessory()
             if actions.isEmpty {
-                SettingsButton { showSettings = true }
+                SettingsButton { openSettings() }
             } else {
                 // One Liquid Glass pill, like the buttons above a note.
                 HStack(spacing: 0) {
@@ -73,7 +73,7 @@ struct TabHeader<Accessory: View>: View {
                         .disabled(item.isDisabled)
                         .accessibilityLabel(item.label)
                     }
-                    SettingsButton(inPill: true) { showSettings = true }
+                    SettingsButton(inPill: true) { openSettings() }
                 }
                 .padding(.horizontal, 2)
                 .glassEffect(.regular.interactive(), in: .capsule)
@@ -88,6 +88,11 @@ struct TabHeader<Accessory: View>: View {
         }
         // A widget tap or notification closes settings, then shows its tab.
         .onChange(of: AppNavigation.shared.linkOpenCount) { showSettings = false }
+    }
+
+    private func openSettings() {
+        Analytics.tap(tab.settingsEvent)
+        showSettings = true
     }
 }
 

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import changelog from '../../../CHANGELOG.json'
 import {
   applyQuickTime, cleanQuickTimes, compactDuration, dueDescription, newTimerChoices, dueSuggestions, leadTimeName, quickTimeLabel, timeOf, noteTitle, notePreview, trashDaysLeft, type NotesSort, type Settings,
@@ -83,7 +84,59 @@ export function TabHeader({ title, tab, detail, accessory, plain, actions = [] }
 }
 
 export function BottomAction({ label, onClick }: { label: string; onClick: () => void }) {
-  return <div className="bottom-action"><button className="btn prominent" onClick={onClick}>＋ {label}</button></div>
+  return (
+    <div className="bottom-action">
+      <AdSlot />
+      <button className="btn prominent" onClick={onClick}>＋ {label}</button>
+    </div>
+  )
+}
+
+// MARK: - Ads (AdSlot.swift)
+
+/** Preview only: lasts until the page is reloaded, and nothing is bought. The Mac app has no ads. */
+const ads = { hidden: false, removed: false, listeners: new Set<() => void>() }
+const setAds = (patch: { hidden?: boolean; removed?: boolean }) => { Object.assign(ads, patch); ads.listeners.forEach((l) => l()) }
+const subscribeAds = (l: () => void) => { ads.listeners.add(l); return () => { ads.listeners.delete(l) } }
+const useAdsHidden = () => useSyncExternalStore(subscribeAds, () => ads.hidden)
+const useAdsRemoved = () => useSyncExternalStore(subscribeAds, () => ads.removed)
+
+function AdSlot() {
+  const wide = useWide()
+  const hidden = useAdsHidden()
+  const removed = useAdsRemoved()
+  const [offering, setOffering] = useState(false)
+  if (wide || removed) return null
+  return (
+    <>
+      {!hidden && (
+        <div className="ad-row">
+          <div className="ad-banner"><b>Ad</b> Example ad, 320 × 50</div>
+          <button aria-label="Close Ad" onClick={() => { setAds({ hidden: true }); setOffering(true) }}>✕</button>
+        </div>
+      )}
+      {offering && createPortal(
+        <Alert title="Remove Ads?" message="Upgrade to the no-ads version of Swiss Alarm. You pay once and ads are gone for good."
+          action="$1.99" cancel="Not Now" plain onCancel={() => setOffering(false)}
+          onConfirm={() => { setOffering(false); setAds({ removed: true }) }} />,
+        document.querySelector('.phone .screen') ?? document.body)}
+    </>
+  )
+}
+
+function RemoveAdsSection() {
+  const removed = useAdsRemoved()
+  return (
+    <Section header="Ads" footer={removed ? 'Thank you for supporting Swiss Alarm.' : 'Pay once and ads are gone for good.'}>
+      {removed ? <div className="row"><span className="grow">✓ Ads Removed</span></div> : (
+        <>
+          <button className="row tappable" style={{ width: '100%', textAlign: 'left' }} onClick={() => setAds({ removed: true })}>
+            <span className="grow orange">✨ Remove Ads</span><span className="muted">$1.99</span></button>
+          <button className="row tappable" style={{ width: '100%', textAlign: 'left' }}><span className="grow orange">Restore Purchase</span></button>
+        </>
+      )}
+    </Section>
+  )
 }
 
 // MARK: - Wheels
@@ -191,16 +244,16 @@ export function TimeOfDayChips({ value, onChange }: { value: number; onChange: (
 }
 
 /** A centered iOS alert (no popover arrow), for confirming destructive actions. */
-export function Alert({ title, message, action, onConfirm, onCancel }: {
-  title: string; message?: string; action: string; onConfirm: () => void; onCancel: () => void
+export function Alert({ title, message, action, cancel = 'Cancel', plain, onConfirm, onCancel }: {
+  title: string; message?: string; action: string; cancel?: string; /** Not destructive: no red. */ plain?: boolean; onConfirm: () => void; onCancel: () => void
 }) {
   return (
     <div className="alert-backdrop" onClick={onCancel}>
       <div className="alert" role="alertdialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="alert-text"><b>{title}</b>{message && <span>{message}</span>}</div>
         <div className="alert-buttons">
-          <button onClick={onCancel}>Cancel</button>
-          <button className="red" onClick={onConfirm}>{action}</button>
+          <button onClick={onCancel}>{cancel}</button>
+          <button className={plain ? '' : 'red'} onClick={onConfirm}>{action}</button>
         </div>
       </div>
     </div>
@@ -429,6 +482,7 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
             <Switch label="Show quick launcher" on={!!s.macLauncher} onChange={(v) => set('macLauncher', v)} /></div>
         </Section>
       )}
+      {!wide && <RemoveAdsSection />}
       <Section header="Appearance" footer={(s.appearance ?? 'system') === 'system' ? "Follows your device's Light or Dark setting. Applies to the whole app."
         : `Always ${s.appearance === 'dark' ? 'Dark' : 'Light'}, whatever your device uses. Applies to the whole app.`}>
         <div className="row" style={{ background: 'transparent', padding: 0 }}>

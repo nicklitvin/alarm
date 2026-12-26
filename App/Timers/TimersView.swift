@@ -27,7 +27,10 @@ struct TimersView: View {
                 // The stopwatch shares the pill with the settings button.
                 TabHeader(title: "Timers", tab: .timers, actions: [
                     TabHeaderAction(systemImage: "stopwatch", label: "Start Stopwatch",
-                                    isDisabled: !stopwatch.stopwatch.isReset) { stopwatch.start() },
+                                    isDisabled: !stopwatch.stopwatch.isReset) {
+                        Analytics.tap(.stopwatchStart)
+                        stopwatch.start()
+                    },
                 ]) { _ in
                     let running = controller.timers.filter { $0.state != .paused }.count
                     let paused = controller.timers.count - running
@@ -40,7 +43,12 @@ struct TimersView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                BottomActionButton(title: "New Timer", systemImage: "plus") { showNew = true }
+                AdSlot {
+                    BottomActionButton(title: "New Timer", systemImage: "plus") {
+                        Analytics.tap(.timerNew)
+                        showNew = true
+                    }
+                }
             }
             .animation(.default, value: controller.timers)
             .onChange(of: AppNavigation.shared.linkOpenCount) {
@@ -59,7 +67,7 @@ struct TimersView: View {
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
             )) {
-                Button("OK", role: .cancel) {}
+                Button("OK", role: .cancel) { Analytics.tap(.alertOK) }
             } message: {
                 Text(errorMessage ?? "")
             }
@@ -88,7 +96,10 @@ struct TimersView: View {
                         }
                     }
                     .swipeActions {
-                        Button("Delete", systemImage: "trash", role: .destructive) { stopwatch.reset() }
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            Analytics.tap(.stopwatchDelete)
+                            stopwatch.reset()
+                        }
                             .tint(.red)
                     }
                 }
@@ -99,7 +110,10 @@ struct TimersView: View {
                     ForEach(controller.timers) { timer in
                         TimerRow(timer: timer)
                             .swipeActions {
-                                Button("Delete", systemImage: "trash", role: .destructive) { controller.cancel(timer.id) }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Analytics.tap(.timerDelete)
+                                    controller.cancel(timer.id)
+                                }
                                     .tint(.red)
                             }
                     }
@@ -140,7 +154,10 @@ struct TimersView: View {
                         .padding(.vertical, 6)
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .contextMenu {
-                            Button("Delete", systemImage: "trash", role: .destructive) { stopwatch.reset() }
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                            Analytics.tap(.stopwatchDelete)
+                            stopwatch.reset()
+                        }
                         }
                     }
                     .frame(width: 340)
@@ -157,7 +174,10 @@ struct TimersView: View {
                                     .padding(.vertical, 12)
                                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                                     .contextMenu {
-                                        Button("Delete", systemImage: "trash", role: .destructive) { controller.cancel(timer.id) }
+                                        Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Analytics.tap(.timerDelete)
+                                    controller.cancel(timer.id)
+                                }
                                     }
                             }
                         }
@@ -213,6 +233,7 @@ private struct NewTimerSheet: View {
                         ForEach(recentTimes) { recent in
                             let selected = TimeInterval(hours * 3600 + minutes * 60 + seconds) == recent.duration
                             Button {
+                                Analytics.tap(.newTimerQuickTime)
                                 set(recent)
                             } label: {
                                 Text(TimeFormat.compactDuration(recent.duration))
@@ -263,6 +284,7 @@ private struct NewTimerSheet: View {
 
     private func start(_ duration: TimeInterval) {
         guard duration > 0 else { return }
+        Analytics.tap(.newTimerStart)
         onStart(duration, label.trimmingCharacters(in: .whitespacesAndNewlines))
         dismiss()
     }
@@ -285,14 +307,14 @@ private struct StopwatchRow: View {
             }
             Spacer(minLength: 0)
             if stopwatch.isRunning {
-                CircleButton(systemImage: "flag.fill") { controller.lap() }
+                CircleButton(systemImage: "flag.fill") { Analytics.tap(.stopwatchLap); controller.lap() }
                     .accessibilityLabel("Lap")
-                CircleButton(systemImage: "pause.fill") { controller.pause() }
+                CircleButton(systemImage: "pause.fill") { Analytics.tap(.stopwatchPause); controller.pause() }
                     .accessibilityLabel("Pause")
             } else {
-                CircleButton(systemImage: "arrow.counterclockwise") { controller.reset() }
+                CircleButton(systemImage: "arrow.counterclockwise") { Analytics.tap(.stopwatchReset); controller.reset() }
                     .accessibilityLabel("Reset")
-                CircleButton(systemImage: "play.fill") { controller.start() }
+                CircleButton(systemImage: "play.fill") { Analytics.tap(.stopwatchResume); controller.start() }
                     .accessibilityLabel("Resume")
             }
         }
@@ -333,14 +355,14 @@ private struct TimerRow: View {
 
                 switch timer.state {
                 case .ringing:
-                    Button("Stop") { controller.cancel(timer.id) }
+                    Button("Stop") { Analytics.tap(.timerStop); controller.cancel(timer.id) }
                         .buttonStyle(.borderedProminent)
                         .buttonBorderShape(.capsule)
                         .tint(.red)
                 case .running:
-                    CircleButton(systemImage: "pause.fill") { controller.pause(timer.id) }
+                    CircleButton(systemImage: "pause.fill") { Analytics.tap(.timerPause); controller.pause(timer.id) }
                 case .paused:
-                    CircleButton(systemImage: "play.fill") { controller.resume(timer.id) }
+                    CircleButton(systemImage: "play.fill") { Analytics.tap(.timerResume); controller.resume(timer.id) }
                 }
             }
             .padding(.vertical, 4)

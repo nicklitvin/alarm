@@ -46,6 +46,7 @@ final class TimerController {
 
         TimerIntentRunner.handler = { [weak self] action, id in
             guard let self else { return }
+            Analytics.tap(action.analyticsEvent)
             switch action {
             case .pause: self.pause(id)
             case .resume: self.resume(id)

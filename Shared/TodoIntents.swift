@@ -30,6 +30,7 @@ enum TodoIntentRunner {
             await handler(id)
             return
         }
+        WidgetTapCounter.addTodoCheck()
         var todos = TodoStorage.load()
         guard let index = todos.firstIndex(where: { $0.id == id }) else { return }
         todos[index].setDone(!todos[index].isDone)

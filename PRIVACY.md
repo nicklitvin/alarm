@@ -1,13 +1,25 @@
 # Swiss Alarm privacy policy
 
-_Last updated: December 23, 2026_
+_Last updated: December 25, 2026_
 
-Swiss Alarm does not collect, store or share any personal information.
+Swiss Alarm never collects what you write or set. It counts which buttons are used, and shows ads
+from Google unless you remove them.
 
 - **Your data stays on your device.** Alarms, timers, to-dos, notes and pictures you add are saved
   only on your device (and in its own backups on that device). They are never sent to us or to
   anyone else.
-- **No account, no ads, no analytics, no tracking.**
+- **No account.** You never sign in or give us your name or email.
+- **Button counts.** To learn which features are useful, the app counts taps on its buttons, for
+  example "New Alarm was tapped". A count holds the button's fixed name, the time, the app version,
+  the kind of device (such as iPhone) and a random ID made for this installation. It never holds what
+  you type, your labels, your notes, or the times you set. The counts are kept by Mixpanel, and we ask
+  it not to work out your location from your internet address.
+- **Ads.** The iPhone and iPad app shows ads from Google AdMob. To show them, measure them and prevent
+  fraud, Google may collect device identifiers, your internet address (which can give a rough
+  location), and how you interact with ads. The app does not ask for permission to track you across
+  other apps. See [how Google uses this information](https://policies.google.com/technologies/partner-sites).
+- **Removing ads.** You can remove ads with a one-time purchase. Apple handles the payment; we never see
+  your payment details. The app then no longer loads ads.
 - **Update check.** To tell you when a new version is out, the app asks Apple's App Store for the
   latest version number of Swiss Alarm. This request contains no personal information.
 - **Links.** When you tap a link in a note or to-do, it opens in your browser; what that website

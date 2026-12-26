@@ -178,4 +178,22 @@ Simulator with sample data (`AppStore/screenshots.sh`), fills in the App Store l
 `AppStore/en-US` (free, all countries, released as soon as Apple approves it) and, with **submit**
 checked, sends the version in `project.yml` to App Review. The privacy policy and support page are
 `PRIVACY.md` and `SUPPORT.md`. The run summary lists what's left on the App Store Connect website:
-App Privacy ("Data Not Collected") can only be set there, once.
+App Privacy can only be set there (see "Usage counts" and "Ads" below for what to declare).
+
+## Usage counts (Mixpanel)
+
+`Analytics.tap(.someButton)` counts a tap on a button. The names are fixed (`App/Services/AnalyticsEvent.swift`),
+so nothing typed or chosen can be sent. Taps go to the "Swiss Alarm" Mixpanel project in batches and wait on
+the device while offline. Debug builds and screenshot runs send nothing. In App Privacy, declare **Product Interaction**
+and **Device ID** for analytics, not linked to the user and not used for tracking.
+
+## Ads and Remove Ads
+
+`AdSlot` (`App/Ads`) puts a small AdMob banner above the big button on Alarms, Timers, To-Do and Notes. Its X hides
+ads for an hour and offers **Remove Ads**, a non-consumable in-app purchase (`com.nicklitvin.alarm.removeads`).
+The AdMob app and banner IDs are in `App/Info.plist`. Debug and TestFlight builds show Google's test ads, since
+tapping your own live ads can get an AdMob account suspended. The Mac app has no ads.
+
+Before the first release with ads: create the in-app purchase in App Store Connect (it needs the Paid Apps Agreement)
+and submit it with the version, add the Google Mobile Ads SDK's data to App Privacy, and set up a consent message for
+Europe in AdMob under Privacy & messaging. Once the app is live, link its App Store listing in AdMob.

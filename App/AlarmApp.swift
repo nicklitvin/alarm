@@ -43,12 +43,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         NotificationScheduler.registerCategories()
         Task { await TimerNotifications.removeLegacyWarnings() }
         BackgroundRefresh.register()
+        Analytics.start()
+        if !ScreenshotMode.isActive { NoAds.shared.start() }
         _ = TimerController.shared
         _ = AlarmController.shared
         _ = TodoController.shared
 
         // The widget's Dismiss button reaches the alarms through this.
-        AlarmIntentBridge.dismiss = { id in await AlarmController.shared.dismissNextRing(of: id) }
+        AlarmIntentBridge.dismiss = { id in
+            Analytics.tap(.widgetDismissAlarm)
+            await AlarmController.shared.dismissNextRing(of: id)
+        }
         // The Mac app's menu bar item (does nothing on iPhone and iPad).
         MenuBarBridge.install()
         return true
@@ -73,26 +78,32 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         switch response.actionIdentifier {
         case NotificationScheduler.dismissActionID:
             guard let id = (userInfo[NotificationScheduler.alarmIDKey] as? String).flatMap(UUID.init(uuidString:)) else { return }
+            Analytics.tap(.notificationDismissAlarm)
             await AlarmController.shared.dismissNextRing(of: id, referenceDate: response.notification.date)
 
         case TodoReminders.doneActionID:
             guard let id = (userInfo[TodoReminders.todoIDKey] as? String).flatMap(UUID.init(uuidString:)) else { return }
+            Analytics.tap(.notificationTodoDone)
             await TodoController.shared.setDone(true, for: id)
 
         case TodoReminders.snoozeActionID:
             guard let id = (userInfo[TodoReminders.todoIDKey] as? String).flatMap(UUID.init(uuidString:)) else { return }
+            Analytics.tap(.notificationTodoLater)
             await TodoController.shared.snooze(id)
 
         case TodoReminders.snoozeDayActionID:
             guard let id = (userInfo[TodoReminders.todoIDKey] as? String).flatMap(UUID.init(uuidString:)) else { return }
+            Analytics.tap(.notificationTodoTomorrow)
             await TodoController.shared.snoozeToNextDay(id)
 
         case let action where TimerExtendActions.minutesByAction[action] != nil:
             guard let id = (userInfo[TimerExtendActions.timerIDKey] as? String).flatMap(UUID.init(uuidString:)),
                   let minutes = TimerExtendActions.minutesByAction[action] else { return }
+            Analytics.tap(.notificationExtendTimer)
             await TimerController.shared.extend(id, by: TimeInterval(minutes * 60))
 
         case UNNotificationDefaultActionIdentifier:
+            Analytics.tap(.notificationOpen)
             // Tapping opens the app: the alarm heads-up opens the Alarms tab, where the Dismiss
             // card is already showing; a to-do's opens that to-do.
             let todoID = (userInfo[TodoReminders.todoIDKey] as? String).flatMap(UUID.init(uuidString:))

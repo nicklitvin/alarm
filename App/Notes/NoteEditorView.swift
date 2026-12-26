@@ -86,13 +86,14 @@ struct NoteEditorView: View {
                 if bodyEditing {
                 Menu {
                     // Choosing the kind the lines already are turns them back into text.
-                    Button("Numbered List", systemImage: "list.number") { makeList(.numbers) }
-                    Button("Bulleted List", systemImage: "list.bullet") { makeList(.bullets) }
-                    Button("Checklist", systemImage: "checklist") { makeList(.checklist) }
+                    Button("Numbered List", systemImage: "list.number") { Analytics.tap(.editorNumberedList); makeList(.numbers) }
+                    Button("Bulleted List", systemImage: "list.bullet") { Analytics.tap(.editorBulletedList); makeList(.bullets) }
+                    Button("Checklist", systemImage: "checklist") { Analytics.tap(.editorChecklist); makeList(.checklist) }
                     Divider()
                     // A gray box with a copy button (or type /section); choosing it inside one takes
                     // the box away.
                     Button("Section", systemImage: "doc.on.doc") {
+                        Analytics.tap(.editorSection)
                         focus = nil
                         commands.toggleSection()
                     }
@@ -111,6 +112,7 @@ struct NoteEditorView: View {
 
                 if isTyping {
                     Button {
+                        Analytics.tap(.editorDone)
                         dictation.stop()
                         focus = nil
                         bodyEditing = false
@@ -135,13 +137,13 @@ struct NoteEditorView: View {
         .toolbar {
             // Undo and Redo, always there; everything else in one menu.
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { undo() } label: {
+                Button { Analytics.tap(.editorUndo); undo() } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .imageScale(.large) // the same size as the tabs' header buttons
                 }
                 .disabled(!history.canUndo)
                 .accessibilityLabel("Undo")
-                Button { redo() } label: {
+                Button { Analytics.tap(.editorRedo); redo() } label: {
                     Image(systemName: "arrow.uturn.forward")
                         .imageScale(.large)
                 }
@@ -152,15 +154,15 @@ struct NoteEditorView: View {
                 // A menu like the list button's. Its confirmations (Clear, Delete) open once the
                 // menu has closed, so they always show.
                 Menu {
-                    Button("Copy", systemImage: "doc.on.doc") { copyAll() }
+                    Button("Copy", systemImage: "doc.on.doc") { Analytics.tap(.editorCopy); copyAll() }
                         .disabled(title.isEmpty && text.isEmpty)
-                    Button("Cut", systemImage: "scissors") { cutBody() }
+                    Button("Cut", systemImage: "scissors") { Analytics.tap(.editorCut); cutBody() }
                         .disabled(text.isEmpty)
-                    Button("Clear", systemImage: "eraser") { confirmClear = true }
+                    Button("Clear", systemImage: "eraser") { Analytics.tap(.editorClear); confirmClear = true }
                         .disabled(text.isEmpty)
                     Divider()
                     // Destructive: shown in red.
-                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button("Delete", systemImage: "trash", role: .destructive) { Analytics.tap(.editorDelete); confirmDelete = true }
                 } label: {
                     Image(systemName: copied ? "checkmark" : "ellipsis")
                         .imageScale(.large)
@@ -173,17 +175,18 @@ struct NoteEditorView: View {
         }
         // Alerts to confirm Clear and Delete.
         .alert("Clear this note?", isPresented: $confirmClear) {
-            Button("Clear", role: .destructive) { text = "" }
-            Button("Cancel", role: .cancel) {}
+            Button("Clear", role: .destructive) { Analytics.tap(.editorConfirmClear); text = "" }
+            Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
         } message: {
             Text("Everything you wrote is removed. The title stays. Undo brings it back.")
         }
         .alert("Delete this note?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) {
+                Analytics.tap(.editorConfirmDelete)
                 controller.delete(noteID)
                 dismiss()
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
         } message: {
             Text("It stays in Recently Deleted (Notes settings) for 30 days.")
         }
@@ -204,10 +207,11 @@ struct NoteEditorView: View {
                isPresented: Binding(get: { dictation.problem != nil }, set: { if !$0 { dictation.problem = nil } })) {
             if dictation.problem == .notAllowed {
                 Button("Open Settings") {
+                    Analytics.tap(.openSystemSettings)
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
             }
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) { Analytics.tap(.alertOK) }
         } message: {
             Text(dictation.problem == .notAllowed
                  ? "To type notes by voice, turn on Microphone and Speech Recognition for Swiss Alarm in Settings."
@@ -223,6 +227,7 @@ struct NoteEditorView: View {
     /// end), tap again to stop. Red and moving with your voice while it listens.
     private var dictationButton: some View {
         Button {
+            Analytics.tap(dictation.isListening ? .editorVoiceStop : .editorVoiceStart)
             dictation.toggle(onBegin: { commands.beginDictation() }, onText: { commands.dictate($0) })
         } label: {
             ZStack {

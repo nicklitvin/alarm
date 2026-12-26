@@ -33,7 +33,12 @@ struct AlarmListView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                BottomActionButton(title: "New Alarm", systemImage: "plus") { editorTarget = .new }
+                AdSlot {
+                    BottomActionButton(title: "New Alarm", systemImage: "plus") {
+                        Analytics.tap(.alarmNew)
+                        editorTarget = .new
+                    }
+                }
             }
             .task(id: AppNavigation.shared.pendingAlarmID) {
                 // Opened from a chat event: show that alarm.
@@ -94,10 +99,16 @@ struct AlarmListView: View {
                     ForEach(controller.sortedAlarms) { alarm in
                         AlarmRow(alarm: alarm, now: now)
                             .contentShape(Rectangle())
-                            .onTapGesture { editorTarget = .edit(alarm) }
+                            .onTapGesture {
+                                Analytics.tap(.alarmOpen)
+                                editorTarget = .edit(alarm)
+                            }
                             // A red Delete, like the other tabs (onDelete picked up the orange tint).
                             .swipeActions(edge: .trailing) {
-                                Button("Delete", systemImage: "trash", role: .destructive) { controller.delete(alarm.id) }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Analytics.tap(.alarmDelete)
+                                    controller.delete(alarm.id)
+                                }
                                     .tint(.red)
                             }
                     }
@@ -134,9 +145,15 @@ extension AlarmListView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 12)], spacing: 12) {
                     ForEach(controller.sortedAlarms) { alarm in
                         AlarmCard(alarm: alarm, now: now)
-                            .onTapGesture { editorTarget = .edit(alarm) }
+                            .onTapGesture {
+                                Analytics.tap(.alarmOpen)
+                                editorTarget = .edit(alarm)
+                            }
                             .contextMenu {
-                                Button("Delete", systemImage: "trash", role: .destructive) { controller.delete(alarm.id) }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Analytics.tap(.alarmDelete)
+                                    controller.delete(alarm.id)
+                                }
                             }
                     }
                 }
@@ -173,7 +190,10 @@ private struct AlarmCard: View {
                 .minimumScaleFactor(0.7)
                 Toggle("Enabled", isOn: Binding(
                     get: { alarm.isEnabled },
-                    set: { controller.setEnabled($0, for: alarm.id) }
+                    set: {
+                        Analytics.tap(.alarmSwitch)
+                        controller.setEnabled($0, for: alarm.id)
+                    }
                 ))
                 .labelsHidden()
                 .tint(.green)
@@ -233,7 +253,10 @@ private struct AlarmRow: View {
 
             Toggle("Enabled", isOn: Binding(
                 get: { alarm.isEnabled },
-                set: { controller.setEnabled($0, for: alarm.id) }
+                set: {
+                        Analytics.tap(.alarmSwitch)
+                        controller.setEnabled($0, for: alarm.id)
+                    }
             ))
             .labelsHidden()
             .tint(.green)
@@ -284,6 +307,7 @@ private struct SoonAlarmCard: View {
             Spacer(minLength: 0)
 
             Button {
+                Analytics.tap(.alarmDismiss)
                 isWorking = true
                 Task {
                     await controller.dismissNextRing(of: item.alarm.id)
@@ -323,6 +347,7 @@ private struct PermissionBanner: View {
                 .foregroundStyle(.secondary)
             if showsSettingsButton {
                 Button("Open Settings") {
+                    Analytics.tap(.openSystemSettings)
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
                 .font(.subheadline.weight(.semibold))

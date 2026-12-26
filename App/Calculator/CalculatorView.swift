@@ -105,6 +105,7 @@ struct CalculatorView: View {
     private func keyButton(_ key: CalculatorKey) -> some View {
         let style = style(for: key)
         return Button {
+            Analytics.tap(key.analyticsEvent)
             calculator.press(key)
             presses += 1
         } label: {
@@ -180,6 +181,7 @@ struct CalculatorView: View {
 
     private func copy() {
         guard !calculator.isError else { return }
+        Analytics.tap(.calculatorCopy)
         UIPasteboard.general.string = calculator.copyText
         copied = true
         Task {

@@ -7,6 +7,7 @@ struct DataSection: View {
         Section {
             NavigationLink {
                 BackupsView()
+                    .countsOpening(.aboutBackups)
             } label: {
                 Label("Backups", systemImage: "clock.arrow.circlepath")
             }
@@ -27,7 +28,7 @@ struct BackupsView: View {
         List {
             Section {
                 ForEach(backups) { backup in
-                    Button { chosen = backup } label: {
+                    Button { Analytics.tap(.backupOpen); chosen = backup } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(backup.date.formatted(date: .abbreviated, time: .shortened))
                                 .font(.body.weight(.medium))
@@ -57,16 +58,17 @@ struct BackupsView: View {
             get: { chosen != nil }, set: { if !$0 { chosen = nil } }
         ), presenting: chosen) { backup in
             Button("Restore") {
+                Analytics.tap(.backupRestore)
                 Backups.restore(backup)
                 restored = true
                 reload()
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
         } message: { backup in
             Text("\(backup.date.formatted(date: .abbreviated, time: .shortened)): \(backup.summary.text). Your current data is backed up first.")
         }
         .alert("Backup Restored", isPresented: $restored) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) { Analytics.tap(.alertOK) }
         } message: {
             Text("Your alarms, to-dos and notes are back as they were.")
         }

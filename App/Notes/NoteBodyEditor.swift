@@ -104,6 +104,7 @@ final class ChecklistTextView: LinkTextView {
             button.accessibilityLabel = "Copy"
             button.addAction(UIAction { [weak self, weak button] _ in
                 guard let self, let button else { return }
+                Analytics.tap(.editorCopySection)
                 self.copySection(button.tag)
             }, for: .primaryActionTriggered)
             addSubview(button)
@@ -742,6 +743,7 @@ struct NoteBodyEditor: UIViewRepresentable {
             }
             guard let textView, let lineStart = boxLine(at: recognizer.location(in: textView), in: textView),
                   let newText = NoteChecklist.toggleItem(in: textView.text, at: lineStart) else { return }
+            Analytics.tap(.editorCheckbox)
             let selection = textView.selectedRange
             textView.text = newText
             textView.selectedRange = selection // same length, so the cursor stays put
@@ -845,9 +847,11 @@ extension ChecklistTextView: UIContextMenuInteractionDelegate {
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             UIMenu(children: [
                 UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
+                    Analytics.tap(.editorCopyPicture)
                     UIPasteboard.general.image = image
                 },
                 UIAction(title: "Delete", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
+                    Analytics.tap(.editorDeletePicture)
                     self?.onDeletePicture?(index)
                 },
             ])

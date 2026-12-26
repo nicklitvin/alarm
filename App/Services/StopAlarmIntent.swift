@@ -21,6 +21,7 @@ struct StopAlarmIntent: LiveActivityIntent {
     init(alarmID: UUID) { self.alarmID = alarmID.uuidString }
 
     func perform() async throws -> some IntentResult {
+        Analytics.tap(.ringingStop)
         #if !targetEnvironment(macCatalyst)
         if let id = UUID(uuidString: alarmID) {
             try? AlarmManager.shared.stop(id: id)

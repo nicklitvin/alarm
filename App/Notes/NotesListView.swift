@@ -37,7 +37,11 @@ struct NotesListView: View {
                 }
                 .background(Color(.systemGroupedBackground))
             } else {
-                NavigationStack(path: $path) {
+                NavigationStack(path: Binding(get: { path }, set: { new in
+                    // Only taps come through here: notes opened by a link or New Note set `path`.
+                    if new.count > path.count { Analytics.tap(.noteOpen) }
+                    path = new
+                })) {
                     notesColumn
                         .navigationDestination(for: UUID.self) { id in
                             NoteEditorView(noteID: id)
@@ -123,8 +127,11 @@ struct NotesListView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            BottomActionButton(title: "New Note", systemImage: "square.and.pencil") {
-                open(controller.add().id)
+            AdSlot {
+                BottomActionButton(title: "New Note", systemImage: "square.and.pencil") {
+                    Analytics.tap(.noteNew)
+                    open(controller.add().id)
+                }
             }
         }
         // No list-wide animation: notes re-sort while you edit one, and animating that
@@ -147,7 +154,10 @@ struct NotesListView: View {
         Group {
             if horizontalSizeClass == .regular {
                 // Wide layout: tapping shows the note beside the list; the open one is highlighted.
-                Button { selection = note.id } label: {
+                Button {
+                    Analytics.tap(.noteOpen)
+                    selection = note.id
+                } label: {
                     NoteRow(note: note, hit: hits[note.id])
                         .contentShape(Rectangle())
                 }
@@ -161,12 +171,16 @@ struct NotesListView: View {
         }
         .swipeActions(edge: .leading) {
             Button(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") {
+                Analytics.tap(note.isPinned ? .noteUnpin : .notePin)
                 withAnimation(.snappy) { controller.setPinned(!note.isPinned, for: note.id) }
             }
             .tint(.orange)
         }
         .swipeActions(edge: .trailing) {
-            Button("Delete", systemImage: "trash", role: .destructive) { controller.delete(note.id) }
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                Analytics.tap(.noteDelete)
+                controller.delete(note.id)
+            }
                 .tint(.red)
         }
     }
@@ -175,15 +189,21 @@ struct NotesListView: View {
 /// Rounded search field under the Notes title.
 private struct SearchField: View {
     @Binding var text: String
+    @FocusState private var isSearching: Bool
 
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Search Notes", text: $text)
+                .focused($isSearching)
+                .onChange(of: isSearching) { _, now in
+                    if now { Analytics.tap(.notesSearch) } // that you searched, never what for
+                }
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             if !text.isEmpty {
                 Button {
+                    Analytics.tap(.notesSearchClear)
                     text = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)

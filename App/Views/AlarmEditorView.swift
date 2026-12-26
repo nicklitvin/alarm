@@ -46,7 +46,7 @@ struct AlarmEditorView: View {
                 // Only when editing an alarm that rings once (not in New Alarm).
                 if !isNew && draft.weekdays.isEmpty {
                     Section {
-                        Toggle("Delete After It Rings", isOn: $draft.deletesAfterRinging)
+                        Toggle("Delete After It Rings", isOn: $draft.deletesAfterRinging.counting(.alarmEditorDeleteAfterRinging))
                     } footer: {
                         Text(draft.deletesAfterRinging
                              ? "Rings once, then it's removed from your alarms."
@@ -64,6 +64,7 @@ struct AlarmEditorView: View {
                     }
                     NavigationLink {
                         AlarmSoundPicker(selection: $draft.sound)
+                            .countsOpening(.alarmEditorSound)
                     } label: {
                         LabeledContent("Sound", value: draft.sound.name)
                     }
@@ -72,6 +73,7 @@ struct AlarmEditorView: View {
                 if !isNew {
                     Section {
                         Button("Delete Alarm", role: .destructive) {
+                            Analytics.tap(.alarmEditorDelete)
                             controller.delete(draft.id)
                             dismiss()
                         }
@@ -104,6 +106,7 @@ struct AlarmEditorView: View {
     }
 
     private func save() {
+        Analytics.tap(isNew ? .alarmEditorAdd : .alarmEditorSave)
         let components = Calendar.current.dateComponents([.hour, .minute], from: time)
         draft.hour = components.hour ?? 0
         draft.minute = components.minute ?? 0
@@ -121,6 +124,7 @@ struct WeekdayPicker: View {
             ForEach(Weekday.localeOrdered) { day in
                 let isOn = selection.contains(day)
                 Button {
+                    Analytics.tap(.alarmEditorRepeatDay)
                     withAnimation(.snappy(duration: 0.2)) {
                         if isOn { selection.remove(day) } else { selection.insert(day) }
                     }
@@ -150,6 +154,7 @@ struct AlarmSoundPicker: View {
         List {
             ForEach(AlarmSound.allCases) { sound in
                 Button {
+                    Analytics.tap(.alarmEditorPickSound)
                     selection = sound
                     preview(sound)
                 } label: {

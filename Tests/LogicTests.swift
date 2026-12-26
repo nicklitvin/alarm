@@ -712,5 +712,26 @@ do {
           "no space before punctuation")
 }
 
+// MARK: - Usage counts
+
+do {
+    let names = AnalyticsEvent.allCases.map(\.rawValue)
+    check(Set(names).count == names.count, "every button has its own name")
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let old = AnalyticsTap(.alarmNew, time: start.addingTimeInterval(-5 * 86_400), id: "old")
+    let fresh = AnalyticsTap(.timerNew, time: start, id: "fresh")
+    check(AnalyticsPayload.stillUseful([old, fresh], now: start) == [fresh], "taps too old for Mixpanel are dropped")
+    let many = (0..<1_200).map { AnalyticsTap(.alarmNew, time: start, id: "\($0)") }
+    check(AnalyticsPayload.stillUseful(many, now: start).first?.id == "200", "only the newest taps wait")
+    let body = try AnalyticsPayload.body([fresh], token: "t", installID: "i", version: "1.0", device: "iPhone")
+    let sent = try JSONSerialization.jsonObject(with: body) as? [[String: Any]]
+    let properties = sent?.first?["properties"] as? [String: Any]
+    check(sent?.first?["event"] as? String == AnalyticsEvent.timerNew.rawValue, "sends the button's name")
+    check(Set(properties.map { Array($0.keys) } ?? []) == ["token", "time", "distinct_id", "$insert_id", "app_version", "device"],
+          "sends nothing else about you")
+    check(AnalyticsPayload.isSettled(status: 200) && AnalyticsPayload.isSettled(status: 400), "sent or refused: done")
+    check(![nil, 408, 429, 503].contains { AnalyticsPayload.isSettled(status: $0) }, "try again later")
+}
+
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

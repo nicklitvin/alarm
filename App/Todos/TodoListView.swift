@@ -40,7 +40,12 @@ struct TodoListView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if focus == nil {
-                    BottomActionButton(title: "New To-Do", systemImage: "plus") { addingNew = true }
+                    AdSlot {
+                        BottomActionButton(title: "New To-Do", systemImage: "plus") {
+                            Analytics.tap(.todoNew)
+                            addingNew = true
+                        }
+                    }
                         .transition(.opacity)
                 }
             }
@@ -139,6 +144,7 @@ struct TodoListView: View {
             row(todo, now: now)
         }
         .onMove { source, destination in
+            Analytics.tap(.todoReorder)
             controller.moveUndated(from: source, to: destination)
         }
     }
@@ -151,7 +157,7 @@ struct TodoListView: View {
                     row(todo, now: now)  // same size as open to-dos
                 }
             } header: {
-                sectionHeader("Completed") { withAnimation { controller.clearCompleted() } }
+                sectionHeader("Completed") { Analytics.tap(.todoClearCompleted); withAnimation { controller.clearCompleted() } }
             }
         }
     }
@@ -202,18 +208,22 @@ struct TodoListView: View {
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 7, leading: 20, bottom: 7, trailing: 16))
         .swipeActions(edge: .trailing) {
-            Button("Delete", systemImage: "trash", role: .destructive) { controller.delete(todo.id) }
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                Analytics.tap(.todoDelete)
+                controller.delete(todo.id)
+            }
                 .tint(.red) // red like the other tabs (the app's orange tint would win otherwise)
             // Later, like the reminder's notification buttons.
             if !todo.isDone {
-                Button("Tomorrow", systemImage: "sunrise") { Task { await controller.snoozeToNextDay(todo.id) } }
+                Button("Tomorrow", systemImage: "sunrise") { Analytics.tap(.todoSwipeTomorrow); Task { await controller.snoozeToNextDay(todo.id) } }
                     .tint(.indigo)
-                Button("1 Hour", systemImage: "clock.arrow.circlepath") { Task { await controller.snooze(todo.id) } }
+                Button("1 Hour", systemImage: "clock.arrow.circlepath") { Analytics.tap(.todoSwipeOneHour); Task { await controller.snooze(todo.id) } }
                     .tint(.orange)
             }
         }
         .swipeActions(edge: .leading) {
             Button(todo.isDone ? "Undo" : "Done", systemImage: todo.isDone ? "arrow.uturn.backward" : "checkmark") {
+                Analytics.tap(.todoSwipeDone)
                 Task { await controller.toggle(todo.id) }
             }
             .tint(.orange)
@@ -261,6 +271,7 @@ private struct TodoRow: View {
         // known height (the circle's box is the first line's height plus a little).
         HStack(alignment: .top, spacing: 12) {
             Button {
+                Analytics.tap(.todoCheckbox)
                 Task { await controller.toggle(todo.id) }
             } label: {
                 Image(systemName: todo.isDone ? "checkmark.circle.fill" : "circle")
@@ -291,7 +302,10 @@ private struct TodoRow: View {
 
                 if let due = todo.due, !todo.isDone {
                     // Tapping the time opens just the deadline, in a small sheet.
-                    Button(action: onShowDue) {
+                    Button {
+                        Analytics.tap(.todoOpenDeadline)
+                        onShowDue()
+                    } label: {
                         // Icon right next to the time (a Label leaves a wide gap).
                         HStack(spacing: 3) {
                             Image(systemName: overdue ? "exclamationmark.circle.fill" : "clock")
@@ -310,6 +324,7 @@ private struct TodoRow: View {
 
             if isEditing {
                 Button {
+                    Analytics.tap(.todoCalendarButton)
                     commit()
                     onShowDue()
                 } label: {
@@ -383,7 +398,7 @@ private struct NewTodoSheet: View {
                 }
 
                 Section {
-                    Toggle("Deadline", isOn: $hasDeadline.animation(.snappy))
+                    Toggle("Deadline", isOn: $hasDeadline.counting(.newTodoDeadline).animation(.snappy))
                     if hasDeadline {
                         TimeOfDayChips(date: $deadline)
                             .padding(.vertical, 4)
@@ -408,6 +423,7 @@ private struct NewTodoSheet: View {
 
     private func add() {
         guard canAdd else { return }
+        Analytics.tap(.newTodoAdd)
         // Web addresses become links (shown as a blue "link" in the list).
         controller.add(title: LinkText.linkify(title), details: LinkText.linkify(details), due: hasDeadline ? deadline : nil)
         dismiss()
@@ -420,8 +436,9 @@ struct DueSheet: View {
     @Environment(TodoController.self) private var controller
     @Environment(\.dismiss) private var dismiss
 
-    private func laterButton(_ title: String, systemImage: String, action: @escaping () async -> Void) -> some View {
+    private func laterButton(_ title: String, systemImage: String, event: AnalyticsEvent, action: @escaping () async -> Void) -> some View {
         Button {
+            Analytics.tap(event)
             Task {
                 await action()
                 dismiss()
@@ -457,8 +474,8 @@ struct DueSheet: View {
             // Remind me later, like the reminder's notification buttons.
             Section {
                 HStack(spacing: 6) {
-                    laterButton("In 1 Hour", systemImage: "clock.arrow.circlepath") { await controller.snooze(todo.id) }
-                    laterButton("Tomorrow", systemImage: "sunrise") { await controller.snoozeToNextDay(todo.id) }
+                    laterButton("In 1 Hour", systemImage: "clock.arrow.circlepath", event: .deadlineOneHour) { await controller.snooze(todo.id) }
+                    laterButton("Tomorrow", systemImage: "sunrise", event: .deadlineTomorrow) { await controller.snoozeToNextDay(todo.id) }
                 }
                 .padding(.vertical, 4)
             } header: {
@@ -471,6 +488,7 @@ struct DueSheet: View {
             if controller.todos.first(where: { $0.id == todo.id })?.due != nil {
                 Section {
                     Button("Remove Deadline") {
+                        Analytics.tap(.deadlineRemove)
                         guard var current = controller.todos.first(where: { $0.id == todo.id }) else { return }
                         current.due = nil
                         controller.update(current)
@@ -498,12 +516,12 @@ struct DeadlineDateTimeRows: View {
             Text("Date")
             Spacer()
             IntervalDatePicker(selection: $date, mode: .date, style: .compact,
-                               minimumDate: Calendar.current.startOfDay(for: .now))
+                               minimumDate: Calendar.current.startOfDay(for: .now), event: .deadlineDate)
         }
         HStack {
             Text("Time")
             Spacer()
-            IntervalDatePicker(selection: $date, mode: .time, style: .compact, minuteInterval: 5)
+            IntervalDatePicker(selection: $date, mode: .time, style: .compact, minuteInterval: 5, event: .deadlineTime)
         }
     }
 }
@@ -520,6 +538,7 @@ struct TimeOfDayChips: View {
             ForEach(options) { option in
                 let isSelected = option == selected
                 Button {
+                    Analytics.tap(.deadlineQuickTime)
                     date = option.apply(to: date)
                 } label: {
                     Text(option.label)
