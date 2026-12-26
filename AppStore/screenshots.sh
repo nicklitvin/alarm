@@ -44,8 +44,10 @@ shoot() { # device-id folder
   mkdir -p "$dir"
   xcrun simctl boot "$id" 2>/dev/null || true
   xcrun simctl bootstatus "$id" -b
-  xcrun simctl status_bar "$id" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
-    --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+  # The iPad's status bar says AM or PM, so its evening shots need a full date.
+  clock() { xcrun simctl status_bar "$id" override --time "$1" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+    --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100; }
+  if [ "$2" = ipad ]; then clock "$(date +%Y-%m-%d)T21:41:00$(date +%z | sed "s/..$/:&/")"; else clock "9:41"; fi
   xcrun simctl ui "$id" appearance light
   xcrun simctl install "$id" "$app"
   # Each screen is a fresh launch that starts on it (-AlarmieScreen): opening a link from
@@ -55,15 +57,16 @@ shoot() { # device-id folder
   # `evening` makes it 9:41 PM for the app (its time zone, for this launch only), so the 6:45 AM
   # alarm is 9 hours away and can be skipped; otherwise it's 9:41 AM, like the status bar.
   snap() { # screen file morning|evening [launch argument]
-    local try want=581 utc offset sign=+
+    local try want=581 utc offset sign=+ zone
     [ "$3" = evening ] && want=1301
     for try in 1 2 3 4; do
       utc=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
       offset=$(((want - utc + 2160) % 1440 - 720))
       sign=+; [ "$offset" -lt 0 ] && { sign=-; offset=$((-offset)); }
-      export SIMCTL_CHILD_TZ; SIMCTL_CHILD_TZ=$(printf 'GMT%s%02d%02d' "$sign" $((offset / 60)) $((offset % 60)))
+      # Only for this launch, never exported: a Simulator booted with it keeps it for every app.
+      zone=$(printf 'GMT%s%02d%02d' "$sign" $((offset / 60)) $((offset % 60)))
       xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
-      xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1" ${4:+"$4"}
+      SIMCTL_CHILD_TZ=$zone xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1" ${4:+"$4"}
       sleep $((10 + try * 4))
       xcrun simctl io "$id" screenshot "$dir/$2.png"
       [ "$(stat -f %z "$dir/$2.png")" -gt 150000 ] && return 0
@@ -79,6 +82,7 @@ shoot() { # device-id folder
   xcrun simctl ui "$id" appearance dark
   snap alarms 02-skipped evening -AlarmieSkipNext
   xcrun simctl ui "$id" appearance light
+  clock "9:41"
   snap timers 03-timers morning
   snap todos 04-todos morning
   snap "note/$note" 05-note morning
