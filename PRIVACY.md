@@ -16,7 +16,7 @@ from Google unless you remove them.
   it not to work out your location from your internet address.
 - **Ads.** The iPhone and iPad app shows ads from Google AdMob. To show them, measure them and prevent
   fraud, Google may collect device identifiers, your internet address (which can give a rough
-  location), and how you interact with ads. The app does not ask for permission to track you across
+  location), how you interact with ads, and crash and performance data. The app does not ask for permission to track you across
   other apps. In the EU, UK and Switzerland it asks for your consent before it loads any ads, and you can
   change your answer in settings, under Ad Privacy Choices. See [how Google uses this information](https://policies.google.com/technologies/partner-sites).
 - **Removing ads.** You can remove ads with a one-time purchase. Apple handles the payment; we never see
