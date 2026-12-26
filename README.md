@@ -186,8 +186,7 @@ To only look at the screenshots, `.github/workflows/screenshots.yml` takes them 
 
 `Analytics.tap(.someButton)` counts a tap on a button. The names are fixed (`App/Services/AnalyticsEvent.swift`),
 so nothing typed or chosen can be sent. Taps go to the "Swiss Alarm" Mixpanel project in batches and wait on
-the device while offline. Debug builds and screenshot runs send nothing. In App Privacy, declare **Product Interaction**
-and **Device ID** for analytics, not linked to the user and not used for tracking.
+the device while offline. Debug builds and screenshot runs send nothing.
 
 ## Ads and Remove Ads
 
@@ -196,8 +195,11 @@ and **Device ID** for analytics, not linked to the user and not used for trackin
 The AdMob app and native ad unit IDs are in `App/Info.plist`. Debug and TestFlight builds show Google's test ads, since
 tapping your own live ads can get an AdMob account suspended. The Mac app has no ads.
 
-Before the first release with ads: submit the in-app purchase with the version (it's a draft in App Store Connect and
-still needs a review screenshot) and add the Google Mobile Ads SDK's data to App Privacy.
+App Privacy (set December 26, 2026) covers both the ads and the button counts, from the SDK's own privacy manifest:
+Coarse Location, Device ID, Product Interaction and Advertising Data are linked to the user; Crash, Performance and Other
+Diagnostic Data are not. Nothing is used for tracking, since the app never asks for the advertising ID; that answer has to
+change if it ever does. The first in-app purchase has to be in the same review submission as an app version. Its review
+picture comes from `.github/workflows/purchase-screenshot.yml`.
 
 `AdConsent` asks for consent before any ads load in the EU, UK and Switzerland, with the message set up in AdMob under
 Privacy & messaging. No ads load anywhere while that message is unpublished. `web/public/app-ads.txt` only counts once the
