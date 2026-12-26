@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.51.3",
+      "build": 114,
+      "date": "2026-12-25",
+      "title": "Quieter Empty Widget",
+      "notes": [
+        "When the Up Next widget has nothing to show, it now has a big sleepy zzz in the middle."
+      ]
+    },
+    {
       "version": "1.51.2",
       "build": 113,
       "date": "2026-12-25",

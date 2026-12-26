@@ -121,15 +121,19 @@ struct UpNextWidgetView: View {
                     }
                     // Quick, not floaty: a checked-off row slides away and the rest move up fast.
                     .animation(.snappy(duration: 0.25), value: shown.map(\.id))
-                    if layout.alarm == nil && shown.isEmpty {
-                        Text("Nothing coming up")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(height: line)
-                    }
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .overlay {
+                    // Nothing to show: the Next Alarm widget's zzz, in the middle of the space.
+                    if layout.alarm == nil && shown.isEmpty {
+                        Image(systemName: "zzz")
+                            .font(.system(size: 56, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .widgetAccentable()
+                            .accessibilityLabel("Nothing coming up")
+                    }
+                }
                 .padding(.vertical, -Self.rowBleed)
             }
         }

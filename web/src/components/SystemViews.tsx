@@ -231,7 +231,8 @@ function UpNextSplit({ size }: { size: 'medium' | 'large' }) {
     )
   }
   others.slice(0, lines - rows.length).forEach((item) => rows.push(<div className="split-row" key={keyOf(item)}><Row item={item} single /></div>))
-  if (rows.length === 0) rows.push(<div className="split-row muted" key="none" style={{ fontSize: 14 }}>Nothing coming up</div>)
+  // Nothing to show: the Next Alarm widget's zzz, in the middle of the space.
+  if (rows.length === 0) rows.push(<div key="none" style={{ gridRow: '1 / -1', placeSelf: 'center' }}><Zzz size={72} muted /></div>)
   return (
     <div className={`widget upnext ${size} split`} onClick={() => open({ tab: 'todos' })}>
       <div className="split-left">
