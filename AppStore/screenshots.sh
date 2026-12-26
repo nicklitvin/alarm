@@ -47,7 +47,14 @@ shoot() { # device-id folder
   # The iPad's status bar says AM or PM, so its evening shots need a full date.
   clock() { xcrun simctl status_bar "$id" override --time "$1" --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100; }
-  if [ "$2" = ipad ]; then clock "$(date +%Y-%m-%d)T21:41:00$(date +%z | sed "s/..$/:&/")"; else clock "9:41"; fi
+  clock "9:41"
+  if [ "$2" = ipad ]; then
+    # Which spelling simctl takes differs between Xcode versions; "9:41" (AM) stays if none works.
+    local day time; day=$(date +%Y-%m-%d)
+    for time in "${day}T21:41:00.000$(date +%z | sed 's/..$/:&/')" "${day}T21:41:00.000Z" "${day}T21:41:00Z" "9:41 PM"; do
+      clock "$time" 2>/dev/null && { echo "iPad evening clock: $time"; break; }
+    done
+  fi
   xcrun simctl ui "$id" appearance light
   xcrun simctl install "$id" "$app"
   # Each screen is a fresh launch that starts on it (-AlarmieScreen): opening a link from
