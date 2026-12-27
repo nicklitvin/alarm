@@ -10,8 +10,10 @@ final class ReviewTests: XCTestCase {
     private func launch(screen: String = "alarms", moments: Int = 3) {
         let now = Date().timeIntervalSinceReferenceDate
         let timing = "{\"firstUse\":\(now - 30 * 86_400),\"moments\":\(moments),\"readyAt\":\(now),\"asks\":0,\"isDone\":false}"
+        // In quotes: a launch value that starts with a brace would arrive as a dictionary, not as text.
+        let quoted = "\"" + timing.replacingOccurrences(of: "\"", with: "\\\"") + "\""
         app = XCUIApplication()
-        app.launchArguments = ["-AlarmieScreenshots", "-AlarmieScreen", screen, "-review.timing", timing]
+        app.launchArguments = ["-AlarmieScreenshots", "-AlarmieScreen", screen, "-review.timing", quoted]
         app.launch()
     }
 
@@ -23,12 +25,41 @@ final class ReviewTests: XCTestCase {
         try XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
     }
 
+    private func waitForQuestion(_ seconds: TimeInterval) throws {
+        let came = question.waitForExistence(timeout: seconds)
+        if !came { try shoot("0-no-question \(name)") }
+        XCTAssertTrue(came, "it never came up")
+        sleep(1)
+    }
+
+    /// No shortcut: someone who already used the app changes three notes, then leaves it alone.
+    func testAfterThreeNotes() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "notes open beside the list there")
+        app = XCUIApplication()
+        app.launchArguments = ["-AlarmieScreenshots", "-AlarmieScreen", "notes", "-updates.lastSeenVersion", "1.54.0", "-review.timing", "none"]
+        app.launch()
+        for title in ["Recipe ideas", "Gift list", "Books to read"] {
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30), title)
+            row.tap()
+            let editor = app.textViews.allElementsBoundByIndex.last ?? app.textViews.firstMatch
+            XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 10))
+            editor.tap()
+            app.typeText(" and more")
+            app.buttons["Done"].firstMatch.tap()
+            XCTAssertFalse(question.exists, "came up over a note")
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        XCTAssertFalse(question.waitForExistence(timeout: 15), "came up right after the last note")
+        try waitForQuestion(60)
+        try shoot("5-after-three-notes")
+    }
+
     func testFeedback() throws {
         launch()
         XCTAssertTrue(app.buttons["New Alarm"].firstMatch.waitForExistence(timeout: 30))
         XCTAssertFalse(question.exists, "came up right at launch")
-        XCTAssertTrue(question.waitForExistence(timeout: 30))
-        sleep(1)
+        try waitForQuestion(30)
         try shoot("1-question")
         app.buttons["Not Really"].tap()
         let box = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "What didn't you like?")).firstMatch
@@ -47,7 +78,7 @@ final class ReviewTests: XCTestCase {
 
     func testYes() throws {
         launch()
-        XCTAssertTrue(question.waitForExistence(timeout: 40))
+        try waitForQuestion(40)
         app.buttons["Yes, I Like It"].tap()
         sleep(4)
         try shoot("4-apple-rating") // Apple's own pop-up
