@@ -188,6 +188,9 @@ listing changes, change the others too. The app itself is in English, and each t
 To only look at the screenshots, `.github/workflows/screenshots.yml` takes them without touching App Store Connect
 (on every push that changes them; download the "screenshots" artifact).
 
+`node AppStore/header.mjs` draws the picture for the top of the product page and for search results (iOS 27
+and later), one per language, into `AppStore/header/` (not committed). Nothing uploads it: add it by hand in App Store Connect.
+
 ## Usage counts (Mixpanel)
 
 `Analytics.tap(.someButton)` counts a tap on a button. The names are fixed (`App/Services/AnalyticsEvent.swift`),
