@@ -1,0 +1,26 @@
+{
+  "01-skip": [
+    "Bỏ qua báo thức trước khi reo",
+    "Dậy sớm? Để mọi người ngủ tiếp."
+  ],
+  "02-skipped": [
+    "Chỉ một lần đó",
+    "Các ngày khác vẫn reo như thường."
+  ],
+  "03-timers": [
+    "Hẹn giờ bằng một chạm",
+    "Thêm bấm giờ có tính vòng."
+  ],
+  "04-todos": [
+    "Việc cần làm có nhắc nhở",
+    "Chọn hạn chót bằng một chạm."
+  ],
+  "05-note": [
+    "Ghi chú và danh sách",
+    "Gõ, hoặc chỉ cần nói."
+  ],
+  "06-calculator": [
+    "Có cả máy tính",
+    "Tất cả trong một ứng dụng."
+  ]
+}

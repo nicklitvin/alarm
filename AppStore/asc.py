@@ -4,11 +4,13 @@
 Uses the App Store Connect API with the key in ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_PATH. It:
   - creates (or reuses) the App Store version for the version in project.yml, released right after
     approval;
-  - fills in the listing from AppStore/en-US (subtitle, description, keywords, promotional text,
-    support and privacy policy links), the category, the age rating (4+: no objectionable content),
-    and Free in every country;
+  - fills in the listing in every language that has a folder in AppStore (name, subtitle, description,
+    keywords, promotional text, support and privacy policy links; what a folder lacks comes from
+    en-US), the category, the age rating (4+: no objectionable content), and Free in every country;
   - attaches the newest processed build of that version;
-  - uploads the screenshots in AppStore/screenshots (iphone/, iphone-medium/, ipad/), replacing old ones;
+  - uploads the screenshots in AppStore/screenshots (iphone/, iphone-medium/, ipad/), replacing old ones,
+    and each language's own (<language>/iphone, <language>/ipad); a language without any shows the
+    English ones;
   - fills in App Review contact details that are still empty (REVIEW_* environment variables);
   - with --submit, submits the version for review.
 
@@ -34,8 +36,7 @@ SITE = "https://alarm-five-theta.vercel.app"
 SUPPORT_URL = f"{SITE}/support.html"
 PRIVACY_URL = f"{SITE}/privacy.html"
 LOCALE = "en-US"
-# The name on the App Store (at most 30 characters, and no other app may already use it).
-APP_NAME = (ROOT / "AppStore" / LOCALE / "name.txt").read_text().strip()
+LOCALES = [LOCALE] + sorted(p.parent.name for p in (ROOT / "AppStore").glob("*/name.txt") if p.parent.name != LOCALE)
 SCREENSHOT_TYPES = {"iphone": "APP_IPHONE_67", "iphone-medium": "APP_IPHONE_61", "ipad": "APP_IPAD_PRO_3GEN_129"}
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 
@@ -116,9 +117,21 @@ def rel(type_, id_):
     return {"data": {"type": type_, "id": id_}}
 
 
-def text(name):
-    path = ROOT / "AppStore" / LOCALE / f"{name}.txt"
-    return path.read_text().strip() if path.exists() else None
+def text(name, locale=LOCALE):
+    path = ROOT / "AppStore" / locale / f"{name}.txt"
+    if not path.exists():
+        path = ROOT / "AppStore" / LOCALE / f"{name}.txt"
+    return path.read_text(encoding="utf-8").strip() if path.exists() else None
+
+
+def within_bytes(keywords, limit=100):
+    """The first keywords that fit in `limit` bytes."""
+    kept = []
+    for word in keywords.split(","):
+        if len(",".join(kept + [word]).encode()) > limit:
+            break
+        kept.append(word)
+    return ",".join(kept)
 
 
 def project_version():
@@ -162,18 +175,33 @@ def app_store_version(api, app, version):
 
 
 def listing(api, version):
-    locs = api.all(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
-    loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
-    attributes = {"description": text("description"), "keywords": text("keywords"),
-                  "promotionalText": text("promotional_text"), "supportUrl": SUPPORT_URL, "marketingUrl": SITE}
-    attributes = {k: v for k, v in attributes.items() if v}
-    if loc:
-        api.patch("appStoreVersionLocalizations", loc["id"], attributes)
-    else:
-        loc = api.create("appStoreVersionLocalizations", {"locale": LOCALE, **attributes},
-                         {"appStoreVersion": rel("appStoreVersions", version["id"])})
-    log("Listing text set (description, keywords, promotional text, support link).")
-    return loc
+    """The text of every language. Returns each language's localization, English first."""
+    existing = {l["attributes"]["locale"]: l
+                for l in api.all(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")}
+    locs = {}
+    for locale in LOCALES:
+        attributes = {"description": text("description", locale), "keywords": text("keywords", locale),
+                      "promotionalText": text("promotional_text", locale), "supportUrl": SUPPORT_URL, "marketingUrl": SITE}
+        attributes = {k: v for k, v in attributes.items() if v}
+
+        def save():
+            if locale in existing:
+                api.patch("appStoreVersionLocalizations", existing[locale]["id"], attributes)
+                return existing[locale]
+            return api.create("appStoreVersionLocalizations", {"locale": locale, **attributes},
+                              {"appStoreVersion": rel("appStoreVersions", version["id"])})
+        try:
+            locs[locale] = save()
+        except APIError as e:
+            # Apple's help says both "100 characters" and "100 bytes"; it matters outside the Latin alphabet.
+            shorter = within_bytes(attributes["keywords"])
+            if "keywords" not in str(e.errors).lower() or shorter == attributes["keywords"]:
+                raise
+            attributes["keywords"] = shorter
+            locs[locale] = save()
+            log(f"  ({locale}: keywords cut to 100 bytes)")
+    log(f"Listing text set in {len(locs)} languages: {', '.join(locs)}.")
+    return locs
 
 
 def app_info(api, app):
@@ -184,23 +212,25 @@ def app_info(api, app):
         "primaryCategory": rel("appCategories", "PRODUCTIVITY"),
         "secondaryCategory": rel("appCategories", "UTILITIES"),
     })
-    locs = api.all(f"/v1/appInfos/{info['id']}/appInfoLocalizations")
-    loc = next((l for l in locs if l["attributes"]["locale"] == LOCALE), None)
-    attributes = {"subtitle": text("subtitle"), "privacyPolicyUrl": PRIVACY_URL}
-    if loc:
-        api.patch("appInfoLocalizations", loc["id"], attributes)
-    else:
-        loc = api.create("appInfoLocalizations", {"locale": LOCALE, "name": APP_NAME, **attributes},
-                         {"appInfo": rel("appInfos", info["id"])})
-    log("Category (Productivity, Utilities), subtitle and privacy policy link set.")
-    # The name separately: if another app already has it, say so and carry on with the rest.
-    if loc["attributes"].get("name") != APP_NAME:
+    locs = {l["attributes"]["locale"]: l for l in api.all(f"/v1/appInfos/{info['id']}/appInfoLocalizations")}
+    for locale in LOCALES:
+        # At most 30 characters, and no other app may already use it.
+        name = text("name", locale)
+        attributes = {"subtitle": text("subtitle", locale), "privacyPolicyUrl": PRIVACY_URL}
+        loc = locs.get(locale)
         try:
-            api.patch("appInfoLocalizations", loc["id"], {"name": APP_NAME})
-            log(f"App Store name set: {APP_NAME}.")
+            if not loc:
+                api.create("appInfoLocalizations", {"locale": locale, "name": name, **attributes},
+                           {"appInfo": rel("appInfos", info["id"])})
+                continue
+            api.patch("appInfoLocalizations", loc["id"], attributes)
+            if loc["attributes"].get("name") != name:
+                api.patch("appInfoLocalizations", loc["id"], {"name": name})
         except APIError as e:
-            todo.append(f"App Store name: Apple didn't accept \"{APP_NAME}\" ({e}). It may be taken; pick another "
-                        "in AppStore/en-US/name.txt.")
+            # Most likely another app has the name: say so and carry on with the rest.
+            todo.append(f"App Store name or subtitle in {locale}: Apple didn't accept \"{name}\" ({e}). It may be taken; "
+                        f"pick another in AppStore/{locale}/name.txt.")
+    log("Category (Productivity, Utilities), names, subtitles and privacy policy link set.")
     try:
         api.patch("apps", app["id"], {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"})
     except APIError as e:
@@ -289,15 +319,22 @@ def attach_build(api, app, version, version_string, wait_minutes=0):
     return build
 
 
-def screenshots(api, loc):
+def screenshots(api, locs):
     folder = ROOT / "AppStore" / "screenshots"
     if not folder.exists():
         log("No screenshots folder: screenshots left as they are.")
         return
+    for locale, loc in locs.items():
+        own = folder if locale == LOCALE else folder / locale
+        if own.exists():
+            upload_screenshots(api, locale, loc, own)
+
+
+def upload_screenshots(api, locale, loc, folder):
     sets = {s["attributes"]["screenshotDisplayType"]: s
             for s in api.all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")}
     for device, display in SCREENSHOT_TYPES.items():
-        files = sorted((folder / device).glob("*.png"))[:10]
+        files = sorted(f for f in (folder / device).glob("*") if f.suffix in (".png", ".jpg"))[:10]
         if not files:
             continue
         shot_set = sets.get(display) or api.create("appScreenshotSets", {"screenshotDisplayType": display},
@@ -314,7 +351,7 @@ def screenshots(api, loc):
                 r = requests.request(op["method"], op["url"], data=chunk, headers=headers, timeout=120)
                 r.raise_for_status()
             api.patch("appScreenshots", shot["id"], {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()})
-        log(f"{len(files)} {device} screenshots uploaded.")
+        log(f"{locale}: {len(files)} {device} screenshots uploaded.")
 
 
 def review_details(api, version):
@@ -373,13 +410,13 @@ def main():
     app = find_app(api)
     version, editable = app_store_version(api, app, version_string)
     if editable:
-        loc = listing(api, version)
+        locs = listing(api, version)
         info = app_info(api, app)
         age_rating(api, info)
         free_everywhere(api, app)
         build = attach_build(api, app, version, version_string,
                              wait_minutes=int(os.environ.get("WAIT_FOR_BUILD_MINUTES", "0")) if want_submit else 0)
-        screenshots(api, loc)
+        screenshots(api, locs)
         review_details(api, version)
         privacy = "App Privacy (only on the website): declare the button counts and Google ads as described in README.md > Publish."
         if not (want_submit and build):

@@ -1,0 +1,1 @@
+reloj,temporizador,cronometro,recordatorio,lista de tareas,notas,despertar,silencio,pareja,widget

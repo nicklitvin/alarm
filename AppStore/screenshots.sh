@@ -103,4 +103,7 @@ shoot "$ipad" ipad
 python3 -m venv build/venv
 build/venv/bin/pip install --quiet pillow
 build/venv/bin/python AppStore/frame.py "$raw" "$out"
+# The same pictures with the other languages' captions, in AppStore/screenshots/<language>/<device>.
+npm install --no-save --prefix build/pw playwright-core
+node AppStore/localize.mjs
 ls -R "$out"

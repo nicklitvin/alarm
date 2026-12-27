@@ -8,6 +8,8 @@ on:
     paths:
       - 'AppStore/screenshots.sh'
       - 'AppStore/frame.py'
+      - 'AppStore/localize.mjs'
+      - 'AppStore/*/captions.json'
       - 'App/Services/ScreenshotDemo.swift'
       - '.github/workflows/screenshots.yml'
   workflow_dispatch:

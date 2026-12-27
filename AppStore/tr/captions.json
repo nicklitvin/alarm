@@ -1,0 +1,26 @@
+{
+  "01-skip": [
+    "Alarmı çalmadan önce atla",
+    "Erken mi kalktın? Diğerleri uyusun."
+  ],
+  "02-skipped": [
+    "Yalnızca o seferlik",
+    "Diğer günlerde yine çalar."
+  ],
+  "03-timers": [
+    "Tek dokunuşla zamanlayıcı",
+    "Turlu kronometre de var."
+  ],
+  "04-todos": [
+    "Hatırlatan yapılacaklar",
+    "Tarihi tek dokunuşla seç."
+  ],
+  "05-note": [
+    "Hızlı notlar ve listeler",
+    "Yaz ya da konuş."
+  ],
+  "06-calculator": [
+    "Hesap makinesi de var",
+    "Hepsi tek uygulamada."
+  ]
+}

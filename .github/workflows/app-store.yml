@@ -3,7 +3,7 @@
 #   1. Screenshots: runs the real app in the iPhone 6.9" and iPad 13" Simulators with sample data
 #      (AppStore/screenshots.sh) and keeps them as the "screenshots" artifact.
 #   2. Listing: with the same App Store Connect API key as the TestFlight upload, fills in the
-#      App Store version for the version in project.yml (text from AppStore/en-US, category,
+#      App Store version for the version in project.yml (text from AppStore/<language>, category,
 #      age rating, Free everywhere, build, screenshots, App Review contact) and, if "submit" is
 #      checked, sends it to review. It goes live as soon as Apple approves it.
 #
@@ -64,7 +64,7 @@ jobs:
     needs: screenshots
     if: ${{ !cancelled() && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90  # about 230 pictures, one by one
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4

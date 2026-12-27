@@ -1,0 +1,26 @@
+{
+  "01-skip": [
+    "Lewati alarm sebelum berbunyi",
+    "Bangun pagi? Biarkan yang lain tidur."
+  ],
+  "02-skipped": [
+    "Hanya sekali itu",
+    "Di hari lain alarm tetap berbunyi."
+  ],
+  "03-timers": [
+    "Timer sekali ketuk",
+    "Ada juga stopwatch dengan putaran."
+  ],
+  "04-todos": [
+    "Tugas yang mengingatkan",
+    "Pilih tenggat dengan sekali ketuk."
+  ],
+  "05-note": [
+    "Catatan dan ceklis cepat",
+    "Ketik, atau ucapkan saja."
+  ],
+  "06-calculator": [
+    "Kalkulator juga ada",
+    "Semua dalam satu aplikasi."
+  ]
+}
