@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.55.1",
+      "build": 119,
+      "date": "2026-12-27",
+      "title": "Easier to Read",
+      "notes": [
+        "The question about how you like Skip Alarm has a solid background, so buttons behind it no longer show through."
+      ]
+    },
+    {
       "version": "1.55.0",
       "build": 118,
       "date": "2026-12-26",

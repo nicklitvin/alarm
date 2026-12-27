@@ -203,7 +203,7 @@ nothing open. Not in the first 3 days, at most every 4 months, three times ever,
 Mixpanel as "Review: Feedback Sent" (`message`, plus `message_2`… past Mixpanel's 255 bytes).
 
 App Review Guideline 3 bans filtering who gets to review, so that box also links to the App Store review page: keep it.
-Before the first App Store release with this (1.55.0), add **Customer Support** (analytics, not linked, no tracking) to App Privacy.
+Before the first App Store release with this (1.55.1), add **Customer Support** (analytics, not linked, no tracking) to App Privacy.
 `.github/workflows/review-test.yml` taps through it in the Simulator and keeps the pictures.
 
 ## Ads and Remove Ads

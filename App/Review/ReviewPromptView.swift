@@ -66,6 +66,7 @@ struct ReviewPromptView: View {
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
+        .presentationBackground(Color(.systemGroupedBackground)) // glass lets the orange button show through
         .presentationSizing(.form.fitted(horizontal: false, vertical: true)) // iPad and the Mac
         .tint(.orange)
     }

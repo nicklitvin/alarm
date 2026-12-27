@@ -44,7 +44,13 @@ final class ReviewTests: XCTestCase {
             row.tap()
             let editor = app.textViews.allElementsBoundByIndex.last ?? app.textViews.firstMatch
             XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 10))
-            editor.tap()
+            // The first tap can land while the note is still sliding in.
+            for _ in 0..<4 where !app.keyboards.firstMatch.exists {
+                sleep(1)
+                editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+                _ = app.keyboards.firstMatch.waitForExistence(timeout: 4)
+            }
+            if !app.keyboards.firstMatch.exists { try shoot("0-no-keyboard \(title)") }
             app.typeText(" and more")
             app.buttons["Done"].firstMatch.tap()
             XCTAssertFalse(question.exists, "came up over a note")
@@ -80,9 +86,15 @@ final class ReviewTests: XCTestCase {
         launch()
         try waitForQuestion(40)
         app.buttons["Yes, I Like It"].tap()
-        sleep(4)
-        try shoot("4-apple-rating") // Apple's own pop-up
-        XCTAssertFalse(question.exists)
+        // Apple's own pop-up is drawn by the system: it may count as the app's or as the Home Screen's.
+        let apple = [app!, XCUIApplication(bundleIdentifier: "com.apple.springboard")].map { $0.buttons["Not Now"] }
+        let end = Date().addingTimeInterval(40)
+        while !apple.contains(where: \.exists), Date() < end { sleep(1) }
+        sleep(1)
+        try shoot("4-apple-rating")
+        if !apple.contains(where: \.exists) { print("NO RATING", app.debugDescription) }
+        XCTAssertTrue(apple.contains(where: \.exists), "Apple's rating didn't come up")
+        XCTAssertFalse(app.buttons["Yes, I Like It"].exists) // not by the title: Apple's is the same
     }
 
     func testStaysAway() throws {
