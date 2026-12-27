@@ -14,6 +14,9 @@ from Google unless you remove them.
   the kind of device (such as iPhone) and a random ID made for this installation. It never holds what
   you type, your labels, your notes, or the times you set. The counts are kept by Mixpanel, and we ask
   it not to work out your location from your internet address.
+- **Feedback you send.** The app may ask whether you like it. If you write what you don't like and tap
+  Send, that message goes to Mixpanel the same way, with the same random ID and without your name.
+  Nothing is sent unless you tap Send. Please leave out anything private.
 - **Ads.** The iPhone and iPad app shows ads from Google AdMob. To show them, measure them and prevent
   fraud, Google may collect device identifiers, your internet address (which can give a rough
   location), how you interact with ads, and crash and performance data. The app does not ask for permission to track you across

@@ -21,6 +21,8 @@ struct NoteEditorView: View {
     @State private var history = NoteHistory()
     /// A state set by loading, Undo or Redo (not by typing): not recorded as a change.
     @State private var expected: NoteHistory.State?
+    /// The note as it was when you opened it.
+    @State private var opened: NoteHistory.State?
     @FocusState private var focus: Field?
 
     private enum Field { case title }
@@ -191,6 +193,7 @@ struct NoteEditorView: View {
             Text("It stays in Recently Deleted (Notes settings) for 30 days.")
         }
         .onAppear(perform: load)
+        .onAppear { ReviewPrompt.shared.noteOpened(noteID) }
         .onChange(of: NoteHistory.State(title: title, body: text)) { old, new in
             defer { save() }
             guard loaded else { return }
@@ -219,7 +222,13 @@ struct NoteEditorView: View {
         }
         .onDisappear {
             dictation.stop()
-            if let note = controller.note(noteID), note.isEmpty { controller.delete(noteID) }
+            ReviewPrompt.shared.noteClosed(noteID)
+            if let note = controller.note(noteID), note.isEmpty {
+                controller.delete(noteID)
+            } else if controller.note(noteID) != nil, let opened, opened != NoteHistory.State(title: title, body: text) {
+                ReviewPrompt.shared.happened(.note)
+                self.opened = NoteHistory.State(title: title, body: text)
+            }
         }
     }
 
@@ -253,6 +262,7 @@ struct NoteEditorView: View {
     private func load() {
         guard !loaded, let note = controller.note(noteID) else { return }
         expected = NoteHistory.State(title: note.title, body: note.body)
+        opened = expected
         title = note.title
         text = note.body
         loaded = true

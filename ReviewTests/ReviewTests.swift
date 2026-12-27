@@ -1,0 +1,72 @@
+import XCTest
+
+/// Taps through "Enjoying Skip Alarm?" in the Simulator and photographs it (/tmp/review-shots).
+/// It's launched as if three timers had just gone off, so the real waiting is tested too.
+final class ReviewTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() { continueAfterFailure = false }
+
+    private func launch(screen: String = "alarms", moments: Int = 3) {
+        let now = Date().timeIntervalSinceReferenceDate
+        let timing = "{\"firstUse\":\(now - 30 * 86_400),\"moments\":\(moments),\"readyAt\":\(now),\"asks\":0,\"isDone\":false}"
+        app = XCUIApplication()
+        app.launchArguments = ["-AlarmieScreenshots", "-AlarmieScreen", screen, "-review.timing", timing]
+        app.launch()
+    }
+
+    private var question: XCUIElement { app.staticTexts["Enjoying Skip Alarm?"] }
+
+    private func shoot(_ name: String) throws {
+        let folder = URL(fileURLWithPath: "/tmp/review-shots")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+
+    func testFeedback() throws {
+        launch()
+        XCTAssertTrue(app.buttons["New Alarm"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertFalse(question.exists, "came up right at launch")
+        XCTAssertTrue(question.waitForExistence(timeout: 30))
+        sleep(1)
+        try shoot("1-question")
+        app.buttons["Not Really"].tap()
+        let box = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "What didn't you like?")).firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Send"].isEnabled, "nothing to send yet")
+        XCTAssertTrue(app.buttons["Write an App Store Review"].exists)
+        box.tap()
+        box.typeText("The alarm sound is too loud")
+        sleep(1)
+        try shoot("2-feedback")
+        app.buttons["Send"].tap()
+        XCTAssertTrue(app.staticTexts["Thank You"].waitForExistence(timeout: 5))
+        try shoot("3-thanks")
+        XCTAssertTrue(app.staticTexts["Thank You"].waitForNonExistence(timeout: 10))
+    }
+
+    func testYes() throws {
+        launch()
+        XCTAssertTrue(question.waitForExistence(timeout: 40))
+        app.buttons["Yes, I Like It"].tap()
+        sleep(4)
+        try shoot("4-apple-rating") // Apple's own pop-up
+        XCTAssertFalse(question.exists)
+    }
+
+    func testStaysAway() throws {
+        launch(moments: 2)
+        XCTAssertFalse(question.waitForExistence(timeout: 20), "too few good moments")
+        app.terminate()
+        launch(screen: "calculator")
+        XCTAssertFalse(question.waitForExistence(timeout: 20), "came up over the calculator")
+        app.terminate()
+        launch(screen: "note/A1A1E000-0000-4000-8000-000000000001")
+        XCTAssertFalse(question.waitForExistence(timeout: 20), "came up over an open note")
+        app.terminate()
+        launch()
+        XCTAssertTrue(app.buttons["New Alarm"].firstMatch.waitForExistence(timeout: 30))
+        app.buttons["New Alarm"].firstMatch.tap()
+        XCTAssertFalse(question.waitForExistence(timeout: 20), "came up over the alarm editor")
+    }
+}

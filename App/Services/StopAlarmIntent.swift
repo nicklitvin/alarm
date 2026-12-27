@@ -22,6 +22,9 @@ struct StopAlarmIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         Analytics.tap(.ringingStop)
+        // Timers ring through AlarmKit too. (Asked before stopping it, which takes it off the list.)
+        let isTimer = await TimerController.shared.timerIDs.contains { $0.uuidString == alarmID }
+        await ReviewPrompt.shared.happened(isTimer ? .timer : .alarm)
         #if !targetEnvironment(macCatalyst)
         if let id = UUID(uuidString: alarmID) {
             try? AlarmManager.shared.stop(id: id)

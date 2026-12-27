@@ -5,7 +5,8 @@ import UIKit
 ///
 /// What a tap contains: the button's name (from the fixed list in `AnalyticsEvent`), when it was
 /// tapped, the app version, iPhone/iPad/Mac, and a random ID for this install. Never anything you
-/// typed, named, set or said, and no location (`ip=0`).
+/// typed, named, set or said, and no location (`ip=0`). The one text it sends is feedback you write
+/// for us and send yourself (`sendFeedback`).
 ///
 /// It talks to Mixpanel's web API directly rather than through its SDK, which would add details
 /// about the device on its own. Taps made offline wait in a file and go out later.
@@ -47,9 +48,13 @@ enum Analytics {
     }
 
     /// Counts one tap. Returns right away; safe from any thread.
-    static func tap(_ event: AnalyticsEvent) {
+    static func tap(_ event: AnalyticsEvent) { add(AnalyticsTap(event)) }
+
+    /// Sends what someone wrote in the feedback box, after they tapped Send there.
+    static func sendFeedback(_ text: String) { add(AnalyticsTap(feedback: text)) }
+
+    private static func add(_ tap: AnalyticsTap) {
         guard isEnabled else { return }
-        let tap = AnalyticsTap(event)
         queue.async {
             waiting.append(tap)
             save()

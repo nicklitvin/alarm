@@ -674,3 +674,14 @@ button.due { padding: 0; margin-top: 2px; }
 .note-backdrop .text-link { pointer-events: none; }
 .link-rest { color: var(--tertiary); }
 .link-menu { bottom: auto; right: auto; width: 200px; z-index: 200; }
+
+/* "Enjoying Skip Alarm?" (ReviewPrompt.tsx) */
+.sheet.review-prompt, .mac-app .sheet.review-prompt { height: auto; padding: 0 24px 34px; gap: 14px; text-align: center; align-items: stretch; }
+.review-prompt h3 { margin: 20px 0 0; font-size: 22px; }
+.review-prompt p { margin: -8px 0 4px; font-size: 15px; color: var(--secondary); }
+.review-prompt small { font-size: 13px; color: var(--secondary); }
+.review-prompt textarea { padding: 14px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); resize: none; font-size: 17px; }
+.review-prompt .btn { padding: 14px; font-size: 17px; }
+.review-answers { display: flex; gap: 12px; }
+.review-answers .btn { flex: 1; }
+.review-check { width: 44px; height: 44px; margin: 24px auto 0; border-radius: 50%; background: var(--orange); color: #fff; font-size: 24px; line-height: 44px; }

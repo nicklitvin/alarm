@@ -164,8 +164,8 @@ final class TimerController {
     /// Cancels a running or paused timer, or silences one that is ringing.
     func cancel(_ id: UUID) {
         guard let timer = timers.first(where: { $0.id == id }) else { return }
+        if timer.state == .ringing { ReviewPrompt.shared.happened(.timer) }
         #if targetEnvironment(macCatalyst)
-        _ = timer
         MacTimers.unschedule(id)
         #else
         if timer.state == .ringing {

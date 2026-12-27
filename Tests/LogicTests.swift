@@ -733,5 +733,67 @@ do {
     check(![nil, 408, 429, 503].contains { AnalyticsPayload.isSettled(status: $0) }, "try again later")
 }
 
+// MARK: - Asking for a review
+
+do {
+    let day: TimeInterval = 86_400
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    func good(_ timing: inout ReviewTiming, _ moments: [ReviewTiming.Moment], at now: Date) {
+        for moment in moments { timing.happened(moment, now: now) }
+    }
+
+    var new = ReviewTiming(now: start)
+    good(&new, [.timer, .timer, .note], at: start)
+    check(!new.isDue(now: start.addingTimeInterval(60)), "never in the first days")
+    let later = start.addingTimeInterval(4 * day)
+    check(!new.isDue(now: later), "a good moment from days ago doesn't count as recent")
+    new.happened(.timer, now: later)
+    check(!new.isDue(now: later.addingTimeInterval(29)), "not right after a timer")
+    check(new.isDue(now: later.addingTimeInterval(30)), "half a minute after a timer")
+
+    var known = ReviewTiming(now: start, returning: true)
+    good(&known, [.timer, .note], at: start)
+    check(!known.isDue(now: start.addingTimeInterval(60)), "two good moments aren't enough")
+    known.happened(.alarm, now: start)
+    check(!known.isDue(now: start.addingTimeInterval(9 * 60)), "leaves you alone after an alarm")
+    known.happened(.note, now: start.addingTimeInterval(60))
+    check(!known.isDue(now: start.addingTimeInterval(9 * 60)), "a note doesn't cut that short")
+    check(known.isDue(now: start.addingTimeInterval(10 * 60)), "ten minutes after an alarm")
+
+    known.asked(now: start)
+    good(&known, [.note, .note, .note], at: start.addingTimeInterval(100 * day))
+    check(!known.isDue(now: start.addingTimeInterval(100 * day + 60)), "not again for months")
+    good(&known, [.note], at: start.addingTimeInterval(121 * day))
+    check(known.isDue(now: start.addingTimeInterval(121 * day + 60)), "again after four months")
+    var likes = known
+    likes.likedIt()
+    check(!likes.isDue(now: start.addingTimeInterval(121 * day + 60)), "never again once you like it")
+    for n in 1...2 { known.asked(now: start.addingTimeInterval(Double(n) * 200 * day)) }
+    good(&known, [.note, .note, .note], at: start.addingTimeInterval(900 * day))
+    check(!known.isDue(now: start.addingTimeInterval(900 * day + 60)), "three times at most")
+    let copy = try JSONDecoder().decode(ReviewTiming.self, from: JSONEncoder().encode(known))
+    check(copy == known, "remembered between launches")
+}
+
+do {
+    check(FeedbackText.clean("  too loud \n") == "too loud", "feedback is trimmed")
+    check(FeedbackText.properties("Too loud") == ["message": "Too loud"], "short feedback is one value")
+    let long = String(repeating: "abcde", count: 120)
+    let pieces = FeedbackText.properties(long)
+    check(pieces.count == 2 && pieces["message"]! + pieces["message_2"]! == long.prefix(FeedbackText.maxLength), "long feedback arrives whole")
+    let emoji = FeedbackText.properties(String(repeating: "👩‍👩‍👧‍👦é", count: 40))
+    check(emoji.values.allSatisfy { $0.utf8.count <= FeedbackText.pieceBytes }, "no value is longer than Mixpanel keeps")
+    check((1...emoji.count).map { emoji[$0 == 1 ? "message" : "message_\($0)"]! }.joined() == String(repeating: "👩‍👩‍👧‍👦é", count: 40), "emoji aren't cut in half")
+
+    let tap = AnalyticsTap(feedback: "Too loud", id: "f")
+    let stored = try JSONDecoder().decode(AnalyticsTap.self, from: JSONEncoder().encode(tap))
+    let body = try AnalyticsPayload.body([stored, AnalyticsTap(.reviewNo)], token: "t", installID: "i", version: "1.0", device: "iPhone")
+    let sent = try JSONSerialization.jsonObject(with: body) as? [[String: Any]]
+    check(sent?[0]["event"] as? String == "Review: Feedback Sent" && (sent?[0]["properties"] as? [String: Any])?["message"] as? String == "Too loud", "feedback is sent with its message")
+    check((sent?[1]["properties"] as? [String: Any])?["message"] == nil, "taps never carry a message")
+    let old = try JSONDecoder().decode(AnalyticsTap.self, from: Data(#"{"name":"Tab: Notes","time":0,"id":"x"}"#.utf8))
+    check(old.feedback == nil, "taps saved by earlier versions still load")
+}
+
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

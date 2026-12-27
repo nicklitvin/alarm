@@ -113,6 +113,7 @@ struct RootView: View {
         )) {
             WhatsNewView(releases: updates.whatsNew)
         }
+        .reviewPrompt()
         .onOpenURL { url in
             // Taps on widgets: open exactly what was tapped. Other apps can open these links too.
             navigation.open(url: url)

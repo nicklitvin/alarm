@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.55.0",
+      "build": 118,
+      "date": "2026-12-26",
+      "title": "Tell Us What You Think",
+      "notes": [
+        "Once in a while, at a quiet moment, Skip Alarm asks if you like it. If something bothers you, write it right there and it reaches us."
+      ]
+    },
+    {
       "version": "1.54.0",
       "build": 117,
       "date": "2026-12-26",

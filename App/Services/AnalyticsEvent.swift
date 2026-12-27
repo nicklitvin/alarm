@@ -2,7 +2,8 @@ import Foundation
 
 /// Every button Skip Alarm counts taps on. The name is all that is ever sent about a tap, and it
 /// comes from this fixed list: there is deliberately no way to attach text, a label, a time or a
-/// choice, so nothing you type or set can end up in the counts.
+/// choice, so nothing you type or set can end up in the counts. The one exception isn't a tap count:
+/// `feedbackSent` carries the message someone wrote to us and sent (see `FeedbackText`).
 ///
 /// Adding a button: add a case ("Screen: Button") and call `Analytics.tap(.yourCase)` in its action.
 /// Renaming a case's text starts a new event in Mixpanel, so leave the existing ones alone.
@@ -176,6 +177,15 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     /// The one that isn't a button: the App Store confirmed the purchase.
     case noAdsPurchased = "Remove Ads: Purchased"
 
+    // "Enjoying Skip Alarm?"
+    /// Not a button: the question came up.
+    case reviewAsked = "Review: Asked"
+    case reviewYes = "Review: Likes It"
+    case reviewNo = "Review: Not Really"
+    case reviewClose = "Review: Closed"
+    case reviewAppStoreLink = "Review: App Store Link"
+    case feedbackSent = "Review: Feedback Sent"
+
     // Pop-ups
     case alertCancel = "Alert: Cancel"
     case alertOK = "Alert: OK"
@@ -241,11 +251,21 @@ struct AnalyticsTap: Codable, Equatable, Sendable {
     let time: Date
     /// Lets Mixpanel ignore a tap that arrives twice (sent again after a lost reply).
     let id: String
+    /// Only for feedback someone wrote and sent.
+    let feedback: String?
 
     init(_ event: AnalyticsEvent, time: Date = Date(), id: String = UUID().uuidString) {
         name = event.rawValue
         self.time = time
         self.id = id
+        feedback = nil
+    }
+
+    init(feedback text: String, time: Date = Date(), id: String = UUID().uuidString) {
+        name = AnalyticsEvent.feedbackSent.rawValue
+        self.time = time
+        self.id = id
+        feedback = FeedbackText.clean(text)
     }
 }
 
@@ -264,17 +284,18 @@ enum AnalyticsPayload {
     /// `installID` is a random ID made on this device: it only tells installs apart.
     static func body(_ taps: [AnalyticsTap], token: String, installID: String, version: String, device: String) throws -> Data {
         let events: [[String: Any]] = taps.map { tap in
-            [
-                "event": tap.name,
-                "properties": [
-                    "token": token,
-                    "time": Int(tap.time.timeIntervalSince1970),
-                    "distinct_id": installID,
-                    "$insert_id": tap.id,
-                    "app_version": version,
-                    "device": device,
-                ] as [String: Any],
+            var properties: [String: Any] = [
+                "token": token,
+                "time": Int(tap.time.timeIntervalSince1970),
+                "distinct_id": installID,
+                "$insert_id": tap.id,
+                "app_version": version,
+                "device": device,
             ]
+            if let feedback = tap.feedback {
+                for (name, piece) in FeedbackText.properties(feedback) { properties[name] = piece }
+            }
+            return ["event": tap.name, "properties": properties]
         }
         return try JSONSerialization.data(withJSONObject: events)
     }

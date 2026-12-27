@@ -1,0 +1,24 @@
+# The app plus the UI test for the review prompt. Kept out of project.yml so release builds never see it.
+# Used by .github/workflows/review-test.yml.
+include: [project.yml]
+name: Alarm
+targets:
+  ReviewTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ReviewTests]
+    dependencies:
+      - target: Alarm
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nicklitvin.alarm.reviewtests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Alarm
+schemes:
+  ReviewTests:
+    build:
+      targets:
+        Alarm: all
+        ReviewTests: [test]
+    test:
+      targets: [ReviewTests]

@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task { await TimerNotifications.removeLegacyWarnings() }
         BackgroundRefresh.register()
         Analytics.start()
+        ReviewPrompt.shared.start()
         if !ScreenshotMode.isActive { NoAds.shared.start() }
         _ = TimerController.shared
         _ = AlarmController.shared

@@ -185,8 +185,20 @@ To only look at the screenshots, `.github/workflows/screenshots.yml` takes them 
 ## Usage counts (Mixpanel)
 
 `Analytics.tap(.someButton)` counts a tap on a button. The names are fixed (`App/Services/AnalyticsEvent.swift`),
-so nothing typed or chosen can be sent. Taps go to the "Swiss Alarm" Mixpanel project in batches and wait on
+so nothing typed or chosen can be sent (feedback, below, is the one exception). Taps go to the "Swiss Alarm" Mixpanel project in batches and wait on
 the device while offline. Debug builds and screenshot runs send nothing.
+
+## Asking for a review
+
+"Enjoying Skip Alarm?" (`App/Review`) comes up after three good moments (an alarm or timer stopped, a note written),
+at least 30 seconds after the last one (10 minutes after an alarm), once the app has been left alone for 8 seconds with
+nothing open. Not in the first 3 days, at most every 4 months, three times ever, and never again after a yes.
+**Yes** shows Apple's own rating pop-up, which never appears in TestFlight. **Not Really** opens a box whose text goes to
+Mixpanel as "Review: Feedback Sent" (`message`, plus `message_2`… past Mixpanel's 255 bytes).
+
+App Review Guideline 3 bans filtering who gets to review, so that box also links to the App Store review page: keep it.
+Before the first App Store release with this (1.55.0), add **Customer Support** (analytics, not linked, no tracking) to App Privacy.
+`.github/workflows/review-test.yml` taps through it in the Simulator and keeps the pictures.
 
 ## Ads and Remove Ads
 
