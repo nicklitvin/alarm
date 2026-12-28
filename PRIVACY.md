@@ -1,14 +1,17 @@
 # Skip Alarm privacy policy
 
-_Last updated: December 26, 2026_
+_Last updated: December 28, 2026_
 
 Skip Alarm never collects what you write or set. It counts which buttons are used, and shows ads
 from Google unless you remove them.
 
 - **Your data stays on your device.** Alarms, timers, to-dos, notes and pictures you add are saved
   only on your device (and in its own backups on that device). They are never sent to us or to
-  anyone else.
+  anyone else, unless you share a note.
 - **No account.** You never sign in or give us your name or email.
+- **Sharing a note.** Only when you choose Share Link in a note, a copy of that note and its
+  pictures is encrypted on your device and stored on our server (hosted by Vercel), so the link
+  keeps working. The key is only in the link: we can't read the note, but anyone with the link can.
 - **Button counts.** To learn which features are useful, the app counts taps on its buttons, for
   example "New Alarm was tapped". A count holds the button's fixed name, the time, the app version,
   the kind of device (such as iPhone) and a random ID made for this installation. It never holds what

@@ -22,6 +22,19 @@ npm run dev        # http://localhost:5173
 3. Leave **Include files outside the root directory in the Build Step** on (the default). The About screen reads `../CHANGELOG.json`.
 4. Deploy. Every push to `main` redeploys.
 
+## Shared notes
+
+Share Link in a note (in the app and in this preview) saves an encrypted copy through `api/notes.ts`,
+and `/n/<id>#<key>` shows it. The key is only in the link, so the server can't read the note.
+
+- **Storage:** in Vercel, open the project's **Storage** tab, create a **Blob** store with **Private**
+  access, connect it to the project, and redeploy. Until then sharing shows an error.
+- **Opening in the app:** `public/.well-known/apple-app-site-association` lists the app's team and
+  bundle ID. The App ID needs the **Associated Domains** capability, and its profiles have to be
+  regenerated after turning it on.
+- **New web address?** Change it in `App/Notes/NoteShare.swift` and both `App/*.entitlements`.
+- `npm run dev` doesn't run `api/`; use `vercel dev` to try sharing locally.
+
 ## Keeping it in sync
 
 The logic in `src/logic/model.ts` mirrors the Swift code (next ring, repeat summaries, deadline suggestions, Up Next ranking).

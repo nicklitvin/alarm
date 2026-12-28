@@ -21,6 +21,7 @@ TIMERS AND STOPWATCH
 TO-DOS AND NOTES
 • Add a to-do, pick a deadline in one tap, and get a reminder when it's due.
 • Quick, searchable notes with checklists, lists, pictures and links.
+• Share a note with a link, pictures included.
 • Type notes by voice: tap the microphone and talk.
 • Recover deleted notes for 30 days.
 
@@ -28,5 +29,5 @@ AND MORE
 • A calculator in the same style.
 • Home Screen and Lock Screen widgets with your next alarm and to-dos.
 • Light and Dark mode.
-• Your alarms, to-dos and notes stay on your device. No account needed.
+• Your alarms, to-dos and notes stay on your device unless you share a note. No account needed.
 • Free with small ads. Remove them for good with a one-time purchase.

@@ -139,6 +139,7 @@ jobs:
 
           # Every downloaded profile, wherever this Xcode keeps them.
           export_profiles=""; overlay=ci-signing.yml
+          domains=true
           { echo "include: [project.yml]"; echo "name: $PROJECT"; echo "targets:"; } > "$overlay"
           for pair in Alarm=$BUNDLE_ID AlarmWidget=$BUNDLE_ID.widget; do
             target=${pair%%=*}; bundle=${pair#*=}
@@ -153,8 +154,9 @@ jobs:
               [ "$appid" = "$APPLE_TEAM_ID.$bundle" ] && [ -z "$devices" ] || continue
               echo "$platforms" | grep -q OSX || continue
               pname=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/p.plist")
-              case "$pname" in *"$PROFILE_SUFFIX") name="$pname"; break ;; esac
-              [ -n "$fallback" ] || fallback="$pname"
+              /usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.associated-domains' "$RUNNER_TEMP/p.plist" >/dev/null 2>&1 && pdomains=true || pdomains=false
+              case "$pname" in *"$PROFILE_SUFFIX") name="$pname"; found=$pdomains; break ;; esac
+              [ -n "$fallback" ] || { fallback="$pname"; found=$pdomains; }
             done
             name="${name:-$fallback}"
             if [ -z "$name" ]; then
@@ -162,6 +164,7 @@ jobs:
           - No Mac Catalyst App Store provisioning profile for $bundle. Create one: Profiles > + > Distribution > Mac App Store Connect, pick Mac Catalyst, the $bundle App ID and your Apple Distribution certificate."
               continue
             fi
+            [ "$target" != Alarm ] || domains=$found
             echo "$target ($bundle) -> profile \"$name\""
             {
               echo "  $target:"
@@ -186,6 +189,12 @@ jobs:
             echo "        PROVISIONING_PROFILE_SPECIFIER: \"\""
           } >> "$overlay"
           echo "EXPORT_PROFILES=$export_profiles" >> "$GITHUB_ENV"
+          # Shared notes' links open in the app only if the profile allows Associated Domains. Until
+          # it does, build without that instead of failing.
+          if [ "$domains" = false ]; then
+            /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.associated-domains' App/Alarm-Mac.entitlements
+            echo "::warning::Shared note links will open in the browser, not the app: turn on Associated Domains for the com.nicklitvin.alarm App ID, then regenerate its profile."
+          fi
 
           if [ -n "$problems" ]; then
             {

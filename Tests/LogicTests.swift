@@ -811,5 +811,28 @@ do {
     check(old.feedback == nil, "taps saved by earlier versions still load")
 }
 
+// MARK: - Shared notes
+
+do {
+    let id = "0123456789abcdef0123456789abcdef", key = "00ff10a0b0c0d0e0f00102030405060a"
+    let link = NoteShareLink(id: id, key: key)!
+    check(link.url.absoluteString == "https://alarm-five-theta.vercel.app/n/\(id)#\(key)", "a share link")
+    check(NoteShareLink(url: link.url) == link, "a web link opens its note")
+    check(NoteShareLink(url: URL(string: "alarmapp://shared-note/\(id)#\(key)")!) == link, "the website's button opens the same note")
+    check(NoteShareLink.hex(link.keyData) == key && link.keyData.count == 16, "the key survives the link")
+    let cut = URL(string: "https://alarm-five-theta.vercel.app/n/\(id)")!
+    check(NoteShareLink.isShareLink(cut) && NoteShareLink(url: cut) == nil, "a link without its key is recognized but doesn't open")
+    check(!NoteShareLink.isShareLink(URL(string: "https://example.com/n/\(id)#\(key)")!), "other websites aren't share links")
+    check(!NoteShareLink.isShareLink(DeepLink.notes.url), "the app's own links aren't share links")
+
+    let kept = UUID(), lost = UUID(), copy = UUID()
+    let note = SharedNote(title: "Trip", body: "a\n\(NoteImageText.token(kept))\n\(NoteImageText.token(lost))\nb",
+                          images: [kept.uuidString: Data([1, 2, 3])])
+    check(note.body(savedImages: [kept: copy]) == "a\n\(NoteImageText.token(copy))\nb", "a copy uses its own pictures; missing ones are left out")
+    let json = try! JSONEncoder().encode(note)
+    check((try? JSONDecoder().decode(SharedNote.self, from: json)) == note, "a shared note survives saving")
+    check(String(decoding: json, as: UTF8.self).contains("\"AQID\""), "pictures are base64, as the website reads them")
+}
+
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

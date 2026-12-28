@@ -12,4 +12,4 @@ Email nicklitvinov23@gmail.com and describe what happened.
   there for 30 days.
 - **I removed ads but they're back.** Open any tab's settings (the gear) → Restore Purchase, on the
   same Apple Account you bought it with.
-- **Where is my data?** Your alarms, timers, to-dos and notes are only on your device. See the [privacy policy](PRIVACY.md).
+- **Where is my data?** Your alarms, timers, to-dos and notes are only on your device, apart from encrypted copies of notes you share with a link. See the [privacy policy](PRIVACY.md).

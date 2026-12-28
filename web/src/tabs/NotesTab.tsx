@@ -4,6 +4,7 @@ import { Alert, BottomAction, Section, TabHeader } from '../components/ui'
 import { useLinkMenu } from '../components/LinkMenu'
 import { linkCaret, linkEdit, linkExpanded, linkURL, linkifyAddressEndingAt, textLinks, listBackspace, noteSections, sectionSlashCommand, removeSection, sectionCaret, sectionCopyText, sectionEdit, sectionReturn, toggleSection, type NoteSection, firstLineCaret, checklistProgress, checklistReturn, lineBounds, lineKind, noteCopyText, notePreview, noteTitle, sortNotes, searchNotes, toggleItem, toggleList, autoBullet, dictationAnchor, dictationInsert, uid, imageIdInLine, insertImage, noteImageIds, trashNote, type ListStyle, type Note } from '../logic/model'
 import { useWide } from '../logic/layout'
+import { shareNote } from '../logic/share'
 import { useStore } from '../logic/store'
 
 const progressLabel = (n: Note) => {
@@ -28,7 +29,28 @@ function useCopy() {
     setCopied(note.id)
     setTimeout(() => setCopied((c) => (c === note.id ? null : c)), 1500)
   }
-  return { copied, copy }
+  // Share Link: saves an encrypted copy of the note online and copies its link.
+  const [sharing, setSharing] = useState(false)
+  const [shareFailed, setShareFailed] = useState(false)
+  const share = async (note: Note, pictures?: Record<string, string>) => {
+    setSharing(true)
+    try {
+      const link = shareNote(note, pictures)
+      try {
+        // Safari only allows copying during the click, so it's handed the link before it's ready.
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((l) => new Blob([l], { type: 'text/plain' })) })])
+      } catch {
+        await navigator.clipboard.writeText(await link)
+      }
+      setCopied(note.id)
+      setTimeout(() => setCopied((c) => (c === note.id ? null : c)), 1500)
+    } catch {
+      setShareFailed(true)
+    } finally {
+      setSharing(false)
+    }
+  }
+  return { copied, copy, sharing, share, shareFailed, dismissShareFailed: () => setShareFailed(false) }
 }
 
 export function NotesTab() {
@@ -125,7 +147,7 @@ export function NotesTab() {
 function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
   const besideList = useWide()
   const { data, update } = useStore()
-  const { copied, copy } = useCopy()
+  const { copied, copy, sharing, share, shareFailed, dismissShareFailed } = useCopy()
   const [confirm, setConfirm] = useState<'clear' | 'delete' | null>(null)
   const [typing, setTyping] = useState(false)
   const body = useRef<HTMLTextAreaElement>(null)
@@ -268,16 +290,17 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
       <div className="header plain" style={{ background: 'var(--bg)', justifyContent: 'space-between' }}>
         {/* Beside the list (Mac window) there's nothing to go back to. */}
         {besideList ? <span /> : <button className="text-btn" style={{ fontSize: 17 }} onClick={onBack}>‹ Notes</button>}
-        {/* Undo and Redo always there; Copy, Cut, Clear and Delete in one menu. */}
+        {/* Undo and Redo always there; Copy, Share Link, Cut, Clear and Delete in one menu. */}
         <div style={{ display: 'flex', gap: 8, position: 'relative' }}>
           <div className="header-pill">
             <button className="icon-btn" aria-label="Undo" title="Undo" disabled={!undoStack.current.length} onClick={() => step(undoStack, redoStack)}>↶</button>
             <button className="icon-btn" aria-label="Redo" title="Redo" disabled={!redoStack.current.length} onClick={() => step(redoStack, undoStack)}>↷</button>
           </div>
-          <button className="icon-btn" aria-label={copied === note.id ? 'Copied' : 'More'} onClick={() => setMoreMenu(!moreMenu)}>{copied === note.id ? '✓' : '⋯'}</button>
+          <button className="icon-btn" aria-label={copied === note.id ? 'Copied' : 'More'} onClick={() => setMoreMenu(!moreMenu)}>{copied === note.id ? '✓' : sharing ? '…' : '⋯'}</button>
           {moreMenu && (
             <div className="list-menu more-menu" role="menu">
               <button role="menuitem" disabled={!note.title && !note.body} onClick={() => { copy(note); setMoreMenu(false) }}><span>Copy</span><span className="list-menu-icon">⧉</span></button>
+              <button role="menuitem" disabled={sharing || (!note.title && !note.body)} onClick={() => { void share(note, data.noteImages); setMoreMenu(false) }}><span>Share Link</span><span className="list-menu-icon">🔗︎</span></button>
               {/* Cut: everything below the title (Undo brings it back). */}
               <button role="menuitem" disabled={!note.body} onClick={() => { copy({ ...note, title: '' }); edit({ body: '' }); setMoreMenu(false) }}><span>Cut</span><span className="list-menu-icon">✂︎</span></button>
               <button role="menuitem" disabled={!note.body} onClick={() => { setConfirm('clear'); setMoreMenu(false) }}><span>Clear</span><span className="list-menu-icon">⌫</span></button>
@@ -485,6 +508,14 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
         )}
       </div>
       {linkMenu.element}
+      {shareFailed && (
+        <div className="alert-backdrop" onClick={dismissShareFailed}>
+          <div className="alert" role="alertdialog" aria-label="Couldn't Share This Note" onClick={(e) => e.stopPropagation()}>
+            <div className="alert-text"><b>Couldn't Share This Note</b><span>Check your internet connection and try again.</span></div>
+            <div className="alert-buttons"><button onClick={dismissShareFailed}>OK</button></div>
+          </div>
+        </div>
+      )}
       {dictation.problem && (
         <div className="alert-backdrop" onClick={() => dictation.setProblem(null)}>
           <div className="alert" role="alertdialog" aria-label="Voice Input Isn't Available" onClick={(e) => e.stopPropagation()}>

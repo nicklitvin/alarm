@@ -6,6 +6,11 @@
 	<array>
 		<string>$(APP_GROUP_ID)</string>
 	</array>
+	<!-- Shared notes' web links open in the app (NoteShareLink). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:alarm-five-theta.vercel.app</string>
+	</array>
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
 </dict>

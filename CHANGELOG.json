@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.56.0",
+      "build": 120,
+      "date": "2026-12-28",
+      "title": "Share a Note, and a Weekly Reminder",
+      "notes": [
+        "Share a note with a link: choose Share Link in the note's ⋯ menu, and the link is copied, ready to paste anywhere.",
+        "Whoever opens the link in Skip Alarm gets their own copy of the note, pictures included. Without the app, the note opens in the browser.",
+        "The shared copy is encrypted, and only someone with the link can read it. Changes you make later aren't added to it.",
+        "If you haven't opened Skip Alarm in a week, a notification asks if you have any new reminders to add. You'll get at most one a week, and you can turn it off in To-Do settings."
+      ]
+    },
+    {
       "version": "1.55.1",
       "build": 119,
       "date": "2026-12-27",

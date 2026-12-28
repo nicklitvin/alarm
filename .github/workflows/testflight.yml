@@ -149,6 +149,7 @@ jobs:
             echo "targets:"
           } > "$overlay"
           export_profiles=""
+          domains=true
           while IFS='=' read -r target bundle; do
             [ -n "$target" ] || continue
             # Prefer the profile made for CI (name ends in PROFILE_SUFFIX, made with the
@@ -161,14 +162,16 @@ jobs:
               devices=$(/usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$RUNNER_TEMP/p.plist" 2>/dev/null || true)
               [ "$appid" = "$APPLE_TEAM_ID.$bundle" ] && [ -z "$devices" ] || continue
               pname=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/p.plist")
-              case "$pname" in *"$PROFILE_SUFFIX") name="$pname"; break ;; esac
-              [ -n "$fallback" ] || fallback="$pname"
+              /usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.associated-domains' "$RUNNER_TEMP/p.plist" >/dev/null 2>&1 && pdomains=true || pdomains=false
+              case "$pname" in *"$PROFILE_SUFFIX") name="$pname"; found=$pdomains; break ;; esac
+              [ -n "$fallback" ] || { fallback="$pname"; found=$pdomains; }
             done
             name="${name:-$fallback}"
             if [ -z "$name" ]; then
               echo "::error::No App Store provisioning profile found for $bundle. Create one in the Apple Developer portal (Profiles > + > App Store Connect) with your existing distribution certificate."
               exit 1
             fi
+            [ "$target" != Alarm ] || domains=$found
             echo "$target ($bundle) -> profile \"$name\""
             {
               echo "  $target:"
@@ -183,6 +186,12 @@ jobs:
             export_profiles="$export_profiles<key>$bundle</key><string>$name</string>"
           done <<< "$TARGETS"
           echo "EXPORT_PROFILES=$export_profiles" >> "$GITHUB_ENV"
+          # Shared notes' links open in the app only if the profile allows Associated Domains. Until
+          # it does, build without that instead of failing.
+          if [ "$domains" = false ]; then
+            /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.associated-domains' App/Alarm.entitlements
+            echo "::warning::Shared note links will open in the browser, not the app: turn on Associated Domains for the com.nicklitvin.alarm App ID, then regenerate its profile."
+          fi
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen generate --spec "$overlay"
 

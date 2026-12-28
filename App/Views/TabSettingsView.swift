@@ -373,7 +373,7 @@ private struct TodoSettingsSection: View {
         .onChange(of: earlyMinutes) { TodoController.shared.refreshReminders() }
 
         Section {
-            Toggle("Weekly Reminder", isOn: $weeklyNudge)
+            Toggle("Weekly Reminder", isOn: $weeklyNudge.counting(.settingsWeeklyReminder))
         } footer: {
             Text("Asks if you have anything new to add, only when you haven't opened the app in a week.")
         }
