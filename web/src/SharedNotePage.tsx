@@ -28,7 +28,7 @@ export function SharedNotePage({ id, shareKey }: { id: string; shareKey: string 
   return (
     <div className="shared-page">
       <header className="shared-bar">
-        <span><img src="/icon.png" alt="" />Swiss Alarm</span>
+        <span><img src="/icon.png" alt="" />Skip Alarm</span>
         {canHaveApp && shareKey && typeof state === 'object' && <a className="pill active" href={`alarmapp://shared-note/${id}#${shareKey}`}>Open in the app</a>}
       </header>
       <main className="shared-note">

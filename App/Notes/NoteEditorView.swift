@@ -306,7 +306,7 @@ struct NoteEditorView: View {
                 UIPasteboard.general.string = try await NoteSharing.share(title: title, body: text).absoluteString
                 flashCopied()
             } catch {
-                print("Swiss Alarm: couldn't share a note: \(error)")
+                print("Skip Alarm: couldn't share a note: \(error)")
                 shareFailed = true
             }
         }

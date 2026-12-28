@@ -3,6 +3,9 @@
 SwiftUI iOS 26 app (AlarmKit, WidgetKit). The Xcode project is generated
 from `project.yml` with XcodeGen; it is not committed.
 
+The app is called **Skip Alarm** (formerly Swiss Alarm, and Alarmie before that). Use Skip Alarm in
+all new text; old changelog entries keep the name they shipped with.
+
 ## Releasing a change (every user-facing change)
 
 1. Bump `MARKETING_VERSION` (semver: patch for fixes, minor for features) and increment
