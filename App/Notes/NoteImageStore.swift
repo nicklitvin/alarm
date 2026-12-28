@@ -39,6 +39,21 @@ enum NoteImageStore {
         return image
     }
 
+    /// The saved JPEG file.
+    static func data(_ id: UUID) -> Data? { try? Data(contentsOf: url(id)) }
+
+    /// The picture made small enough to fit in `limit` bytes (or as small as it still makes sense).
+    static func smallerData(_ id: UUID, limit: Int) -> Data? {
+        if let original = data(id), original.count <= limit { return original }
+        guard let image = image(id) else { return nil }
+        var result: Data?
+        for side: CGFloat in [1600, 1200, 900, 600, 400] {
+            result = scaledDown(image, maxSide: side).jpegData(compressionQuality: 0.7)
+            if let result, result.count <= limit { break }
+        }
+        return result
+    }
+
     /// Removes picture files that no note refers to.
     static func removeUnused(keeping used: Set<UUID>) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []

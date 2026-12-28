@@ -663,3 +663,20 @@ button.due { padding: 0; margin-top: 2px; }
 .note-backdrop .text-link { pointer-events: none; }
 .link-rest { color: var(--tertiary); }
 .link-menu { bottom: auto; right: auto; width: 200px; z-index: 200; }
+
+/* ---------- A shared note's page (/n/…) ---------- */
+.shared-page { min-height: 100vh; background: var(--bg); color: var(--label); }
+.shared-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px; background: var(--bar); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 0.5px solid var(--separator); font-weight: 600; }
+.shared-bar span { display: flex; align-items: center; gap: 8px; }
+.shared-bar img { width: 28px; height: 28px; border-radius: 7px; }
+.shared-bar a { text-decoration: none; }
+.shared-note { max-width: 680px; margin: 0 auto; padding: 28px 20px 80px; overflow-wrap: anywhere; }
+.shared-note h1 { font-size: 28px; line-height: 1.2; margin: 0 0 14px; }
+.shared-body { font-size: 17px; line-height: 1.5; white-space: pre-wrap; }
+.shared-body a { color: var(--blue); text-decoration: none; }
+.shared-body img { display: block; max-width: 100%; border-radius: 12px; margin: 10px 0; }
+.shared-body .box { color: var(--orange); }
+.shared-body .done { text-decoration: line-through; color: var(--secondary); }
+.shared-section { position: relative; min-height: 44px; padding: 10px 44px 10px 12px; margin: 8px 0; background: var(--bg-secondary); border-radius: 12px; }
+.shared-section button { position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; color: var(--orange); font-size: 18px; }
+.shared-status { text-align: center; padding-top: 80px; color: var(--secondary); }

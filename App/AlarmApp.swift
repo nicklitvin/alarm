@@ -110,10 +110,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 }
 
-/// Opens the link the app was launched with (a widget tap) before SwiftUI draws anything.
+/// Opens the link the app was launched with (a widget tap, a shared note) before SwiftUI draws anything.
 final class LaunchLinkSceneDelegate: NSObject, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        guard let url = connectionOptions.urlContexts.first?.url else { return }
+        let web = connectionOptions.userActivities.first { $0.activityType == NSUserActivityTypeBrowsingWeb }?.webpageURL
+        guard let url = connectionOptions.urlContexts.first?.url ?? web else { return }
         MainActor.assumeIsolated { AppNavigation.shared.open(url: url) }
     }
 }

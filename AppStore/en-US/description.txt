@@ -21,10 +21,11 @@ NOTES
 • Type by voice: tap the microphone and talk.
 • Sections with a copy button, for codes and text you paste often.
 • Paste pictures and links; links show as a tidy blue "link".
+• Share a note with a link, pictures included.
 • Pin notes, and recover deleted ones for 30 days.
 
 AND MORE
 • A calculator in the same style.
 • Home Screen and Lock Screen widgets with your next alarm and to-dos.
 • Light and Dark mode.
-• Your data stays on your device. No account, no ads, no tracking.
+• Your data stays on your device unless you share a note. No account, no ads, no tracking.

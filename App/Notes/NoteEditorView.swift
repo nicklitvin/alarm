@@ -11,6 +11,8 @@ struct NoteEditorView: View {
     @State private var text = ""
     @State private var loaded = false
     @State private var copied = false
+    @State private var sharing = false
+    @State private var shareFailed = false
     @State private var confirmDelete = false
     @State private var confirmClear = false
     @State private var bodyEditing = false
@@ -154,6 +156,8 @@ struct NoteEditorView: View {
                 Menu {
                     Button("Copy", systemImage: "doc.on.doc") { copyAll() }
                         .disabled(title.isEmpty && text.isEmpty)
+                    Button("Share Link", systemImage: "link") { shareLink() }
+                        .disabled(sharing || (title.isEmpty && text.isEmpty))
                     Button("Cut", systemImage: "scissors") { cutBody() }
                         .disabled(text.isEmpty)
                     Button("Clear", systemImage: "eraser") { confirmClear = true }
@@ -162,13 +166,17 @@ struct NoteEditorView: View {
                     // Destructive: shown in red.
                     Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: {
-                    Image(systemName: copied ? "checkmark" : "ellipsis")
-                        .imageScale(.large)
-                        .contentTransition(.symbolEffect(.replace))
+                    if sharing {
+                        ProgressView()
+                    } else {
+                        Image(systemName: copied ? "checkmark" : "ellipsis")
+                            .imageScale(.large)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
                 }
                 .menuOrder(.fixed)
                 .sensoryFeedback(.success, trigger: copied) { _, now in now }
-                .accessibilityLabel(copied ? "Copied" : "More")
+                .accessibilityLabel(sharing ? "Making Link" : copied ? "Copied" : "More")
             }
         }
         // Alerts to confirm Clear and Delete.
@@ -186,6 +194,11 @@ struct NoteEditorView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("It stays in Recently Deleted (Notes settings) for 30 days.")
+        }
+        .alert("Couldn't Share This Note", isPresented: $shareFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check your internet connection and try again.")
         }
         .onAppear(perform: load)
         .onChange(of: NoteHistory.State(title: title, body: text)) { old, new in
@@ -282,6 +295,21 @@ struct NoteEditorView: View {
     private func copyAll() {
         UIPasteboard.general.string = Note(title: title, body: text).copyText
         flashCopied()
+    }
+
+    /// Share Link: saves an encrypted copy online and copies its link (see `NoteSharing`).
+    private func shareLink() {
+        sharing = true
+        Task {
+            defer { sharing = false }
+            do {
+                UIPasteboard.general.string = try await NoteSharing.share(title: title, body: text).absoluteString
+                flashCopied()
+            } catch {
+                print("Swiss Alarm: couldn't share a note: \(error)")
+                shareFailed = true
+            }
+        }
     }
 
     private func flashCopied() {

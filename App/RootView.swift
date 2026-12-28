@@ -28,12 +28,19 @@ final class AppNavigation {
     /// as it connects, then from SwiftUI's onOpenURL), and should only count once.
     @ObservationIgnored private var lastOpened: (url: URL, date: Date)?
 
-    /// Opens a link (alarmapp://…) unless the same one was just opened.
+    /// Opens a link (alarmapp://…, or a shared note's web link) unless the same one was just opened.
     func open(url: URL) {
-        guard let link = DeepLink(url: url) else { return }
+        let isSharedNote = NoteShareLink.isShareLink(url)
+        let link = DeepLink(url: url)
+        guard isSharedNote || link != nil else { return }
         if let last = lastOpened, last.url == url, Date().timeIntervalSince(last.date) < 2 { return }
         lastOpened = (url, Date())
-        open(link)
+        if isSharedNote {
+            open(.notes)
+            SharedNoteOpener.shared.open(url) // adds a copy, then opens it
+        } else if let link {
+            open(link)
+        }
     }
 
     func open(_ link: DeepLink) {
@@ -112,6 +119,11 @@ struct RootView: View {
             // Taps on widgets: open exactly what was tapped. Other apps can open these links too.
             navigation.open(url: url)
         }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            // A shared note's web link.
+            if let url = activity.webpageURL { navigation.open(url: url) }
+        }
+        .modifier(SharedNoteStatus())
         .task {
             guard !ScreenshotDemo.isActive else { return } // no sheets over the screenshots
             updates.showWhatsNewIfUpdated()

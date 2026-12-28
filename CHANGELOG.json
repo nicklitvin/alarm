@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.51.0",
+      "build": 111,
+      "date": "2026-12-28",
+      "title": "Share a Note",
+      "notes": [
+        "Share a note with a link: choose Share Link in the note's ⋯ menu, and the link is copied, ready to paste anywhere.",
+        "Whoever opens the link in Swiss Alarm gets their own copy of the note, pictures included. Without the app, the note opens in the browser.",
+        "The shared copy is encrypted, and only someone with the link can read it. Changes you make later aren't added to it."
+      ]
+    },
+    {
       "version": "1.50.1",
       "build": 110,
       "date": "2026-12-24",

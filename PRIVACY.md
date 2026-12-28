@@ -1,13 +1,16 @@
 # Swiss Alarm privacy policy
 
-_Last updated: December 23, 2026_
+_Last updated: December 28, 2026_
 
 Swiss Alarm does not collect, store or share any personal information.
 
 - **Your data stays on your device.** Alarms, timers, to-dos, notes and pictures you add are saved
   only on your device (and in its own backups on that device). They are never sent to us or to
-  anyone else.
+  anyone else, unless you share a note.
 - **No account, no ads, no analytics, no tracking.**
+- **Sharing a note.** Only when you choose Share Link in a note, a copy of that note and its
+  pictures is encrypted on your device and stored on our server (hosted by Vercel), so the link
+  keeps working. The key is only in the link: we can't read the note, but anyone with the link can.
 - **Update check.** To tell you when a new version is out, the app asks Apple's App Store for the
   latest version number of Swiss Alarm. This request contains no personal information.
 - **Links.** When you tap a link in a note or to-do, it opens in your browser; what that website
