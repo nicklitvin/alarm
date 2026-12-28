@@ -1,0 +1,48 @@
+# Takes the picture App Review wants for the Remove Ads purchase: the sample alarms of the store
+# screenshots (so no permission prompt covers it), but with the ad and its Remove Ads button showing. Kept as the "purchase-screenshot"
+# artifact; upload it by hand under In-App Purchases > Remove Ads. Never touches App Store Connect.
+name: Purchase screenshot
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/purchase-screenshot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshot:
+    name: Take the screenshot
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and photograph the app in the Simulator
+        run: |
+          set -o pipefail
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          bundle=com.nicklitvin.alarm
+          printf 'DEVELOPMENT_TEAM =\nAPP_BUNDLE_ID = %s\n' "$bundle" > Config/Signing.local.xcconfig
+          # Only in this build: the ad stays in, though it's a screenshot run.
+          sed -i '' 's/!noAds.isUnlocked, !ScreenshotMode.isActive/!noAds.isUnlocked/' App/Ads/AdSlot.swift
+          ! grep -q 'ScreenshotMode' App/Ads/AdSlot.swift
+          xcodegen generate
+          id=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max' | grep -oE '[0-9A-F-]{36}')
+          # Debug: Google's test ads, and no usage counts.
+          xcodebuild build -project Alarm.xcodeproj -scheme Alarm -configuration Debug \
+            -destination "id=$id" -derivedDataPath build/shot CODE_SIGNING_ALLOWED=NO -quiet
+          app=$(find build/shot/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -n 1)
+          xcrun simctl boot "$id" 2>/dev/null || true
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" "$app"
+          mkdir -p shots
+          xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots
+          for n in 1 2 3; do sleep 20; xcrun simctl io "$id" screenshot "shots/$n.png"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: purchase-screenshot
+          path: shots
+          if-no-files-found: error

@@ -17,14 +17,14 @@ struct RecentlyDeletedView: View {
                 List {
                     Section {
                         ForEach(controller.deletedNotes) { note in
-                            Button { chosen = note } label: { row(note) }
+                            Button { Analytics.tap(.deletedOpenNote); chosen = note } label: { row(note) }
                                 .foregroundStyle(.primary)
                                 .swipeActions(edge: .leading) {
                                     Button("Recover", systemImage: "arrow.uturn.backward") { recover(note) }
                                         .tint(.orange)
                                 }
                                 .swipeActions(edge: .trailing) {
-                                    Button("Delete", systemImage: "trash", role: .destructive) { controller.deletePermanently(note.id) }
+                                    Button("Delete", systemImage: "trash", role: .destructive) { Analytics.tap(.deletedDelete); controller.deletePermanently(note.id) }
                                         .tint(.red)
                                 }
                         }
@@ -43,11 +43,11 @@ struct RecentlyDeletedView: View {
             .safeAreaInset(edge: .bottom) {
                 if !controller.deletedNotes.isEmpty {
                     HStack(spacing: 10) {
-                        Button { withAnimation { controller.recoverAll() } } label: {
+                        Button { Analytics.tap(.deletedRecoverAll); withAnimation { controller.recoverAll() } } label: {
                             Text("Recover All").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
                         .buttonStyle(.borderedProminent)
-                        Button(role: .destructive) { confirmDeleteAll = true } label: {
+                        Button(role: .destructive) { Analytics.tap(.deletedDeleteAll); confirmDeleteAll = true } label: {
                             Text("Delete All").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
                         .buttonStyle(.bordered)
@@ -64,14 +64,17 @@ struct RecentlyDeletedView: View {
                 get: { chosen != nil }, set: { if !$0 { chosen = nil } }
             ), presenting: chosen) { note in
                 Button("Recover") { recover(note) }
-                Button("Delete Permanently", role: .destructive) { controller.deletePermanently(note.id) }
-                Button("Cancel", role: .cancel) {}
+                Button("Delete Permanently", role: .destructive) { Analytics.tap(.deletedDelete); controller.deletePermanently(note.id) }
+                Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
             } message: { note in
                 Text("It goes back to your notes. Otherwise it's removed in \(NotesTrash.daysLeft(note)) day\(NotesTrash.daysLeft(note) == 1 ? "" : "s").")
             }
             .alert("Delete all recently deleted notes?", isPresented: $confirmDeleteAll) {
-                Button("Delete All", role: .destructive) { withAnimation { controller.emptyRecentlyDeleted() } }
-                Button("Cancel", role: .cancel) {}
+                Button("Delete All", role: .destructive) {
+                    Analytics.tap(.deletedConfirmDeleteAll)
+                    withAnimation { controller.emptyRecentlyDeleted() }
+                }
+                Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
             } message: {
                 Text("This can't be undone.")
             }
@@ -100,6 +103,7 @@ struct RecentlyDeletedView: View {
     }
 
     private func recover(_ note: Note) {
+        Analytics.tap(.deletedRecover)
         withAnimation { controller.recover(note.id) }
     }
 }

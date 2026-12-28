@@ -1,13 +1,89 @@
 {
   "releases": [
     {
+      "version": "1.55.1",
+      "build": 119,
+      "date": "2026-12-27",
+      "title": "Easier to Read",
+      "notes": [
+        "The question about how you like Skip Alarm has a solid background, so buttons behind it no longer show through."
+      ]
+    },
+    {
+      "version": "1.55.0",
+      "build": 118,
+      "date": "2026-12-26",
+      "title": "Tell Us What You Think",
+      "notes": [
+        "Once in a while, at a quiet moment, Skip Alarm asks if you like it. If something bothers you, write it right there and it reaches us."
+      ]
+    },
+    {
+      "version": "1.54.0",
+      "build": 117,
+      "date": "2026-12-26",
+      "title": "Your Say Over Ads",
+      "notes": [
+        "In the EU, UK and Switzerland, Skip Alarm now asks before it shows ads. Change your answer any time in settings, under Ad Privacy Choices."
+      ]
+    },
+    {
+      "version": "1.53.0",
+      "build": 116,
+      "date": "2026-12-25",
+      "title": "Swiss Alarm Is Now Skip Alarm",
+      "notes": [
+        "The app has a new name: Skip Alarm. Everything else stays the same, including all your alarms, to-dos and notes.",
+        "Awake before your alarm? The Dismiss button is now called Skip, in the app, the widgets and the notification. Tap it before the alarm rings and nobody else gets woken up. Repeating alarms still ring on their other days."
+      ]
+    },
+    {
+      "version": "1.52.0",
+      "build": 115,
+      "date": "2026-12-25",
+      "title": "Ads That Fit In",
+      "notes": [
+        "The ad is now a rounded card that lines up with everything else on the page, with Remove Ads in its corner.",
+        "Its space is there from the start, so the page no longer jumps when an ad loads."
+      ]
+    },
+    {
+      "version": "1.51.3",
+      "build": 114,
+      "date": "2026-12-25",
+      "title": "Quieter Empty Widget",
+      "notes": [
+        "When the Up Next widget has nothing to show, it now has a big sleepy zzz in the middle."
+      ]
+    },
+    {
+      "version": "1.51.2",
+      "build": 113,
+      "date": "2026-12-25",
+      "title": "Tidier Ads",
+      "notes": [
+        "The ad now fills the width of the screen, with a neat Remove Ads button just above it.",
+        "Remove Ads now opens the App Store's payment screen."
+      ]
+    },
+    {
+      "version": "1.51.1",
+      "build": 112,
+      "date": "2026-12-25",
+      "title": "Remove Ads in One Tap",
+      "notes": [
+        "A small Remove Ads button sits next to the ad and takes you straight to the payment screen."
+      ]
+    },
+    {
       "version": "1.51.0",
       "build": 111,
-      "date": "2026-12-27",
-      "title": "Weekly Reminder",
+      "date": "2026-12-25",
+      "title": "Ads, and a Way to Remove Them",
       "notes": [
-        "If you haven't opened Swiss Alarm in a week, a notification asks if you have any new reminders to add. You'll get at most one a week.",
-        "Don't want it? Turn off Weekly Reminder in To-Do settings."
+        "Swiss Alarm now shows a small ad above the big button in Alarms, Timers, To-Do and Notes. It helps keep the app free.",
+        "Remove ads for good with a one-time purchase, in any tab's settings.",
+        "The app now counts which buttons get used, to learn what's useful. It never sees what you type, your labels or the times you set."
       ]
     },
     {

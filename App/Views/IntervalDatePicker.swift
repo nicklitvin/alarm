@@ -8,6 +8,8 @@ struct IntervalDatePicker: UIViewRepresentable {
     var style: UIDatePickerStyle = .wheels
     var minuteInterval: Int = 5
     var minimumDate: Date? = nil
+    /// Counted each time a new date or time is picked (never which one).
+    var event: AnalyticsEvent? = nil
 
     func makeUIView(context: Context) -> UIDatePicker {
         let picker = UIDatePicker()
@@ -46,6 +48,7 @@ struct IntervalDatePicker: UIViewRepresentable {
         init(parent: IntervalDatePicker) { self.parent = parent }
 
         @objc func changed(_ sender: UIDatePicker) {
+            if let event = parent.event { Analytics.tap(event) }
             parent.selection = sender.date
         }
     }

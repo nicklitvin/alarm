@@ -121,15 +121,19 @@ struct UpNextWidgetView: View {
                     }
                     // Quick, not floaty: a checked-off row slides away and the rest move up fast.
                     .animation(.snappy(duration: 0.25), value: shown.map(\.id))
-                    if layout.alarm == nil && shown.isEmpty {
-                        Text("Nothing coming up")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(height: line)
-                    }
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .overlay {
+                    // Nothing to show: the Next Alarm widget's zzz, in the middle of the space.
+                    if layout.alarm == nil && shown.isEmpty {
+                        Image(systemName: "zzz")
+                            .font(.system(size: 56, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .widgetAccentable()
+                            .accessibilityLabel("Nothing coming up")
+                    }
+                }
                 .padding(.vertical, -Self.rowBleed)
             }
         }
@@ -282,7 +286,7 @@ struct SmallAlarm: View {
             // Within the Show Alarm window, and one skipped ring per alarm.
             if upcoming.canDismiss(now: now) {
                 Button(intent: DismissNextAlarmIntent(alarmID: upcoming.alarm.id)) {
-                    Text("Dismiss")
+                    Text("Skip")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -290,7 +294,7 @@ struct SmallAlarm: View {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss the \(TimeFormat.string(for: upcoming.date)) alarm")
+                .accessibilityLabel("Skip the \(TimeFormat.string(for: upcoming.date)) alarm")
                 // Down into the widget's bottom margin, so the button sits near the bottom edge.
                 .padding(.bottom, -8)
             }
@@ -334,7 +338,7 @@ private struct UpNextAlarmLine: View {
             // One skipped ring per alarm: once its next ring is dismissed, the one after it can't be.
             if upcoming.canDismiss(now: now) {
                 Button(intent: DismissNextAlarmIntent(alarmID: upcoming.alarm.id)) {
-                    Text("Dismiss")
+                    Text("Skip")
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -342,7 +346,7 @@ private struct UpNextAlarmLine: View {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss the \(TimeFormat.string(for: upcoming.date)) alarm")
+                .accessibilityLabel("Skip the \(TimeFormat.string(for: upcoming.date)) alarm")
             }
         }
     }
@@ -522,7 +526,7 @@ private struct UpNextRow: View {
         switch item.kind {
         case .alarmSoon(let alarm, _):
             Button(intent: DismissNextAlarmIntent(alarmID: alarm.id)) {
-                Text("Dismiss")
+                Text("Skip")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
@@ -545,7 +549,7 @@ struct UpNextWidget: Widget {
                 .widgetBackground()
         }
         .configurationDisplayName("Up Next")
-        .description("Your next alarm with a Dismiss button, then your to-dos. Tap anything to open it.")
+        .description("Your next alarm with a Skip button, then your to-dos. Tap anything to open it.")
         .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline]) // small: Next Alarm, with Dismiss
     }
 }

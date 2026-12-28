@@ -10,4 +10,5 @@ web/*.tsbuildinfo
 # Your signing (team and bundle ID): never committed, never overwritten by updates
 Config/Signing.local.xcconfig
 AppStore/screenshots/
+AppStore/header/
 __pycache__/

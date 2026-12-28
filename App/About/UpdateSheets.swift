@@ -35,6 +35,7 @@ struct UpdatePromptView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     Button {
+                        Analytics.tap(.updateInAppStore)
                         openURL(updates.appStoreURL ?? URL(string: "itms-apps://apps.apple.com/account/updates")!)
                         dismiss()
                     } label: {
@@ -47,11 +48,12 @@ struct UpdatePromptView: View {
                     .buttonBorderShape(.capsule)
                     HStack {
                         Button("Skip This Version") {
+                            Analytics.tap(.updateSkip)
                             updates.skip(release)
                             dismiss()
                         }
                         Spacer()
-                        Button("Remind Me Later") { dismiss() }
+                        Button("Remind Me Later") { Analytics.tap(.updateLater); dismiss() }
                     }
                     .font(.subheadline)
                     .padding(.horizontal, 8)
@@ -62,7 +64,7 @@ struct UpdatePromptView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Close", systemImage: "xmark") { Analytics.tap(.updateClose); dismiss() }
                 }
             }
         }
@@ -110,6 +112,7 @@ struct WhatsNewView: View {
             }
 
             Button {
+                Analytics.tap(.whatsNewContinue)
                 dismiss()
             } label: {
                 Text("Continue")

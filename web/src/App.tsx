@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MacWindow } from './components/MacWindow'
 import { TABS, TabScreen } from './components/Screens'
+import { ReviewPrompt } from './components/ReviewPrompt'
 import { SystemViews } from './components/SystemViews'
 import { appVersion } from './components/ui'
 import { timeParts } from './logic/model'
@@ -25,6 +26,8 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => read('alarm-web-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const [view, setView] = useState<View>(() => read<View>('alarm-web-view', 'iphone'))
 
+  const [askingReview, setAskingReview] = useState(false)
+
   // The header pills stand in for the system setting; the app's own Appearance setting wins.
   const appearance = data.settings.appearance ?? 'system'
   const shown: Theme = appearance === 'system' ? theme : appearance
@@ -37,7 +40,7 @@ export default function App() {
     <div className="page">
       <header className="topbar">
         <div className="title-row">
-          <h1>Swiss Alarm · UI Preview</h1>
+          <h1>Skip Alarm · UI Preview</h1>
           <span className="version-badge" title="App version this preview matches">v{appVersion}</span>
         </div>
         <nav className="view-tabs" role="tablist" aria-label="What to preview">
@@ -46,6 +49,7 @@ export default function App() {
           ))}
         </nav>
         <div className="panel-actions">
+          {view === 'iphone' && <button className="pill" title="In the app this comes up by itself, at a quiet moment" onClick={() => setAskingReview(true)}>Review pop-up</button>}
           <button className={`pill ${theme === 'light' ? 'active' : ''}`} onClick={() => setTheme('light')}>Light</button>
           <button className={`pill ${theme === 'dark' ? 'active' : ''}`} onClick={() => setTheme('dark')}>Dark</button>
           <button className="pill" onClick={() => { if (confirm('Reset all preview data to the demo set?')) reset() }}>Reset demo data</button>
@@ -56,7 +60,7 @@ export default function App() {
         notifications.
       </p>
 
-      {view === 'iphone' && <div className="stage"><Phone /></div>}
+      {view === 'iphone' && <div className="stage"><Phone askingReview={askingReview} onReviewDone={() => setAskingReview(false)} /></div>}
       {view === 'mac' && <div className="stage"><MacWindow /></div>}
       {view === 'system' && <div className="system-page"><SystemViews /></div>}
     </div>
@@ -64,7 +68,7 @@ export default function App() {
 }
 
 /** The iPhone app in a phone frame. */
-function Phone() {
+function Phone({ askingReview, onReviewDone }: { askingReview: boolean; onReviewDone: () => void }) {
   const { tab, setTab, now } = useStore()
   const d = new Date(now)
   return (
@@ -81,6 +85,7 @@ function Phone() {
               </button>
             ))}
           </nav>
+          {askingReview && <ReviewPrompt onClose={onReviewDone} />}
         </div>
         <div className="home-indicator" />
       </div>

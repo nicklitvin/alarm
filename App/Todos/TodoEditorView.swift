@@ -37,7 +37,7 @@ struct TodoEditorView: View {
                 }
 
                 Section {
-                    Toggle("Deadline", isOn: $hasDeadline.animation(.snappy))
+                    Toggle("Deadline", isOn: $hasDeadline.counting(.todoDetailsDeadline).animation(.snappy))
                     if hasDeadline {
                         DeadlineDateTimeRows(date: $deadline)
                         TimeOfDayChips(date: $deadline)
@@ -54,6 +54,7 @@ struct TodoEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(role: .destructive) {
+                        Analytics.tap(.todoDetailsDelete)
                         deleted = true
                         controller.delete(draft.id)
                         dismiss()
@@ -64,7 +65,7 @@ struct TodoEditorView: View {
                     .accessibilityLabel("Delete To-Do")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Done") { Analytics.tap(.todoDetailsDone); dismiss() }
                         .fontWeight(.semibold)
                 }
             }

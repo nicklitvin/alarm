@@ -13,7 +13,7 @@ enum TimerError: LocalizedError {
 
     var errorDescription: String? {
         #if targetEnvironment(macCatalyst)
-        "Allow notifications for Swiss Alarm in System Settings so timers can ring."
+        "Allow notifications for Skip Alarm in System Settings so timers can ring."
         #else
         "Allow alarms for this app in Settings so timers can ring."
         #endif
@@ -46,6 +46,7 @@ final class TimerController {
 
         TimerIntentRunner.handler = { [weak self] action, id in
             guard let self else { return }
+            Analytics.tap(action.analyticsEvent)
             switch action {
             case .pause: self.pause(id)
             case .resume: self.resume(id)
@@ -163,8 +164,8 @@ final class TimerController {
     /// Cancels a running or paused timer, or silences one that is ringing.
     func cancel(_ id: UUID) {
         guard let timer = timers.first(where: { $0.id == id }) else { return }
+        if timer.state == .ringing { ReviewPrompt.shared.happened(.timer) }
         #if targetEnvironment(macCatalyst)
-        _ = timer
         MacTimers.unschedule(id)
         #else
         if timer.state == .ringing {

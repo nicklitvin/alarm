@@ -24,7 +24,7 @@ enum Backups {
     /// At launch, before anything loads: puts a backup back if the storage is brand new.
     static func restoreIfNeeded() {
         if DataBackup.restoreIfUntouched(AlarmStorage.defaults, directories: directories) {
-            print("Swiss Alarm: restored data from a backup (storage was empty)")
+            print("Skip Alarm: restored data from a backup (storage was empty)")
         }
     }
 

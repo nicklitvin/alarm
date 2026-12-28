@@ -57,6 +57,7 @@ enum LinkEditing {
 
     static func open(_ link: LinkText.Link) {
         guard let url = LinkText.url(for: link.address) else { return }
+        Analytics.tap(.linkOpen)
         UIApplication.shared.open(url)
     }
 
@@ -71,10 +72,12 @@ enum LinkEditing {
             return [
                 UIAction(title: "Open Link", image: UIImage(systemName: "safari")) { _ in open(link) },
                 UIAction(title: "Copy Link", image: UIImage(systemName: "doc.on.doc")) { _ in
+                    Analytics.tap(.linkCopy)
                     UIPasteboard.general.string = link.address
                 },
                 UIAction(title: "Remove Link", image: UIImage(systemName: "minus.circle")) { _ in
                     guard unchanged() else { return }
+                    Analytics.tap(.linkRemove)
                     let result = LinkText.removeLink(link, in: text)
                     apply(result.text, result.caret)
                 },
@@ -83,6 +86,7 @@ enum LinkEditing {
         if let result = LinkText.makeLink(in: text, range: range) {
             return [UIAction(title: "Make Link", image: UIImage(systemName: "link")) { _ in
                 guard unchanged() else { return }
+                Analytics.tap(.linkMake)
                 apply(result.text, result.caret)
             }]
         }

@@ -1,0 +1,26 @@
+{
+  "01-skip": [
+    "Wecker überspringen, bevor er klingelt",
+    "Früh wach? Lass die anderen schlafen."
+  ],
+  "02-skipped": [
+    "Nur dieses eine Mal",
+    "An den anderen Tagen klingelt er weiter."
+  ],
+  "03-timers": [
+    "Timer mit einem Tipp",
+    "Dazu eine Stoppuhr mit Runden."
+  ],
+  "04-todos": [
+    "To-dos, die dich erinnern",
+    "Frist mit einem Tipp wählen."
+  ],
+  "05-note": [
+    "Notizen und Checklisten",
+    "Tippen oder einfach sprechen."
+  ],
+  "06-calculator": [
+    "Auch ein Taschenrechner",
+    "Alles in einer einfachen App."
+  ]
+}

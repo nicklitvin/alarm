@@ -18,7 +18,7 @@ struct AboutView: View {
                                     .fill(LinearGradient(colors: [.orange, Color(red: 1, green: 0.37, blue: 0.23)],
                                                          startPoint: .top, endPoint: .bottom))
                             )
-                        Text("Swiss Alarm")
+                        Text("Skip Alarm")
                             .font(.title2.weight(.semibold))
                         Text("Version \(updates.installedVersionString) (\(updates.buildNumber))")
                             .font(.subheadline)
@@ -32,6 +32,7 @@ struct AboutView: View {
                 Section {
                     UpdateStatusRow { shownUpdate = $0 }
                     Button {
+                        Analytics.tap(.aboutCheckForUpdates)
                         Task { await updates.check(userInitiated: true) }
                     } label: {
                         Label("Check for Updates", systemImage: "arrow.triangle.2.circlepath")
@@ -74,7 +75,7 @@ private struct UpdateStatusRow: View {
             }
             Spacer(minLength: 0)
             if case .available(let release) = updates.status {
-                Button("View") { onView(release) }
+                Button("View") { Analytics.tap(.aboutViewUpdate); onView(release) }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
@@ -126,7 +127,7 @@ private struct ReleaseRow: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
+        DisclosureGroup(isExpanded: $expanded.counting(.aboutPatchNotes)) {
             ReleaseNotes(notes: release.notes)
                 .padding(.vertical, 4)
         } label: {

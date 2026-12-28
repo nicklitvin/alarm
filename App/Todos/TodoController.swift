@@ -16,6 +16,7 @@ final class TodoController {
     private init() {
         todos = TodoStorage.load()
         TodoIntentRunner.handler = { id in
+            Analytics.tap(.widgetTodoCheckbox)
             await TodoController.shared.toggle(id)
         }
         commit(reloadWidget: false)

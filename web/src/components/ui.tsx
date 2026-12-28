@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import changelog from '../../../CHANGELOG.json'
 import {
   applyQuickTime, cleanQuickTimes, compactDuration, dueDescription, newTimerChoices, dueSuggestions, leadTimeName, quickTimeLabel, timeOf, noteTitle, notePreview, trashDaysLeft, type NotesSort, type Settings,
@@ -83,7 +83,52 @@ export function TabHeader({ title, tab, detail, accessory, plain, actions = [] }
 }
 
 export function BottomAction({ label, onClick }: { label: string; onClick: () => void }) {
-  return <div className="bottom-action"><button className="btn prominent" onClick={onClick}>＋ {label}</button></div>
+  return (
+    <div className="bottom-action">
+      <AdSlot />
+      <button className="btn prominent" onClick={onClick}>＋ {label}</button>
+    </div>
+  )
+}
+
+// MARK: - Ads (AdSlot.swift)
+
+/** Preview only: lasts until the page is reloaded, and nothing is bought. In the app, Remove Ads opens
+ *  Apple's payment sheet. The Mac app has no ads. */
+const ads = { removed: false, listeners: new Set<() => void>() }
+const removeAds = () => { ads.removed = true; ads.listeners.forEach((l) => l()) }
+const subscribeAds = (l: () => void) => { ads.listeners.add(l); return () => { ads.listeners.delete(l) } }
+const useAdsRemoved = () => useSyncExternalStore(subscribeAds, () => ads.removed)
+
+function AdSlot() {
+  const wide = useWide()
+  const removed = useAdsRemoved()
+  if (wide || removed) return null
+  return (
+    <div className="ad-row">
+      <div className="ad-top"><b>Ad</b><button onClick={removeAds}>Remove Ads <span aria-hidden>✕</span></button></div>
+      <div className="ad-body">
+        <i aria-hidden>🛍️</i>
+        <div className="grow"><div className="ellipsis">Example ad</div><small className="ellipsis">A line about what it offers</small></div>
+        <em>Open</em>
+      </div>
+    </div>
+  )
+}
+
+function RemoveAdsSection() {
+  const removed = useAdsRemoved()
+  return (
+    <Section header="Ads" footer={removed ? 'Thank you for supporting Skip Alarm.' : 'Pay once and ads are gone for good.'}>
+      {removed ? <div className="row"><span className="grow">✓ Ads Removed</span></div> : (
+        <>
+          <button className="row tappable" style={{ width: '100%', textAlign: 'left' }} onClick={removeAds}>
+            <span className="grow orange">Remove Ads</span><span className="muted">$1.99</span></button>
+          <button className="row tappable" style={{ width: '100%', textAlign: 'left' }}><span className="grow orange">Restore Purchase</span></button>
+        </>
+      )}
+    </Section>
+  )
 }
 
 // MARK: - Wheels
@@ -315,10 +360,10 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
       <Sheet title="About & Updates" onClose={onClose} left={<button onClick={() => setAbout(false)}>‹ Back</button>}>
         <div style={{ textAlign: 'center', padding: '8px 0 20px' }}>
           <img src="/icon.png" width={72} height={72} style={{ borderRadius: 17 }} alt="" />
-          <div style={{ fontSize: 22, fontWeight: 600, marginTop: 8 }}>Swiss Alarm</div>
+          <div style={{ fontSize: 22, fontWeight: 600, marginTop: 8 }}>Skip Alarm</div>
           <div className="muted">Version {appVersion} · Web preview</div>
         </div>
-        <Section header="Your Data" footer="Swiss Alarm keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.">
+        <Section header="Your Data" footer="Skip Alarm keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.">
           <div className="row"><span style={{ color: 'var(--green, #34c759)' }}>✓</span><span className="grow">Saved and shared with widgets</span></div>
           <div className="row"><span className="grow">Backups</span><span className="muted">One per day, restore any ›</span></div>
         </Section>
@@ -346,14 +391,14 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
     <Sheet title={TITLES[tab]} onClose={onClose}>
       {tab === 'alarms' && (
         <Section header="Notifications" footer={s.alarmHeadsUpEnabled
-          ? `You'll get a notification ${leadTimeName(s.alarmHeadsUpMinutes)} before each alarm, with a button to dismiss that ring.`
+          ? `You'll get a notification ${leadTimeName(s.alarmHeadsUpMinutes)} before each alarm, with a button to skip that ring.`
           : 'No notification before alarms.'}>
           <div className="row"><span className="grow">Heads-Up Notification</span><Switch label="Heads-up" on={s.alarmHeadsUpEnabled} onChange={(v) => set('alarmHeadsUpEnabled', v)} /></div>
           <div className="row"><span className="grow">Notify Me</span>{choice(s.alarmHeadsUpMinutes, [15, 30, 60, 120], (v) => set('alarmHeadsUpMinutes', v))}</div>
         </Section>
       )}
       {tab === 'alarms' && (
-        <Section header="Widgets" footer="When your next alarm appears in widgets and can be dismissed.">
+        <Section header="Widgets" footer="When your next alarm appears in widgets and can be skipped.">
           {/* Tap to scroll to any number of hours (1–24), right below. */}
           <button className="row tappable" style={{ width: '100%', textAlign: 'left' }} onClick={() => setPickingHours(!pickingHours)}>
             <span className="grow">Show Alarm</span>
@@ -434,6 +479,7 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
             <Switch label="Show quick launcher" on={!!s.macLauncher} onChange={(v) => set('macLauncher', v)} /></div>
         </Section>
       )}
+      {!wide && <RemoveAdsSection />}
       <Section header="Appearance" footer={(s.appearance ?? 'system') === 'system' ? "Follows your device's Light or Dark setting. Applies to the whole app."
         : `Always ${s.appearance === 'dark' ? 'Dark' : 'Light'}, whatever your device uses. Applies to the whole app.`}>
         <div className="row" style={{ background: 'transparent', padding: 0 }}>

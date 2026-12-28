@@ -12,6 +12,10 @@ from `project.yml` with XcodeGen; it is not committed.
    they can now do — not implementation details).
 3. Run `./Tests/run.sh` — it fails if `project.yml` and `CHANGELOG.json` disagree.
 
+Every push that changes the app, on any branch, goes to TestFlight by itself (`testflight.yml`). Never run the
+App Store workflow, submit for review or change the store listing unless the user explicitly says to release
+to the App Store: that is always their call.
+
 `CHANGELOG.json` is bundled into the app for patch notes and What's New. Update checks use the App
 Store (iTunes lookup by bundle ID), so a version only counts as "available" once it's on the App Store.
 

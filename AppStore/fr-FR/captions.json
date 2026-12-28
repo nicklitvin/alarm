@@ -1,0 +1,26 @@
+{
+  "01-skip": [
+    "Sautez l'alarme avant qu'elle sonne",
+    "Debout tôt ? Laissez dormir les autres."
+  ],
+  "02-skipped": [
+    "Juste cette fois",
+    "L'alarme reste active les autres jours."
+  ],
+  "03-timers": [
+    "Minuteurs en un geste",
+    "Avec un chronomètre à tours."
+  ],
+  "04-todos": [
+    "Des tâches avec rappel",
+    "Choisissez l'échéance d'un geste."
+  ],
+  "05-note": [
+    "Notes et listes rapides",
+    "Écrivez, ou parlez."
+  ],
+  "06-calculator": [
+    "Une calculatrice aussi",
+    "Tout dans une seule app."
+  ]
+}

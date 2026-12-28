@@ -1,0 +1,1 @@
+despertador,reloj,temporizador,cronometro,recordatorio,tareas,pendientes,notas,despertar,silencio

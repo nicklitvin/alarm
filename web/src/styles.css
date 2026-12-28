@@ -115,6 +115,17 @@ input, textarea, select { font: inherit; color: var(--label); }
 .btn:disabled { opacity: 0.4; cursor: default; }
 .bottom-action { position: absolute; left: 20px; right: 20px; bottom: 96px; z-index: 25; }
 .bottom-action .btn { width: 100%; padding: 15px; font-size: 17px; box-shadow: 0 6px 18px rgba(255, 149, 0, 0.35); }
+/* The ad above the big button: a card like the others, with its Ad tag and Remove Ads above the ad itself. */
+.ad-row { background: var(--card); border-radius: 12px; padding: 12px 16px; margin: 0 -4px 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
+.ad-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ad-top b { background: var(--orange); color: #fff; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 5px; }
+.ad-top button { height: 24px; padding: 0 10px; border-radius: 12px; background: var(--fill); color: var(--secondary); font-size: 12px; font-weight: 600; }
+.ad-top button span { font-size: 9px; }
+.ad-body { display: flex; align-items: center; gap: 12px; height: 52px; font-size: 15px; font-weight: 600; }
+.ad-body i { width: 48px; height: 48px; border-radius: 10px; background: var(--fill); display: grid; place-items: center; font-size: 24px; font-style: normal; flex: none; }
+.ad-body .grow { flex: 1; min-width: 0; }
+.ad-body small { display: block; color: var(--secondary); font-size: 13px; font-weight: 400; }
+.ad-body em { align-self: flex-end; font-style: normal; font-size: 13px; font-weight: 700; line-height: 28px; padding: 0 12px; border-radius: 14px; color: var(--orange); background: color-mix(in srgb, var(--orange) 15%, transparent); }
 .circle-btn { width: 44px; height: 44px; border-radius: 22px; background: color-mix(in srgb, var(--orange) 15%, transparent); color: var(--orange); display: grid; place-items: center; font-size: 16px; flex: none; }
 .check { width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--tertiary); display: grid; place-items: center; flex: none; color: #fff; font-size: 14px; }
 .check.done { background: var(--orange); border-color: var(--orange); }
@@ -410,7 +421,7 @@ button.due { padding: 0; margin-top: 2px; }
 .header .gear + .gear { margin-left: -2px; }
 .quick-times .time-pill { text-align: center; width: 100%; }
 
-/* Control Center → Ask Swiss Alarm: Reminders-style quick prompt at the top of the screen */
+/* Control Center → Ask Skip Alarm: Reminders-style quick prompt at the top of the screen */
 .quick-prompt { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 5; background: rgba(250, 250, 252, 0.94); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); color: #000; border-radius: 26px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4); animation: drop 0.25s cubic-bezier(.2, .9, .3, 1); }
 :root[data-theme='dark'] .quick-prompt { background: rgba(44, 44, 46, 0.95); color: #fff; }
 .qp-head { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: 0.8; }
@@ -561,7 +572,7 @@ button.due { padding: 0; margin-top: 2px; }
 .split-alarm-in { font-size: 12px; color: var(--secondary); white-space: nowrap; overflow: hidden; }
 .split-left { align-items: flex-start; }
 
-/* Mac menu bar above the Mac window, with Swiss Alarm's ⏰ status item. */
+/* Mac menu bar above the Mac window, with Skip Alarm's ⏰ status item. */
 .mac-desktop { display: flex; flex-direction: column; align-items: center; gap: 22px; width: min(1180px, calc(100vw - 32px)); }
 .mac-menubar { width: 100%; height: 30px; display: flex; align-items: center; gap: 16px; padding: 0 14px; border-radius: 10px; font-size: 13px; color: var(--page-text); background: color-mix(in srgb, var(--card) 70%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 0 0 0.5px var(--separator); position: relative; z-index: 120; }
 .mac-menubar .apple { font-size: 15px; }
@@ -663,3 +674,14 @@ button.due { padding: 0; margin-top: 2px; }
 .note-backdrop .text-link { pointer-events: none; }
 .link-rest { color: var(--tertiary); }
 .link-menu { bottom: auto; right: auto; width: 200px; z-index: 200; }
+
+/* "Enjoying Skip Alarm?" (ReviewPrompt.tsx) */
+.sheet.review-prompt, .mac-app .sheet.review-prompt { height: auto; padding: 0 24px 34px; gap: 14px; text-align: center; align-items: stretch; }
+.review-prompt h3 { margin: 20px 0 0; font-size: 22px; }
+.review-prompt p { margin: -8px 0 4px; font-size: 15px; color: var(--secondary); }
+.review-prompt small { font-size: 13px; color: var(--secondary); }
+.review-prompt textarea { padding: 14px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); resize: none; font-size: 17px; }
+.review-prompt .btn { padding: 14px; font-size: 17px; }
+.review-answers { display: flex; gap: 12px; }
+.review-answers .btn { flex: 1; }
+.review-check { width: 44px; height: 44px; margin: 24px auto 0; border-radius: 50%; background: var(--orange); color: #fff; font-size: 24px; line-height: 44px; }

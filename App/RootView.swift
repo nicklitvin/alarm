@@ -33,6 +33,7 @@ final class AppNavigation {
         guard let link = DeepLink(url: url) else { return }
         if let last = lastOpened, last.url == url, Date().timeIntervalSince(last.date) < 2 { return }
         lastOpened = (url, Date())
+        Analytics.tap(link.analyticsEvent)
         open(link)
     }
 
@@ -75,7 +76,11 @@ struct RootView: View {
     @State private var updates = UpdateChecker.shared
 
     var body: some View {
-        TabView(selection: $navigation.tab) {
+        TabView(selection: Binding(get: { navigation.tab }, set: { tab in
+            // Only taps on the bar come through here, not tabs opened by a link.
+            Analytics.tap(tab.tabEvent)
+            navigation.tab = tab
+        })) {
             Tab("Alarms", systemImage: "alarm.fill", value: AppTab.alarms) {
                 AlarmListView()
             }
@@ -108,6 +113,7 @@ struct RootView: View {
         )) {
             WhatsNewView(releases: updates.whatsNew)
         }
+        .reviewPrompt()
         .onOpenURL { url in
             // Taps on widgets: open exactly what was tapped. Other apps can open these links too.
             navigation.open(url: url)
@@ -120,11 +126,13 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 WeeklyNudge.restart()
+                Analytics.appBecameActive()
                 TodoController.shared.reload()
                 Task { await NotificationScheduler.removeDeliveredForRungAlarms() }
                 if !ScreenshotDemo.isActive { updates.checkIfNeeded() }
             }
             if phase == .background {
+                Analytics.appWentToBackground()
                 Backups.backUpNow()
                 WidgetCenter.shared.reloadAllTimelines() // widgets always match what you just did
             }
