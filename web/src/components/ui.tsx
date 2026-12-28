@@ -381,6 +381,11 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
           <div className="row"><span className="grow">Early Reminder</span>{choice(s.todoEarlyReminderMinutes, [0, 5, 15, 30, 60, 1440], (v) => set('todoEarlyReminderMinutes', v), 'None')}</div>
         </Section>
       )}
+      {tab === 'todos' && (
+        <Section footer="Asks if you have anything new to add, only when you haven't opened the app in a week.">
+          <div className="row"><span className="grow">Weekly Reminder</span><Switch label="Weekly reminder" on={s.weeklyNudgeEnabled} onChange={(v) => set('weeklyNudgeEnabled', v)} /></div>
+        </Section>
+      )}
       {tab === 'timers' && <TimerQuickTimesSection />}
       {tab === 'todos' && <QuickTimesSection />}
       {tab === 'todos' && (

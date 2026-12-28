@@ -94,11 +94,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
         case UNNotificationDefaultActionIdentifier:
             // Tapping opens the app: the alarm heads-up opens the Alarms tab, where the Dismiss
-            // card is already showing; a to-do's opens that to-do.
+            // card is already showing; a to-do's opens that to-do, and the weekly reminder the To-Do tab.
             let todoID = (userInfo[TodoReminders.todoIDKey] as? String).flatMap(UUID.init(uuidString:))
             await MainActor.run {
                 if content.categoryIdentifier == TodoReminders.categoryID {
                     AppNavigation.shared.open(todoID.map(DeepLink.todo) ?? .todos)
+                } else if content.categoryIdentifier == WeeklyNudge.categoryID {
+                    AppNavigation.shared.open(.todos)
                 } else {
                     AppNavigation.shared.open(.alarms)
                 }

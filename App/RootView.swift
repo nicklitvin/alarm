@@ -119,6 +119,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                WeeklyNudge.restart()
                 TodoController.shared.reload()
                 Task { await NotificationScheduler.removeDeliveredForRungAlarms() }
                 if !ScreenshotDemo.isActive { updates.checkIfNeeded() }

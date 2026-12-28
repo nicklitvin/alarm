@@ -65,6 +65,10 @@ enum AppSettings {
     /// An extra reminder this long before the deadline (0 = off).
     static var todoEarlyReminderMinutes: Int { int(todoEarlyReminderMinutesKey, default: 0) }
 
+    /// A reminder to add what's new, only when the app hasn't been opened in a week.
+    static let weeklyNudgeEnabledKey = "settings.weeklyNudgeEnabled"
+    static var weeklyNudgeEnabled: Bool { bool(weeklyNudgeEnabledKey, default: true) }
+
     /// Quick times for deadlines, as minutes after midnight, stored as "480,840,1260".
     static let todoQuickTimesKey = "settings.todo.quickTimes"
     /// 8 AM, 2 PM and 9 PM: morning, afternoon and night.

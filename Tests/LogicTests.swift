@@ -712,5 +712,21 @@ do {
           "no space before punctuation")
 }
 
+// MARK: - Weekly reminder
+
+do {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/New_York")!
+    func at(_ month: Int, _ day: Int, _ hour: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2027, month: month, day: day, hour: hour))!
+    }
+    check(NudgePlan.dates(after: at(1, 4, 9), count: 3, calendar: calendar) == [at(1, 11, 19), at(1, 18, 19), at(1, 25, 19)],
+          "7 PM a week after opening, then weekly")
+    check(NudgePlan.dates(after: at(1, 4, 22), count: 1, calendar: calendar) == [at(1, 12, 19)],
+          "never before a full week has passed")
+    check(NudgePlan.dates(after: at(3, 4, 9), count: 2, calendar: calendar) == [at(3, 11, 19), at(3, 18, 19)],
+          "still 7 PM after the clocks change")
+}
+
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

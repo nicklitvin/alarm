@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "1.51.0",
+      "build": 111,
+      "date": "2026-12-27",
+      "title": "Weekly Reminder",
+      "notes": [
+        "If you haven't opened Swiss Alarm in a week, a notification asks if you have any new reminders to add. You'll get at most one a week.",
+        "Don't want it? Turn off Weekly Reminder in To-Do settings."
+      ]
+    },
+    {
       "version": "1.50.1",
       "build": 110,
       "date": "2026-12-24",

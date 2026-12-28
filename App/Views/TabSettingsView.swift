@@ -342,6 +342,7 @@ private struct TimerSettingsSection: View {
 private struct TodoSettingsSection: View {
     @AppStorage(AppSettings.todoDueAlertEnabledKey, store: AppSettings.store) private var dueAlert = true
     @AppStorage(AppSettings.todoEarlyReminderMinutesKey, store: AppSettings.store) private var earlyMinutes = 0
+    @AppStorage(AppSettings.weeklyNudgeEnabledKey, store: AppSettings.store) private var weeklyNudge = true
 
     var body: some View {
         Section {
@@ -358,6 +359,13 @@ private struct TodoSettingsSection: View {
         }
         .onChange(of: dueAlert) { TodoController.shared.refreshReminders() }
         .onChange(of: earlyMinutes) { TodoController.shared.refreshReminders() }
+
+        Section {
+            Toggle("Weekly Reminder", isOn: $weeklyNudge)
+        } footer: {
+            Text("Asks if you have anything new to add, only when you haven't opened the app in a week.")
+        }
+        .onChange(of: weeklyNudge) { WeeklyNudge.restart() }
 
         QuickTimesSection()
 

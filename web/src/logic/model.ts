@@ -115,6 +115,7 @@ export interface Settings {
   alarmWidgetHours: number
   todoDueAlertEnabled: boolean
   todoEarlyReminderMinutes: number
+  weeklyNudgeEnabled: boolean
   notesSort: NotesSort
   todoQuickTimes: number[] // minutes after midnight
   timerQuickTimes: number[] // seconds
@@ -136,6 +137,7 @@ export const defaultSettings: Settings = {
   alarmWidgetHours: 12,
   todoDueAlertEnabled: true,
   todoEarlyReminderMinutes: 0,
+  weeklyNudgeEnabled: true,
   notesSort: 'edited',
   todoQuickTimes: [8 * 60, 14 * 60, 21 * 60],
   timerQuickTimes: [300, 600, 900],
