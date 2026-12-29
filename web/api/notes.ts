@@ -1,7 +1,9 @@
 import { get, put } from '@vercel/blob'
+import { expires, isExpired } from './_expiry.js'
 
 // Shared notes ("Share Link" in a note's menu). The app encrypts the note before it's sent, and the
 // key is only in the link's "#…" part, which browsers never send: this server can't read the notes.
+// Notes are kept for 30 days: cleanup.ts deletes them, and until it has run they're already refused here.
 // Needs a private Vercel Blob store connected to the project (see web/README.md).
 
 /** Vercel functions take and return at most 4.5 MB. */
@@ -26,7 +28,8 @@ export async function GET(request: Request): Promise<Response> {
   if (!/^[0-9a-f]{32}$/.test(id)) return Response.json({ error: 'not found' }, { status: 404 })
   const found = await get(path(id), { access: 'private' })
   if (!found || found.statusCode !== 200) return Response.json({ error: 'not found' }, { status: 404 })
+  if (isExpired(found.blob.uploadedAt)) return Response.json({ error: 'not found' }, { status: 404 })
   return new Response(found.stream, {
-    headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' },
+    headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'x-note-expires': expires(found.blob.uploadedAt).toISOString() },
   })
 }

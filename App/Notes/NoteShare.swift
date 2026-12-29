@@ -10,6 +10,13 @@ struct NoteShareLink: Equatable {
     static let appHost = "shared-note"
     static let api = URL(string: "https://\(host)/api/notes")!
 
+    /// Shown before a link is made. The website deletes the copy by itself (KEEP_DAYS in web/api/_expiry.ts).
+    static let explanation = """
+        A copy of this note, pictures included, is encrypted and saved online. Anyone with the link can read it and add it to their own notes.
+
+        Changes you make later aren't added. After 30 days the copy is deleted and the link stops working.
+        """
+
     /// Both are 32 lowercase hex digits.
     let id: String
     let key: String

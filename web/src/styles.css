@@ -701,4 +701,5 @@ button.due { padding: 0; margin-top: 2px; }
 .shared-body .done { text-decoration: line-through; color: var(--secondary); }
 .shared-section { position: relative; min-height: 44px; padding: 10px 44px 10px 12px; margin: 8px 0; background: var(--bg-secondary); border-radius: 12px; }
 .shared-section button { position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; color: var(--orange); font-size: 18px; }
+.shared-expiry { margin-top: 32px; font-size: 13px; color: var(--secondary); }
 .shared-status { text-align: center; padding-top: 80px; color: var(--secondary); }

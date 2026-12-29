@@ -13,6 +13,7 @@ struct NoteEditorView: View {
     @State private var copied = false
     @State private var sharing = false
     @State private var shareFailed = false
+    @State private var confirmShare = false
     @State private var confirmDelete = false
     @State private var confirmClear = false
     @State private var bodyEditing = false
@@ -160,7 +161,7 @@ struct NoteEditorView: View {
                 Menu {
                     Button("Copy", systemImage: "doc.on.doc") { Analytics.tap(.editorCopy); copyAll() }
                         .disabled(title.isEmpty && text.isEmpty)
-                    Button("Share Link", systemImage: "link") { Analytics.tap(.editorShareLink); shareLink() }
+                    Button("Share Link", systemImage: "link") { Analytics.tap(.editorShareLink); confirmShare = true }
                         .disabled(sharing || (title.isEmpty && text.isEmpty))
                     Button("Cut", systemImage: "scissors") { Analytics.tap(.editorCut); cutBody() }
                         .disabled(text.isEmpty)
@@ -199,6 +200,12 @@ struct NoteEditorView: View {
             Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
         } message: {
             Text("It stays in Recently Deleted (Notes settings) for 30 days.")
+        }
+        .alert("Share This Note With a Link?", isPresented: $confirmShare) {
+            Button("Copy Link") { Analytics.tap(.editorConfirmShareLink); shareLink() }
+            Button("Cancel", role: .cancel) { Analytics.tap(.alertCancel) }
+        } message: {
+            Text(NoteShareLink.explanation)
         }
         .alert("Couldn't Share This Note", isPresented: $shareFailed) {
             Button("OK", role: .cancel) {}

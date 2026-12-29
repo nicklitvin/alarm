@@ -57,10 +57,11 @@ export async function shareNote(note: Note, pictures: Record<string, string> = {
   return `${location.origin}/n/${id}#${key}`
 }
 
-/** The shared note, or null if there's no such note. */
-export async function loadSharedNote({ id, key }: ShareLink): Promise<SharedNote | null> {
+/** The shared note and when its copy is deleted, or null if there's no such note (any more). */
+export async function loadSharedNote({ id, key }: ShareLink): Promise<{ note: SharedNote; expires: Date | null } | null> {
   const response = await fetch(`/api/notes?id=${encodeURIComponent(id)}`)
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`loading failed: ${response.status}`)
-  return decryptNote(await response.arrayBuffer(), key)
+  const expires = response.headers.get('x-note-expires')
+  return { note: await decryptNote(await response.arrayBuffer(), key), expires: expires ? new Date(expires) : null }
 }

@@ -70,7 +70,7 @@ struct TabSettingsView: View {
     }
 }
 
-// MARK: - Appearance
+// MARK: - Theme
 
 /// Light or Dark for the whole app, or follow the iPhone (Mac) setting.
 private struct AppearanceSection: View {
@@ -78,16 +78,12 @@ private struct AppearanceSection: View {
 
     var body: some View {
         Section {
-            Picker("Appearance", selection: $appearance.counting(.settingsAppearance)) {
+            Picker("Theme", selection: $appearance.counting(.settingsAppearance)) {
                 ForEach(AppAppearance.allCases) { option in
                     Text(option.title).tag(option.rawValue)
                 }
             }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-        } header: {
-            Text("Appearance")
+            .pickerStyle(.menu)
         } footer: {
             Text(appearance == AppAppearance.system.rawValue
                  ? "Follows your device's Light or Dark setting. Applies to the whole app."

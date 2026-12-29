@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import changelog from '../../../CHANGELOG.json'
 import {
-  applyQuickTime, cleanQuickTimes, compactDuration, dueDescription, newTimerChoices, dueSuggestions, leadTimeName, quickTimeLabel, timeOf, noteTitle, notePreview, trashDaysLeft, type NotesSort, type Settings,
+  applyQuickTime, cleanQuickTimes, compactDuration, dueDescription, newTimerChoices, dueSuggestions, leadTimeName, quickTimeLabel, timeOf, noteTitle, notePreview, trashDaysLeft, type NotesSort, type Settings, type Appearance,
 } from '../logic/model'
 import { useWide } from '../logic/layout'
 import { useStore, type Tab } from '../logic/store'
@@ -236,8 +236,8 @@ export function TimeOfDayChips({ value, onChange }: { value: number; onChange: (
 }
 
 /** A centered iOS alert (no popover arrow), for confirming destructive actions. */
-export function Alert({ title, message, action, onConfirm, onCancel }: {
-  title: string; message?: string; action: string; onConfirm: () => void; onCancel: () => void
+export function Alert({ title, message, action, plain, onConfirm, onCancel }: {
+  title: string; message?: ReactNode; action: string; plain?: boolean; onConfirm: () => void; onCancel: () => void
 }) {
   return (
     <div className="alert-backdrop" onClick={onCancel}>
@@ -245,7 +245,7 @@ export function Alert({ title, message, action, onConfirm, onCancel }: {
         <div className="alert-text"><b>{title}</b>{message && <span>{message}</span>}</div>
         <div className="alert-buttons">
           <button onClick={onCancel}>Cancel</button>
-          <button className="red" onClick={onConfirm}>{action}</button>
+          <button className={plain ? '' : 'red'} onClick={onConfirm}>{action}</button>
         </div>
       </div>
     </div>
@@ -480,15 +480,12 @@ function SettingsSheet({ tab, onClose }: { tab: Tab; onClose: () => void }) {
         </Section>
       )}
       {!wide && <RemoveAdsSection />}
-      <Section header="Appearance" footer={(s.appearance ?? 'system') === 'system' ? "Follows your device's Light or Dark setting. Applies to the whole app."
+      <Section footer={(s.appearance ?? 'system') === 'system' ? "Follows your device's Light or Dark setting. Applies to the whole app."
         : `Always ${s.appearance === 'dark' ? 'Dark' : 'Light'}, whatever your device uses. Applies to the whole app.`}>
-        <div className="row" style={{ background: 'transparent', padding: 0 }}>
-          <div className="segmented grow" role="radiogroup" aria-label="Appearance">
-            {(['system', 'light', 'dark'] as const).map((a) => (
-              <button key={a} role="radio" aria-checked={(s.appearance ?? 'system') === a} className={(s.appearance ?? 'system') === a ? 'active' : ''}
-                onClick={() => set('appearance', a)}>{a[0].toUpperCase() + a.slice(1)}</button>
-            ))}
-          </div>
+        <div className="row"><span className="grow">Theme</span>
+          <select className="ios" aria-label="Theme" value={s.appearance ?? 'system'} onChange={(e) => set('appearance', e.target.value as Appearance)}>
+            {(['system', 'light', 'dark'] as const).map((a) => <option key={a} value={a}>{a[0].toUpperCase() + a.slice(1)}</option>)}
+          </select>
         </div>
       </Section>
       <Section>

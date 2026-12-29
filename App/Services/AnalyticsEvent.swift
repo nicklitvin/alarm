@@ -96,6 +96,7 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     case editorRedo = "Note Editor: Redo"
     case editorCopy = "Note Editor: Copy"
     case editorShareLink = "Note Editor: Share Link"
+    case editorConfirmShareLink = "Note Editor: Confirm Share Link"
     case editorCut = "Note Editor: Cut"
     case editorClear = "Note Editor: Clear"
     case editorConfirmClear = "Note Editor: Confirm Clear"

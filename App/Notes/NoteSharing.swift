@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// Share Link: encrypts a copy of a note (pictures included), saves it on the website and gives its
-/// link. The copy doesn't change when the note does. The server can't read it: see `NoteShareLink`.
+/// link. The copy doesn't change when the note does, and is deleted after 30 days. The server can't read it: see `NoteShareLink`.
 @MainActor
 enum NoteSharing {
     enum Failure: Error { case server, badLink }
@@ -80,7 +80,7 @@ final class SharedNoteOpener {
                 let note = NotesController.shared.add(title: shared.title, body: shared.body(savedImages: saved))
                 AppNavigation.shared.open(.note(note.id))
             } catch NoteSharing.Failure.badLink {
-                problem = "It's no longer there, or the link is incomplete."
+                problem = "Shared notes are deleted after 30 days, so it may have expired. Otherwise, check that you have the whole link."
             } catch {
                 problem = "Check your internet connection and that you have the whole link, then try again."
             }

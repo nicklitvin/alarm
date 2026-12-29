@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.57.0",
+      "build": 121,
+      "date": "2026-12-28",
+      "title": "Clearer Share Links",
+      "notes": [
+        "Share Link now tells you what it does before it makes a link: who can read the note, and how long the link works.",
+        "Shared copies are deleted from our server after 30 days, and their links stop working. Your own note stays, and so do copies people have already added to their notes.",
+        "Choose System, Light or Dark from a menu next to Theme, in any tab's settings."
+      ]
+    },
+    {
       "version": "1.56.0",
       "build": 120,
       "date": "2026-12-28",

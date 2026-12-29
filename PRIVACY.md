@@ -11,7 +11,8 @@ from Google unless you remove them.
 - **No account.** You never sign in or give us your name or email.
 - **Sharing a note.** Only when you choose Share Link in a note, a copy of that note and its
   pictures is encrypted on your device and stored on our server (hosted by Vercel), so the link
-  keeps working. The key is only in the link: we can't read the note, but anyone with the link can.
+  works. The key is only in the link: we can't read the note, but anyone with the link can. The copy is
+  deleted from our server after 30 days (within a day of that), and the link stops working.
 - **Button counts.** To learn which features are useful, the app counts taps on its buttons, for
   example "New Alarm was tapped". A count holds the button's fixed name, the time, the app version,
   the kind of device (such as iPhone) and a random ID made for this installation. It never holds what

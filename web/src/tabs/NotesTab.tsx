@@ -148,7 +148,7 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
   const besideList = useWide()
   const { data, update } = useStore()
   const { copied, copy, sharing, share, shareFailed, dismissShareFailed } = useCopy()
-  const [confirm, setConfirm] = useState<'clear' | 'delete' | null>(null)
+  const [confirm, setConfirm] = useState<'share' | 'clear' | 'delete' | null>(null)
   const [typing, setTyping] = useState(false)
   const body = useRef<HTMLTextAreaElement>(null)
 
@@ -300,7 +300,7 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
           {moreMenu && (
             <div className="list-menu more-menu" role="menu">
               <button role="menuitem" disabled={!note.title && !note.body} onClick={() => { copy(note); setMoreMenu(false) }}><span>Copy</span><span className="list-menu-icon">⧉</span></button>
-              <button role="menuitem" disabled={sharing || (!note.title && !note.body)} onClick={() => { void share(note, data.noteImages); setMoreMenu(false) }}><span>Share Link</span><span className="list-menu-icon">🔗︎</span></button>
+              <button role="menuitem" disabled={sharing || (!note.title && !note.body)} onClick={() => { setConfirm('share'); setMoreMenu(false) }}><span>Share Link</span><span className="list-menu-icon">🔗︎</span></button>
               {/* Cut: everything below the title (Undo brings it back). */}
               <button role="menuitem" disabled={!note.body} onClick={() => { copy({ ...note, title: '' }); edit({ body: '' }); setMoreMenu(false) }}><span>Cut</span><span className="list-menu-icon">✂︎</span></button>
               <button role="menuitem" disabled={!note.body} onClick={() => { setConfirm('clear'); setMoreMenu(false) }}><span>Clear</span><span className="list-menu-icon">⌫</span></button>
@@ -309,6 +309,9 @@ function NoteEditor({ note, onBack }: { note: Note; onBack: () => void }) {
           )}
         </div>
       </div>
+      {confirm === 'share' && <Alert title="Share This Note With a Link?" plain action="Copy Link"
+        message={<>A copy of this note, pictures included, is encrypted and saved online. Anyone with the link can read it and add it to their own notes.<br /><br />Changes you make later aren't added. After 30 days the copy is deleted and the link stops working.</>}
+        onCancel={() => setConfirm(null)} onConfirm={() => { void share(note, data.noteImages); setConfirm(null) }} />}
       {confirm === 'clear' && <Alert title="Clear this note?" message="Everything you wrote is removed. The title stays. Undo brings it back." action="Clear"
         onCancel={() => setConfirm(null)} onConfirm={() => { edit({ body: '' }); setConfirm(null) }} />}
       {confirm === 'delete' && <Alert title="Delete this note?" message="It stays in Recently Deleted (Notes settings) for 30 days." action="Delete"

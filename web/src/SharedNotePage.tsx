@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { imageIdInLine, lineKind, linkURL, noteSections, sectionCopyText, textAddresses, textLinks } from './logic/model'
 import { loadSharedNote, type SharedNote } from './logic/share'
 
-type State = { note: SharedNote } | 'loading' | 'missing' | 'failed'
+type State = { note: SharedNote; expires: Date | null } | 'loading' | 'missing' | 'failed'
 
 /** A shared note's page (/n/<id>#<key>). With the app installed, iOS opens the link in the app instead. */
 export function SharedNotePage({ id, shareKey }: { id: string; shareKey: string | null }) {
@@ -10,7 +10,7 @@ export function SharedNotePage({ id, shareKey }: { id: string; shareKey: string 
   const load = () => {
     if (!shareKey) return
     setState('loading')
-    loadSharedNote({ id, key: shareKey }).then((note) => setState(note ? { note } : 'missing'), () => setState('failed'))
+    loadSharedNote({ id, key: shareKey }).then((found) => setState(found ?? 'missing'), () => setState('failed'))
   }
   useEffect(load, [id, shareKey])
   useEffect(() => {
@@ -33,11 +33,12 @@ export function SharedNotePage({ id, shareKey }: { id: string; shareKey: string 
       </header>
       <main className="shared-note">
         {state === 'loading' && <p className="shared-status">Loading note…</p>}
-        {state === 'missing' && <p className="shared-status">This note isn’t available. Check that you have the whole link.</p>}
+        {state === 'missing' && <p className="shared-status">This note isn’t available. Shared notes are deleted after 30 days, so it may have expired. Otherwise, check that you have the whole link.</p>}
         {state === 'failed' && <div className="shared-status"><p>The note couldn’t be opened.</p><button className="pill" onClick={load}>Try again</button></div>}
         {typeof state === 'object' && <>
           {title && <h1>{title}</h1>}
           <NoteBody note={state.note} />
+          {state.expires && <p className="shared-expiry">This is a shared copy. It will be deleted on {state.expires.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.</p>}
         </>}
       </main>
     </div>

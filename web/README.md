@@ -29,6 +29,10 @@ and `/n/<id>#<key>` shows it. The key is only in the link, so the server can't r
 
 - **Storage:** in Vercel, open the project's **Storage** tab, create a **Blob** store with **Private**
   access, connect it to the project, and redeploy. Until then sharing shows an error.
+- **Kept for 30 days:** `api/cleanup.ts` deletes older notes, once a day (`crons` in `vercel.json`; it runs on the
+  production deployment, and shows under **Settings → Cron Jobs**). `api/notes.ts` refuses them from day 30 on, even
+  before that. The number is in `api/_expiry.ts`; the app, the privacy policy and support page mention it too.
+  Optional: a `CRON_SECRET` environment variable, so that only Vercel can start the cleanup.
 - **Opening in the app:** `public/.well-known/apple-app-site-association` lists the app's team and
   bundle ID. The App ID needs the **Associated Domains** capability, and its profiles have to be
   regenerated after turning it on.
