@@ -148,9 +148,9 @@ time-sensitive notification with the alarm's sound, and timers end with a notifi
 (`MacTimers` in `TimerController.swift`); there are no Live Activities. A sleeping Mac won't wake up
 for these, so the iPhone remains the alarm clock.
 
-## Web preview
+## Website
 
-`web/` is a browser copy of the app's screens (Vite + React) for reviewing the design without building in Xcode. Tabs at the top switch between the iPhone app, the Mac app (sidebar and wide layouts) and Widgets & System. It never rings, isn't part of the iPhone app, and can be deployed on Vercel. See [web/README.md](web/README.md).
+`web/` is Skip Alarm's website on Vercel: the home page with the App Store button, support, the privacy policy, and shared notes. It isn't part of the app. See [web/README.md](web/README.md).
 
 ## Versions and updates
 
@@ -225,4 +225,4 @@ picture comes from `.github/workflows/purchase-screenshot.yml`.
 
 `AdConsent` asks for consent before any ads load in the EU, UK and Switzerland, with the message set up in AdMob under
 Privacy & messaging. No ads load anywhere while that message is unpublished. `web/public/app-ads.txt` only counts once the
-App Store listing's marketing URL is the web preview's address. Once the app is live, link its App Store listing in AdMob.
+App Store listing's marketing URL is the website's address. Once the app is live, link its App Store listing in AdMob.

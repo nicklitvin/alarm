@@ -28,10 +28,8 @@ Store (iTunes lookup by bundle ID), so a version only counts as "available" once
 with plain `swiftc` and runs it; it works on Linux too. Keep new pure logic in files that only
 import Foundation so it can be added there.
 
-## Web preview (`web/`)
+## Website (`web/`)
 
-A Vite + React mock of the app's screens, deployed on Vercel for UI review. It is not part of the
-Xcode build and never rings or notifies. When you change the iOS UI or behaviour, update the
-matching screen in `web/src/` (logic mirrors live in `web/src/logic/model.ts`) and check that
-`cd web && npm run build` passes.
-
+The home page, support page, privacy policy and shared notes, deployed on Vercel. It is not part of the
+Xcode build. Shared notes are read by `web/src/logic/`, which mirrors the Swift code: when a note's
+format changes, update it and check that `cd web && npm run build` passes.

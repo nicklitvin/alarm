@@ -4,7 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "crons": [{ "path": "/api/cleanup", "schedule": "17 9 * * *" }],
-  "rewrites": [{ "source": "/n/:id", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/n/:id", "destination": "/note.html" }],
   "headers": [
     { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] }
   ]

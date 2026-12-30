@@ -31,7 +31,7 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE_ID = "com.nicklitvin.alarm"
 API = "https://api.appstoreconnect.apple.com"
-# The web preview's site (web/public). AdMob looks for app-ads.txt on the marketing URL's domain.
+# The website (web/). AdMob looks for app-ads.txt on the marketing URL's domain.
 SITE = "https://alarm-five-theta.vercel.app"
 SUPPORT_URL = f"{SITE}/support.html"
 PRIVACY_URL = f"{SITE}/privacy.html"

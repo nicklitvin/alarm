@@ -1,8 +1,8 @@
 {
-  "name": "alarm-web-preview",
+  "name": "skip-alarm-web",
   "private": true,
   "version": "0.0.0",
-  "description": "Browser mock of the Alarm iOS app for reviewing the UI. Not part of the iOS build; nothing actually rings.",
+  "description": "Skip Alarm's website: the home page, support, privacy policy and shared notes.",
   "type": "module",
   "scripts": {
     "dev": "vite",

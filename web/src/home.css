@@ -1,0 +1,33 @@
+/* The home page: one screen, no scrolling on an ordinary phone or computer. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column; min-height: 100%; overflow-x: hidden;
+  background: linear-gradient(#ffa00a, #ff7a24) fixed; color: #241000;
+  font: 18px/1.5 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+header, main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); }
+header { flex: none; display: flex; align-items: center; justify-content: space-between; padding-top: 16px; }
+header b { display: flex; align-items: center; gap: 10px; font-size: 19px; }
+header b img { width: 40px; height: 40px; border-radius: 10px; }
+nav { display: flex; gap: 20px; font-size: 16px; }
+nav a { color: inherit; padding: 10px 0; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 6px; }
+main { flex: 1; min-height: 480px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; }
+.words { align-self: center; padding-bottom: 40px; }
+h1 { margin: 0; font: 800 clamp(36px, 5.4vw, 60px)/1.05 -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
+p { max-width: 30em; margin: 20px 0 28px; font-size: 20px; text-wrap: pretty; }
+.store { display: inline-block; }
+.store img { display: block; height: 56px; }
+small { display: block; margin-top: 14px; font-size: 15px; }
+/* The phone runs off the bottom of the screen. */
+.phone { contain: size; display: flex; flex-direction: column; align-items: center; min-height: 0; overflow: hidden; margin-top: 24px; }
+.phone img { flex: none; margin: auto 0 0; width: min(100%, 380px); height: auto; }
+@media (max-width: 720px) {
+  body { text-align: center; }
+  main { grid-template: auto minmax(300px, 1fr) / 1fr; gap: 0; }
+  .words { padding: 28px 0 0; }
+  p { margin: 12px auto 20px; font-size: 18px; }
+  .phone img { width: min(78%, 320px); }
+}

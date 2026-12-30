@@ -1,0 +1,48 @@
+/* A shared note's page. Colors follow Apple's system colors (light/dark). */
+:root {
+  --orange: #ff9500; --green: #34c759; --red: #ff3b30; --blue: #007aff;
+  --bg: #ffffff; --bg-grouped: #f2f2f7; --card: #ffffff; --bg-secondary: #f2f2f7;
+  --fill: rgba(118, 118, 128, 0.12); --fill-strong: rgba(120, 120, 128, 0.2);
+  --label: #000000; --secondary: rgba(60, 60, 67, 0.6); --tertiary: rgba(60, 60, 67, 0.3);
+  --separator: rgba(60, 60, 67, 0.18); --bar: rgba(249, 249, 249, 0.82);
+  --page: #e9e9ee; --page-text: #1d1d1f; --shadow: 0 30px 80px rgba(0, 0, 0, 0.18);
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --orange: #ff9f0a; --green: #30d158; --red: #ff453a; --blue: #0a84ff;
+  --bg: #000000; --bg-grouped: #000000; --card: #1c1c1e; --bg-secondary: #1c1c1e;
+  --fill: rgba(118, 118, 128, 0.24); --fill-strong: rgba(120, 120, 128, 0.36);
+  --label: #ffffff; --secondary: rgba(235, 235, 245, 0.6); --tertiary: rgba(235, 235, 245, 0.3);
+  --separator: rgba(84, 84, 88, 0.55); --bar: rgba(22, 22, 24, 0.82);
+  --page: #111113; --page-text: #f5f5f7; --shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif;
+  background: var(--page); color: var(--page-text); -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input, textarea, select { font: inherit; color: var(--label); }
+
+.pill { padding: 7px 14px; border-radius: 999px; background: var(--fill-strong); font-size: 13px; font-weight: 600; color: var(--page-text); }
+.pill.active { background: var(--orange); color: #fff; }
+
+.shared-page { min-height: 100vh; background: var(--bg); color: var(--label); }
+.shared-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px; background: var(--bar); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 0.5px solid var(--separator); font-weight: 600; }
+.shared-bar span { display: flex; align-items: center; gap: 8px; }
+.shared-bar img { width: 28px; height: 28px; border-radius: 7px; }
+.shared-bar a { text-decoration: none; }
+.shared-note { max-width: 680px; margin: 0 auto; padding: 28px 20px 80px; overflow-wrap: anywhere; }
+.shared-note h1 { font-size: 28px; line-height: 1.2; margin: 0 0 14px; }
+.shared-body { font-size: 17px; line-height: 1.5; white-space: pre-wrap; }
+.shared-body a { color: var(--blue); text-decoration: none; }
+.shared-body img { display: block; max-width: 100%; border-radius: 12px; margin: 10px 0; }
+.shared-body .box { color: var(--orange); }
+.shared-body .done { text-decoration: line-through; color: var(--secondary); }
+.shared-section { position: relative; min-height: 44px; padding: 10px 44px 10px 12px; margin: 8px 0; background: var(--bg-secondary); border-radius: 12px; }
+.shared-section button { position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; color: var(--orange); font-size: 18px; }
+.shared-expiry { margin-top: 32px; font-size: 13px; color: var(--secondary); }
+.shared-status { text-align: center; padding-top: 80px; color: var(--secondary); }
