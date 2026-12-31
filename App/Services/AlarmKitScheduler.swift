@@ -117,7 +117,8 @@ final class AlarmKitScheduler {
             return false
         case .notDetermined:
             guard !ScreenshotDemo.isActive else { return false } // no prompt over the screenshots
-            return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+            await NotificationPermission.askIfNeeded()
+            return await center.notificationSettings().authorizationStatus == .authorized
         @unknown default:
             return false
         }

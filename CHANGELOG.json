@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.58.2",
+      "build": 124,
+      "date": "2026-12-31",
+      "title": "Heads-Up On When You Allow Notifications",
+      "notes": [
+        "When you allow notifications, the heads-up before each alarm is turned on, even if you reinstalled and your backup had it off. You can turn it off in Alarm settings."
+      ]
+    },
+    {
       "version": "1.58.1",
       "build": 123,
       "date": "2026-12-31",

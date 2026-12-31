@@ -31,11 +31,8 @@ enum NotificationScheduler {
     static func sync(_ alarms: [AlarmItem], now: Date = .now) async -> Bool {
         let center = UNUserNotificationCenter.current()
 
-        var status = await center.notificationSettings().authorizationStatus
-        if status == .notDetermined, !ScreenshotDemo.isActive {
-            _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
-            status = await center.notificationSettings().authorizationStatus
-        }
+        if !ScreenshotDemo.isActive { await NotificationPermission.askIfNeeded() }
+        let status = await center.notificationSettings().authorizationStatus
         let allowed = [.authorized, .provisional, .ephemeral].contains(status)
 
         let pending = await center.pendingNotificationRequests()
