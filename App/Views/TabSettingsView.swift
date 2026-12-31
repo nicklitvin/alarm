@@ -157,7 +157,7 @@ private struct DataSection: View {
                 BackupsView()
                     .countsOpening(.aboutBackups)
             } label: {
-                SettingsLabel("Backups", "Everything in the app, for each of the last 14 days", systemImage: "clock.arrow.circlepath")
+                SettingsLabel("Backups", "One for each of the last 14 days", systemImage: "clock.arrow.circlepath")
             }
             if tab != .calculator { DeleteAllRow(tab: tab) }
         }
@@ -294,11 +294,12 @@ private struct AlarmSettingsSection: View {
                 Analytics.tap(.settingsWidgetHours)
                 withAnimation(.snappy) { pickingWidgetHours.toggle() }
             } label: {
-                LabeledContent {
+                // Not LabeledContent: it drops the value to a line of its own under a two-line label.
+                HStack {
+                    SettingsLabel("Show Alarm", "And let you skip it", systemImage: "alarm")
+                    Spacer()
                     Text(widgetHours == 1 ? "1 hour before" : "\(widgetHours) hours before")
                         .foregroundStyle(pickingWidgetHours ? Color.orange : Color.secondary)
-                } label: {
-                    SettingsLabel("Show Alarm", "When it appears and can be skipped", systemImage: "alarm")
                 }
                 .contentShape(Rectangle())
             }

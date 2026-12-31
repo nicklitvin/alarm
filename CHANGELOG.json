@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.58.1",
+      "build": 123,
+      "date": "2026-12-31",
+      "title": "Neater Alarm Settings",
+      "notes": [
+        "In Alarm settings, how early your next alarm shows in widgets sits beside its name again."
+      ]
+    },
+    {
       "version": "1.58.0",
       "build": 122,
       "date": "2026-12-31",

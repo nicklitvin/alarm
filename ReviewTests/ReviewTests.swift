@@ -82,7 +82,7 @@ final class ReviewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Thank You"].waitForNonExistence(timeout: 10))
     }
 
-    /// Every tab's settings, and a message written in Contact Support.
+    /// Every tab's settings (top and bottom), and a message written in Contact Support.
     func testSettings() throws {
         for (tab, last) in [("timers", "Timer Settings"), ("todos", "To-Do Settings"), ("notes", "Notes Settings"), ("calculator", "Calculator Settings"), ("alarms", "Alarm Settings")] {
             app = XCUIApplication()
