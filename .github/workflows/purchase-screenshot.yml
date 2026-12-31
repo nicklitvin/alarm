@@ -1,6 +1,6 @@
 # Takes the pictures App Review wants for the Remove Ads and Extra Tabs purchases: the sample alarms of the store
 # screenshots (so no permission prompt covers it), but with the ad and its Remove Ads button showing. Kept as the "purchase-screenshot"
-# artifact; upload it by hand under In-App Purchases (extra-tabs.png for Extra Tabs). Never touches App Store Connect.
+# artifact, and every page with and without each purchase as "previews"; upload it by hand under In-App Purchases (extra-tabs.png for Extra Tabs). Never touches App Store Connect.
 name: Purchase screenshot
 
 on:
@@ -26,9 +26,19 @@ jobs:
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           bundle=com.nicklitvin.alarm
           printf 'DEVELOPMENT_TEAM =\nAPP_BUNDLE_ID = %s\n' "$bundle" > Config/Signing.local.xcconfig
-          # Only in this build: the ad stays in, though it's a screenshot run.
-          sed -i '' 's/!purchases.adsRemoved, !ScreenshotMode.isActive/!purchases.adsRemoved/' App/Ads/AdSlot.swift
-          ! grep -q 'ScreenshotMode' App/Ads/AdSlot.swift
+          # Only in this build: the ad stays in, though it's a screenshot run (-NoAds takes it out, as if
+          # bought), and -OpenSettings opens a tab's settings, scrolled down to Purchases.
+          python3 - <<'PATCH'
+          def sub(path, old, new):
+              text = open(path).read()
+              assert text.count(old) == 1, (path, old)
+              open(path, "w").write(text.replace(old, new))
+          has = 'ProcessInfo.processInfo.arguments.contains("%s")'
+          sub("App/Ads/AdSlot.swift", "!purchases.adsRemoved, !ScreenshotMode.isActive", "!purchases.adsRemoved")
+          sub("App/Ads/Purchases.swift", "adsRemoved = !ScreenshotMode.isActive && UserDefaults.standard.bool(forKey: Self.adsRemovedKey)", "adsRemoved = " + has % "-NoAds")
+          sub("App/Views/TabHeader.swift", "        .sheet(isPresented: $showSettings) {", "        .onAppear { if " + has % "-OpenSettings" + " { showSettings = true } }\n        .sheet(isPresented: $showSettings) {")
+          sub("App/Views/TabSettingsView.swift", "            .navigationTitle(title)", "            .defaultScrollAnchor(.bottom)\n            .navigationTitle(title)")
+          PATCH
           xcodegen generate
           id=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max' | grep -oE '[0-9A-F-]{36}')
           # Debug: Google's test ads, and no usage counts.
@@ -48,8 +58,31 @@ jobs:
           SIMCTL_CHILD_TZ=$(python3 -c 'import datetime; h=datetime.datetime.now(datetime.timezone.utc).hour; o=(21-h+12)%24-12; print("GMT%+03d00" % o)') \
             xcrun simctl launch --terminate-running-process "$id" "$bundle" -AlarmieScreenshots -AlarmieFree -AlarmieSkipNext
           sleep 15; xcrun simctl io "$id" screenshot shots/skipped.png
+          # Every page, with and without each purchase: previews/<free|tabs>-<ads|noads>-<page>.png
+          mkdir -p previews
+          xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          snap() { # name wait arguments…
+            local name=$1 wait=$2; shift 2
+            xcrun simctl launch --terminate-running-process "$id" "$bundle" -AlarmieScreenshots "$@" >/dev/null
+            sleep "$wait"; xcrun simctl io "$id" screenshot "previews/$name.png"
+          }
+          for ads in ads noads; do
+            if [ "$ads" = ads ]; then extra=() wait=14; else extra=(-NoAds) wait=8; fi
+            snap "free-$ads-alarms" "$wait" -AlarmieFree -AlarmieScreen alarms ${extra[@]+"${extra[@]}"}
+            snap "free-$ads-settings" 9 -AlarmieFree -OpenSettings ${extra[@]+"${extra[@]}"}
+            for page in alarms timers todos notes calculator; do
+              snap "tabs-$ads-$page" "$wait" -AlarmieScreen "$page" ${extra[@]+"${extra[@]}"}
+            done
+            snap "tabs-$ads-settings" 9 -OpenSettings ${extra[@]+"${extra[@]}"}
+          done
+          snap free-ads-extratabs 9 -AlarmieFree -AlarmieScreen timers
       - uses: actions/upload-artifact@v4
         with:
           name: purchase-screenshot
           path: shots
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previews
+          path: previews
           if-no-files-found: error
