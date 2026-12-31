@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         BackgroundRefresh.register()
         Analytics.start()
         ReviewPrompt.shared.start()
-        if !ScreenshotMode.isActive { NoAds.shared.start() }
+        if !ScreenshotMode.isActive { Purchases.shared.start() }
         _ = TimerController.shared
         _ = AlarmController.shared
         _ = TodoController.shared

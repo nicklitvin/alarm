@@ -12,7 +12,8 @@ enum WeeklyNudge {
     static func restart(now: Date = .now) {
         let center = UNUserNotificationCenter.current()
         center.removeDeliveredNotifications(withIdentifiers: ids)
-        guard AppSettings.weeklyNudgeEnabled, !ScreenshotMode.isActive else {
+        guard AppSettings.weeklyNudgeEnabled, AppSettings.hasPro, // it's about to-dos and notes
+              !ScreenshotMode.isActive else {
             return center.removePendingNotificationRequests(withIdentifiers: ids)
         }
         for (index, date) in NudgePlan.dates(after: now, count: NudgePlan.weeks).enumerated() {

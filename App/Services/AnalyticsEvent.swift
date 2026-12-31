@@ -22,6 +22,7 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     case alarmSwitch = "Alarms: On/Off Switch"
     case alarmDelete = "Alarms: Delete"
     case alarmDismiss = "Alarms: Dismiss Next Ring"
+    case alarmUndoSkip = "Alarms: Undo Skip"
 
     // Add Alarm / Edit Alarm
     case alarmEditorAdd = "Alarm Editor: Add Alarm"
@@ -177,10 +178,18 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     case adTap = "Ad: Tap"
     case noAdsBuyFromAd = "Remove Ads: Button by Ad"
     case noAdsBuyFromSettings = "Remove Ads: Buy from Settings"
+    case noAdsBuyFromPro = "Remove Ads: Buy from Pro Page"
     case noAdsRestore = "Remove Ads: Restore Purchase"
     case adPrivacyChoices = "Ads: Ad Privacy Choices"
     /// The one that isn't a button: the App Store confirmed the purchase.
     case noAdsPurchased = "Remove Ads: Purchased"
+
+    // Pro
+    case proStrip = "Pro: Line Below New Alarm"
+    case proFromSettings = "Pro: Open from Settings"
+    case proBuy = "Pro: Get Pro"
+    /// Not a button: the App Store confirmed the purchase.
+    case proPurchased = "Pro: Purchased"
 
     // "Enjoying Skip Alarm?"
     /// Not a button: the question came up.

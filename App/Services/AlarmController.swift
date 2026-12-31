@@ -114,16 +114,23 @@ final class AlarmController {
               (alarm.skippedOccurrence ?? .distantPast) <= now
         else { return }
 
-        if alarm.isRepeating {
-            alarms[index].skippedOccurrence = ring
-        } else if alarm.deletesAfterRinging {
-            alarms.remove(at: index) // its one ring is dismissed, so it's done
-        } else {
-            alarms[index].isEnabled = false
-            alarms[index].oneTimeDate = nil
-        }
+        // One that deletes itself goes in `refresh`, once its time has passed: until then it can be undone.
+        alarms[index].skip(ring)
         await commit().value
         await NotificationScheduler.removeDelivered(for: id)
+    }
+
+    /// The rings you skipped that haven't passed yet, soonest first.
+    func skippedRings(now: Date) -> [SoonAlarm] {
+        alarms.compactMap { alarm in alarm.skippedRing(at: now).map { SoonAlarm(alarm: alarm, date: $0) } }
+            .sorted { $0.date < $1.date }
+    }
+
+    /// Undo on a skipped alarm: it rings at that time after all.
+    func undoSkip(of id: UUID, now: Date = .now) {
+        guard let index = alarms.firstIndex(where: { $0.id == id }) else { return }
+        alarms[index].undoSkip(at: now)
+        commit()
     }
 
     // MARK: - Housekeeping
@@ -137,6 +144,10 @@ final class AlarmController {
         for index in alarms.indices {
             if let skipped = alarms[index].skippedOccurrence, skipped <= now {
                 alarms[index].skippedOccurrence = nil
+                // Its one ring was skipped, so it's done.
+                if !alarms[index].isRepeating, !alarms[index].isEnabled, alarms[index].deletesAfterRinging {
+                    rung.insert(alarms[index].id)
+                }
             }
             if alarms[index].hasRungOnce(at: now) {
                 alarms[index].isEnabled = false

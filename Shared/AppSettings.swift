@@ -5,6 +5,10 @@ import Foundation
 enum AppSettings {
     static var store: UserDefaults { AlarmStorage.defaults }
 
+    /// Pro was bought (set by `Purchases`). Not a "settings." key, so it's never part of a backup.
+    static let hasProKey = "pro.unlocked"
+    static var hasPro: Bool { bool(hasProKey, default: false) }
+
     // MARK: Appearance
 
     /// Light, Dark or System (follow the iPhone/Mac), from any tab's settings; applies to the whole app.

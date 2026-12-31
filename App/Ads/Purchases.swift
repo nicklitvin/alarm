@@ -1,0 +1,129 @@
+import Foundation
+import Observation
+import StoreKit
+import WidgetKit
+
+/// The two one-time purchases: Remove Ads, and Pro (no ads, plus the Timers, To-Do, Notes and
+/// Calculator tabs). The App Store keeps them, so they come back by themselves on the same Apple
+/// Account (or with Restore Purchase in settings).
+@MainActor
+@Observable
+final class Purchases {
+    static let shared = Purchases()
+
+    /// The non-consumable in-app purchases in App Store Connect. Their prices are set there too.
+    enum Item: String, CaseIterable {
+        case removeAds = "com.nicklitvin.alarm.removeads"
+        case pro = "com.nicklitvin.alarm.pro"
+    }
+
+    private static let adsRemovedKey = "noAds.unlocked"
+
+    // Remembered between launches, so someone who paid never sees an ad, or a missing tab, flash by.
+    /// Pro includes it.
+    private(set) var adsRemoved: Bool
+    private(set) var hasPro: Bool
+    private(set) var isWorking = false
+    private var products: [Item: Product] = [:]
+    @ObservationIgnored private var updates: Task<Void, Never>?
+
+    private init() {
+        // The store pictures show every tab, unless one is taken of the free app.
+        hasPro = ScreenshotMode.isActive ? !ScreenshotMode.showsFreeApp : AppSettings.hasPro
+        adsRemoved = !ScreenshotMode.isActive && (AppSettings.hasPro || UserDefaults.standard.bool(forKey: Self.adsRemovedKey))
+    }
+
+    /// "$2.99" in the buyer's own currency; nil until the App Store answers.
+    func price(of item: Item) -> String? { products[item]?.displayPrice }
+
+    /// Call once at launch.
+    func start() {
+        guard updates == nil else { return }
+        // Purchases that finish later (Ask to Buy, another device) and refunds.
+        updates = Task { [weak self] in
+            for await result in StoreKit.Transaction.updates {
+                if case .verified(let transaction) = result { await transaction.finish() }
+                await self?.refresh()
+            }
+        }
+        Task {
+            await refresh()
+            await loadProducts()
+        }
+    }
+
+    /// Buys it. Returns a message to show, or nil when there's nothing to say (bought or cancelled).
+    func buy(_ item: Item) async -> String? {
+        guard !isWorking else { return nil }
+        isWorking = true
+        defer { isWorking = false }
+        await loadProducts()
+        guard let product = products[item] else { return "The App Store isn't available right now. Please try again later." }
+        do {
+            switch try await product.purchase() {
+            case .success(.verified(let transaction)):
+                await transaction.finish()
+                set(adsRemoved: true, hasPro: hasPro || item == .pro)
+                Analytics.tap(item == .pro ? .proPurchased : .noAdsPurchased)
+                return nil
+            case .success(.unverified):
+                return "The App Store couldn't confirm the purchase. Please try Restore Purchase in settings."
+            case .pending:
+                return "Your purchase is waiting for approval. It unlocks as soon as it's approved."
+            case .userCancelled:
+                return nil
+            @unknown default:
+                return nil
+            }
+        } catch {
+            return "The purchase didn't go through. You weren't charged. Please try again."
+        }
+    }
+
+    /// Restore Purchase: asks the App Store again. Always returns a message to show, unless cancelled.
+    func restore() async -> String? {
+        guard !isWorking else { return nil }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            return nil
+        } catch {
+            return "The App Store isn't available right now. Please try again later."
+        }
+        await refresh()
+        if hasPro { return "Skip Alarm Pro is back." }
+        return adsRemoved ? "Your purchase is back. Ads are gone." : "No earlier purchase was found for this Apple Account."
+    }
+
+    func loadProducts() async {
+        guard products.count < Item.allCases.count, !ScreenshotMode.isActive else { return }
+        for product in (try? await Product.products(for: Item.allCases.map(\.rawValue))) ?? [] {
+            if let item = Item(rawValue: product.id) { products[item] = product }
+        }
+    }
+
+    /// What the App Store says is owned (it remembers this offline too).
+    private func refresh() async {
+        var owned = Set<Item>()
+        for await result in StoreKit.Transaction.currentEntitlements {
+            if case .verified(let transaction) = result, transaction.revocationDate == nil,
+               let item = Item(rawValue: transaction.productID) { owned.insert(item) }
+        }
+        set(adsRemoved: !owned.isEmpty, hasPro: owned.contains(.pro))
+    }
+
+    private func set(adsRemoved: Bool, hasPro: Bool) {
+        if self.adsRemoved != adsRemoved { self.adsRemoved = adsRemoved }
+        UserDefaults.standard.set(adsRemoved, forKey: Self.adsRemovedKey)
+        AppSettings.store.set(hasPro, forKey: AppSettings.hasProKey) // the widgets read it
+        guard self.hasPro != hasPro else { return }
+        self.hasPro = hasPro
+        if !hasPro { AppNavigation.shared.tab = .alarms }
+        // To-do and weekly reminders, and the widgets, only cover what can be opened.
+        TodoController.shared.refreshReminders()
+        WeeklyNudge.restart()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}

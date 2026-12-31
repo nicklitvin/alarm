@@ -85,7 +85,7 @@ final class ReviewPrompt {
             || UIResponder.isTyping
             || !openNotes.isEmpty
             || AppNavigation.shared.tab == .calculator
-            || NoAds.shared.isWorking
+            || Purchases.shared.isWorking
             || StopwatchController.shared.stopwatch.isRunning
             || TimerController.shared.timers.contains {
                 $0.state == .ringing || ($0.state == .running && $0.timeLeft(at: now) < 60)

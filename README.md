@@ -213,18 +213,24 @@ hold an email address, if someone wants a reply. To answer, write to that addres
 Before the first App Store release with this (1.55.1), add **Customer Support** (analytics, not linked, no tracking) to App Privacy.
 `.github/workflows/review-test.yml` taps through it in the Simulator and keeps the pictures.
 
-## Ads and Remove Ads
+## Pro, ads and Remove Ads
+
+The free app is just Alarms, without a tab bar. `Purchases` (`App/Ads`) has two non-consumable in-app purchases: **Remove Ads**
+(`com.nicklitvin.alarm.removeads`, $1.99) and **Pro** (`com.nicklitvin.alarm.pro`, $2.99), which also removes the ads and adds the
+Timers, To-Do, Notes and Calculator tabs. `ProStrip`, a line under New Alarm, and the ad's Remove Ads button open `ProView`, which
+sells both. Without Pro, links to the other tabs open it too, and the widgets, to-do and weekly reminders leave those tabs out.
+`-AlarmieScreenshots -AlarmieFree` shows the free app. `.github/workflows/purchases.yml` checks or creates the purchases.
 
 `AdSlot` (`App/Ads`) puts an AdMob native ad, drawn as a rounded card, above the big button on Alarms, Timers, To-Do and Notes. The small
-**Remove Ads** button on it opens the payment sheet for a non-consumable in-app purchase (`com.nicklitvin.alarm.removeads`).
+**Remove Ads** button on it opens `ProView`.
 The AdMob app and native ad unit IDs are in `App/Info.plist`. Debug and TestFlight builds show Google's test ads, since
 tapping your own live ads can get an AdMob account suspended. The Mac app has no ads.
 
 App Privacy (set December 26, 2026) covers both the ads and the button counts, from the SDK's own privacy manifest:
 Coarse Location, Device ID, Product Interaction and Advertising Data are linked to the user; Crash, Performance and Other
 Diagnostic Data are not. Nothing is used for tracking, since the app never asks for the advertising ID; that answer has to
-change if it ever does. The first in-app purchase has to be in the same review submission as an app version. Its review
-picture comes from `.github/workflows/purchase-screenshot.yml`.
+change if it ever does. The first in-app purchases have to be in the same review submission as an app version. Their review
+pictures come from `.github/workflows/purchase-screenshot.yml`.
 
 `AdConsent` asks for consent before any ads load in the EU, UK and Switzerland, with the message set up in AdMob under
 Privacy & messaging. No ads load anywhere while that message is unpublished. `web/public/app-ads.txt` only counts once the

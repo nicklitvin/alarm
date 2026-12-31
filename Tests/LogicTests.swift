@@ -837,5 +837,30 @@ do {
     check(String(decoding: json, as: UTF8.self).contains("\"AQID\""), "pictures are base64, as the website reads them")
 }
 
+// Skip, then Undo.
+do {
+    let evening = d(2026, 10, 29, 21, 0), ring = d(2026, 10, 30, 7, 0)
+    var daily = AlarmItem(hour: 7, minute: 0, weekdays: Weekday.workdays)
+    daily.skip(ring)
+    check(daily.isEnabled && daily.skippedRing(at: evening) == ring, "a skipped alarm stays on and says which ring")
+    check(daily.nextFireDate(after: evening) == d(2026, 11, 2, 7, 0), "it rings on its next day")
+    check(daily.skippedRing(at: ring) == nil, "nothing to undo once its time has come")
+    daily.undoSkip(at: evening)
+    check(daily.nextFireDate(after: evening) == ring && daily.skippedOccurrence == nil, "undo brings the ring back")
+
+    var once = AlarmItem(hour: 7, minute: 0, oneTimeDate: ring, deletesAfterRinging: true)
+    once.skip(ring)
+    check(!once.isEnabled && once.skippedRing(at: evening) == ring, "a skipped one-time alarm is off, but can be undone")
+    once.undoSkip(at: evening)
+    check(once.isEnabled && once.nextFireDate(after: evening) == ring, "undo puts a one-time alarm back at its time")
+    once.skip(ring); once.undoSkip(at: ring.addingTimeInterval(60))
+    check(!once.isEnabled, "too late to undo")
+}
+
+// Without Pro, only links to alarms open; and Pro is never part of a backup.
+check(DeepLink.alarms.isAboutAlarms && DeepLink.alarm(UUID()).isAboutAlarms, "alarm links are free")
+check(![DeepLink.timers, .newTimer, .todos, .notes, .newNote, .calculator].contains(where: \.isAboutAlarms), "the other tabs need Pro")
+check(!AppSettings.hasProKey.hasPrefix("settings."), "Pro isn't in backups")
+
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

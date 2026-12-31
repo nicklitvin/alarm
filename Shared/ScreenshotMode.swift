@@ -5,4 +5,6 @@ import Foundation
 enum ScreenshotMode {
     static let launchArgument = "-AlarmieScreenshots"
     static var isActive: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
+    /// `-AlarmieFree`: the app without Pro.
+    static var showsFreeApp: Bool { ProcessInfo.processInfo.arguments.contains("-AlarmieFree") }
 }

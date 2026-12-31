@@ -76,14 +76,29 @@ struct UpNextWidgetView: View {
             case .accessoryInline: inline
             case .accessoryRectangular: rectangular
             case .systemSmall: small
-            default: list
+            default: if AppSettings.hasPro { list } else { alarmOnly }
             }
         }
         // Tapping anywhere else opens the tab of what's on top.
-        .widgetURL((layout.alarm != nil ? DeepLink.alarms : entry.items.first?.deepLink ?? .todos).url)
+        .widgetURL((layout.alarm != nil ? DeepLink.alarms : entry.items.first?.deepLink ?? (AppSettings.hasPro ? .todos : .alarms)).url)
     }
 
     private var layout: UpNext.Layout { UpNext.layout(entry.items, now: entry.date) }
+
+    // Medium / large without Pro: there are no to-dos, notes or timers, so just the next alarm.
+    @ViewBuilder
+    private var alarmOnly: some View {
+        if let alarm = layout.alarm {
+            SmallAlarm(upcoming: alarm, now: entry.date)
+        } else {
+            Image(systemName: "zzz")
+                .font(.system(size: 56, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .widgetAccentable()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel("Nothing coming up")
+        }
+    }
 
     // Medium / large, like the Reminders widget: the Notes and Timers buttons top left,
     // how many to-dos are open bottom left; on the right the next alarm with Dismiss, then to-dos,

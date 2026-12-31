@@ -20,6 +20,8 @@ final class AppNavigation {
     /// Set to start a new note (Notes) or open New Timer (Timers); the tab clears it.
     var pendingNewNote = false
     var pendingNewTimer = false
+    /// The page about Pro is up.
+    var showsPro = false
     /// Goes up every time a link is opened (a widget tap, a notification, the menu bar). Open
     /// sheets (settings, editors) watch it and close, so the tab underneath shows.
     private(set) var linkOpenCount = 0
@@ -37,6 +39,7 @@ final class AppNavigation {
         lastOpened = (url, Date())
         if isSharedNote {
             open(.notes)
+            guard Purchases.shared.hasPro else { return } // the web page shows the note too
             SharedNoteOpener.shared.open(url) // adds a copy, then opens it
         } else if let link {
             Analytics.tap(link.analyticsEvent)
@@ -46,6 +49,13 @@ final class AppNavigation {
 
     func open(_ link: DeepLink) {
         linkOpenCount += 1
+        // Every other tab comes with Pro.
+        guard Purchases.shared.hasPro || link.isAboutAlarms else {
+            tab = .alarms
+            showsPro = true
+            return
+        }
+        showsPro = false
         switch link {
         case .alarms:
             tab = .alarms
@@ -81,32 +91,15 @@ struct RootView: View {
     @AppStorage(AppSettings.appearanceKey, store: AppSettings.store) private var appearance = AppAppearance.system.rawValue
     @State private var navigation = AppNavigation.shared
     @State private var updates = UpdateChecker.shared
+    @State private var purchases = Purchases.shared
 
     var body: some View {
-        TabView(selection: Binding(get: { navigation.tab }, set: { tab in
-            // Only taps on the bar come through here, not tabs opened by a link.
-            Analytics.tap(tab.tabEvent)
-            navigation.tab = tab
-        })) {
-            Tab("Alarms", systemImage: "alarm.fill", value: AppTab.alarms) {
-                AlarmListView()
-            }
-            Tab("Timers", systemImage: "timer", value: AppTab.timers) {
-                TimersView()
-            }
-            Tab("To-Do", systemImage: "checklist", value: AppTab.todos) {
-                TodoListView()
-            }
-            Tab("Notes", systemImage: "note.text", value: AppTab.notes) {
-                NotesListView()
-            }
-            Tab("Calculator", systemImage: "plus.forwardslash.minus", value: AppTab.calculator) {
-                CalculatorView()
-            }
+        // Without Pro there's only Alarms, so no tab bar either. (A ZStack, so what's below stays put when Pro is bought.)
+        ZStack {
+            if purchases.hasPro { tabs } else { AlarmListView() }
         }
-        // A tab bar on iPhone; a sidebar on iPad and the Mac, where there's room for one.
-        .tabViewStyle(.sidebarAdaptable)
         .tint(.orange)
+        .sheet(isPresented: $navigation.showsPro) { ProView() }
         .onAppear(perform: MacWindow.configure)
         // Light or Dark from settings, for every window (sheets and alerts included).
         .onAppear { AppearanceStyle.apply(appearance) }
@@ -149,6 +142,32 @@ struct RootView: View {
                 WidgetCenter.shared.reloadAllTimelines() // widgets always match what you just did
             }
         }
+    }
+
+    private var tabs: some View {
+        TabView(selection: Binding(get: { navigation.tab }, set: { tab in
+            // Only taps on the bar come through here, not tabs opened by a link.
+            Analytics.tap(tab.tabEvent)
+            navigation.tab = tab
+        })) {
+            Tab("Alarms", systemImage: "alarm.fill", value: AppTab.alarms) {
+                AlarmListView()
+            }
+            Tab("Timers", systemImage: "timer", value: AppTab.timers) {
+                TimersView()
+            }
+            Tab("To-Do", systemImage: "checklist", value: AppTab.todos) {
+                TodoListView()
+            }
+            Tab("Notes", systemImage: "note.text", value: AppTab.notes) {
+                NotesListView()
+            }
+            Tab("Calculator", systemImage: "plus.forwardslash.minus", value: AppTab.calculator) {
+                CalculatorView()
+            }
+        }
+        // A tab bar on iPhone; a sidebar on iPad and the Mac, where there's room for one.
+        .tabViewStyle(.sidebarAdaptable)
     }
 }
 

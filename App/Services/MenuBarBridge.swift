@@ -28,7 +28,7 @@ enum MenuBarBridge {
         } ?? "No alarms"
         let open = TodoController.shared.openTodos.count
         plugin.setValue(next, forKey: "nextAlarmText")
-        plugin.setValue(open == 0 ? "No to-dos" : "\(open) to-do\(open == 1 ? "" : "s") open", forKey: "todoText")
-        plugin.setValue(AppSettings.macShowsLauncher, forKey: "showsLauncher")
+        plugin.setValue(!AppSettings.hasPro ? "" : open == 0 ? "No to-dos" : "\(open) to-do\(open == 1 ? "" : "s") open", forKey: "todoText")
+        plugin.setValue(AppSettings.macShowsLauncher && AppSettings.hasPro, forKey: "showsLauncher")
     }
 }

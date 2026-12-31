@@ -4,74 +4,82 @@ import UIKit
 import GoogleMobileAds
 #endif
 
-/// A tab's big orange button with an ad card above it (Alarms, Timers, To-Do and Notes).
+/// A tab's big orange button with an ad card above it (Alarms, Timers, To-Do and Notes). Without
+/// Pro or Remove Ads, a line below it says there's more with Pro.
 ///
 /// The card is there from the start, at its final size: the ad fades into it, so nothing on the tab
-/// moves while one loads. The Remove Ads button on it opens Apple's payment sheet. Bought: this is
-/// just the button.
+/// moves while one loads. The Remove Ads button on it shows both purchases. Bought: this is just the button.
 struct AdSlot<Content: View>: View {
     let tab: AppTab
     @ViewBuilder let button: () -> Content
 
-    @State private var noAds = NoAds.shared
-    @State private var message: String?
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var purchases = Purchases.shared
 
     var body: some View {
         VStack(spacing: 12) {
             #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
-            if !noAds.isUnlocked, !ScreenshotMode.isActive {
-                AdCard(loader: .for(tab), isBusy: noAds.isWorking) {
+            if !purchases.adsRemoved, !ScreenshotMode.isActive {
+                AdCard(loader: .for(tab), isBusy: purchases.isWorking) {
                     Analytics.tap(.noAdsBuyFromAd)
-                    Task { message = await noAds.buy() }
+                    AppNavigation.shared.showsPro = true
                 }
             }
             #endif
             button()
+            // Not sideways on an iPhone, where the list needs the room.
+            if !purchases.hasPro, !purchases.adsRemoved, verticalSizeClass != .compact {
+                ProStrip {
+                    Analytics.tap(.proStrip)
+                    AppNavigation.shared.showsPro = true
+                }
+            }
         }
-        .animation(.snappy, value: noAds.isUnlocked)
-        .noAdsMessage($message)
+        .animation(.snappy, value: purchases.adsRemoved)
     }
 }
 
-extension View {
-    /// What came of buying or restoring.
-    func noAdsMessage(_ message: Binding<String?>) -> some View {
-        alert("Remove Ads", isPresented: Binding(get: { message.wrappedValue != nil },
-                                                 set: { if !$0 { message.wrappedValue = nil } })) {
-            Button("OK", role: .cancel) { Analytics.tap(.alertOK) }
-        } message: {
-            Text(message.wrappedValue ?? "")
-        }
-    }
-}
-
-/// Settings, on every tab: buy Remove Ads, or get an earlier purchase back.
-struct RemoveAdsSection: View {
-    @State private var noAds = NoAds.shared
+/// Settings, on every tab: Pro, Remove Ads (the Mac app has no ads), or get an earlier purchase back.
+struct PurchasesSection: View {
+    @State private var purchases = Purchases.shared
     @State private var message: String?
+    @State private var showsPro = false
     #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
     @State private var consent = AdConsent.shared
     #endif
 
     var body: some View {
-        Section("Ads") {
-            if noAds.isUnlocked {
-                SettingsLabel("Ads Removed", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
+        Section("Pro") {
+            if purchases.hasPro {
+                SettingsLabel("You Have Pro", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
             } else {
                 Button {
-                    Analytics.tap(.noAdsBuyFromSettings)
-                    Task { message = await noAds.buy() }
+                    Analytics.tap(.proFromSettings)
+                    showsPro = true
                 } label: {
-                    SettingsLabel("Remove Ads", noAds.price.map { "\($0), one time" } ?? "One-time purchase", systemImage: "nosign")
+                    SettingsLabel("Skip Alarm Pro", "Timers, to-dos, notes and a calculator", systemImage: "star")
                 }
+                .sheet(isPresented: $showsPro) { ProView() }
+                #if !targetEnvironment(macCatalyst)
+                if purchases.adsRemoved {
+                    SettingsLabel("Ads Removed", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
+                } else {
+                    Button {
+                        Analytics.tap(.noAdsBuyFromSettings)
+                        Task { message = await purchases.buy(.removeAds) }
+                    } label: {
+                        SettingsLabel("Remove Ads", purchases.price(of: .removeAds).map { "\($0), one time" } ?? "One-time purchase", systemImage: "nosign")
+                    }
+                }
+                #endif
                 Button {
                     Analytics.tap(.noAdsRestore)
-                    Task { message = await noAds.restore() }
+                    Task { message = await purchases.restore() }
                 } label: {
-                    SettingsLabel("Restore Purchase", "If you've already removed ads", systemImage: "arrow.clockwise")
+                    SettingsLabel("Restore Purchase", "If you've already paid", systemImage: "arrow.clockwise")
                 }
                 #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
-                if consent.hasChoices {
+                if !purchases.adsRemoved, consent.hasChoices {
                     Button {
                         Analytics.tap(.adPrivacyChoices)
                         Task { await consent.change() }
@@ -82,8 +90,8 @@ struct RemoveAdsSection: View {
                 #endif
             }
         }
-        .disabled(noAds.isWorking)
-        .noAdsMessage($message)
+        .disabled(purchases.isWorking)
+        .purchaseMessage($message)
     }
 }
 

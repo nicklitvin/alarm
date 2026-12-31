@@ -86,9 +86,12 @@ struct AlarmListView: View {
                     }
                 }
 
-                let soon = controller.soonAlarms(now: now)
-                if !soon.isEmpty {
+                let soon = controller.soonAlarms(now: now), skipped = controller.skippedRings(now: now)
+                if !soon.isEmpty || !skipped.isEmpty {
                     Section {
+                        ForEach(skipped) { item in
+                            SkippedAlarmCard(item: item, now: now)
+                        }
                         ForEach(soon) { item in
                             SoonAlarmCard(item: item, now: now)
                         }
@@ -135,6 +138,11 @@ extension AlarmListView {
                     PermissionBanner()
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+                ForEach(controller.skippedRings(now: now)) { item in
+                    SkippedAlarmCard(item: item, now: now)
+                        .padding(.horizontal, 14)
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 ForEach(controller.soonAlarms(now: now)) { item in
@@ -203,6 +211,7 @@ private struct AlarmCard: View {
                 .font(.subheadline)
                 .foregroundStyle(alarm.isEnabled ? Color.secondary : Color.secondary.opacity(0.7))
                 .lineLimit(1)
+            SkippedBadge(alarm: alarm, now: now)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -246,7 +255,7 @@ private struct AlarmRow: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-
+                SkippedBadge(alarm: alarm, now: now)
             }
 
             Spacer(minLength: 0)
@@ -325,6 +334,68 @@ private struct SoonAlarmCard: View {
 
     private var detail: String {
         "\(TimeFormat.string(for: item.date)) · in \(TimeFormat.countdown(from: now, to: item.date))"
+    }
+}
+
+/// On an alarm whose next ring you skipped: "Skipped tomorrow".
+private struct SkippedBadge: View {
+    let alarm: AlarmItem
+    let now: Date
+
+    var body: some View {
+        if let ring = alarm.skippedRing(at: now) {
+            Text("Skipped \(SkippedAlarmCard.day(of: ring, now: now))")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Color.orange.opacity(0.15), in: .capsule)
+                .padding(.top, 4)
+        }
+    }
+}
+
+/// Takes the Skip card's place once you've skipped, with a button to take it back.
+private struct SkippedAlarmCard: View {
+    @Environment(AlarmController.self) private var controller
+    let item: SoonAlarm
+    let now: Date
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "zzz")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Color(.tertiarySystemFill)))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.alarm.title)
+                    .font(.headline)
+                Text("Skipped \(Self.day(of: item.date, now: now)), \(TimeFormat.string(for: item.date))")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+
+            Button {
+                Analytics.tap(.alarmUndoSkip)
+                controller.undoSkip(of: item.alarm.id)
+            } label: {
+                Text("Undo").fontWeight(.semibold)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+        }
+        .padding(.vertical, 6)
+    }
+
+    /// "today", "tomorrow" or "Friday".
+    static func day(of ring: Date, now: Date) -> String {
+        let day = TimeFormat.dayDescription(for: ring, relativeTo: now)
+        return ["Today", "Tomorrow"].contains(day) ? day.lowercased() : day
     }
 }
 

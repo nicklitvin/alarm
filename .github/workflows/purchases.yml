@@ -1,0 +1,48 @@
+# Shows the in-app purchases in App Store Connect; with "create" checked, adds Pro if it's missing
+# (AppStore/purchases.py). Only runs by hand, and never submits anything for review.
+name: In-app purchases
+
+on:
+  workflow_dispatch:
+    inputs:
+      create:
+        description: Add Pro if it isn't there yet
+        type: boolean
+        default: false
+      picture_run:
+        description: Purchase screenshot run whose pro.png to upload for App Review (optional)
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+jobs:
+  purchases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get the picture
+        if: inputs.picture_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.picture_run }}
+        run: gh run download "$RUN" -n purchase-screenshot -D shots
+      - name: Check the purchases
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          OPTIONS: ${{ inputs.create && '--create' || '' }} ${{ inputs.picture_run != '' && '--picture shots/pro.png' || '' }}
+        run: |
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/key.p8"
+          export ASC_KEY_PATH="$RUNNER_TEMP/key.p8"
+          pip install --quiet pyjwt cryptography requests
+          python3 AppStore/purchases.py $OPTIONS
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

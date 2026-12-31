@@ -161,6 +161,31 @@ struct AlarmItem: Identifiable, Codable, Hashable, Sendable {
         upcomingFireDates(after: date, limit: 1, calendar: calendar).first
     }
 
+    /// The ring you skipped, until its time has passed (it can be undone until then).
+    func skippedRing(at now: Date) -> Date? {
+        guard let skippedOccurrence, skippedOccurrence > now else { return nil }
+        return skippedOccurrence
+    }
+
+    /// Skips `ring`. A one-time alarm has no other, so it's switched off.
+    mutating func skip(_ ring: Date) {
+        skippedOccurrence = ring
+        if !isRepeating {
+            isEnabled = false
+            oneTimeDate = nil
+        }
+    }
+
+    /// Brings back the ring you skipped.
+    mutating func undoSkip(at now: Date) {
+        guard let ring = skippedRing(at: now) else { return }
+        skippedOccurrence = nil
+        if !isRepeating {
+            isEnabled = true
+            oneTimeDate = ring
+        }
+    }
+
     func isSkipped(_ occurrence: Date) -> Bool {
         guard let skippedOccurrence else { return false }
         return abs(skippedOccurrence.timeIntervalSince(occurrence)) < 1

@@ -1,6 +1,6 @@
-# Takes the picture App Review wants for the Remove Ads purchase: the sample alarms of the store
+# Takes the pictures App Review wants for the Remove Ads and Pro purchases: the sample alarms of the store
 # screenshots (so no permission prompt covers it), but with the ad and its Remove Ads button showing. Kept as the "purchase-screenshot"
-# artifact; upload it by hand under In-App Purchases > Remove Ads. Never touches App Store Connect.
+# artifact; upload it by hand under In-App Purchases (pro.png for Pro). Never touches App Store Connect.
 name: Purchase screenshot
 
 on:
@@ -27,7 +27,7 @@ jobs:
           bundle=com.nicklitvin.alarm
           printf 'DEVELOPMENT_TEAM =\nAPP_BUNDLE_ID = %s\n' "$bundle" > Config/Signing.local.xcconfig
           # Only in this build: the ad stays in, though it's a screenshot run.
-          sed -i '' 's/!noAds.isUnlocked, !ScreenshotMode.isActive/!noAds.isUnlocked/' App/Ads/AdSlot.swift
+          sed -i '' 's/!purchases.adsRemoved, !ScreenshotMode.isActive/!purchases.adsRemoved/' App/Ads/AdSlot.swift
           ! grep -q 'ScreenshotMode' App/Ads/AdSlot.swift
           xcodegen generate
           id=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max' | grep -oE '[0-9A-F-]{36}')
@@ -39,8 +39,15 @@ jobs:
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" "$app"
           mkdir -p shots
-          xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots
+          xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieFree
           for n in 1 2 3; do sleep 20; xcrun simctl io "$id" screenshot "shots/$n.png"; done
+          # The page about Pro: what opening any other tab shows without it.
+          xcrun simctl launch --terminate-running-process "$id" "$bundle" -AlarmieScreenshots -AlarmieFree -AlarmieScreen timers
+          sleep 15; xcrun simctl io "$id" screenshot shots/pro.png
+          # The free app after skipping an alarm (evening, so there's one to skip).
+          SIMCTL_CHILD_TZ=$(python3 -c 'import datetime; h=datetime.datetime.now(datetime.timezone.utc).hour; o=(21-h+12)%24-12; print("GMT%+03d00" % o)') \
+            xcrun simctl launch --terminate-running-process "$id" "$bundle" -AlarmieScreenshots -AlarmieFree -AlarmieSkipNext
+          sleep 15; xcrun simctl io "$id" screenshot shots/skipped.png
       - uses: actions/upload-artifact@v4
         with:
           name: purchase-screenshot
