@@ -218,7 +218,7 @@ Before the first App Store release with this (1.55.1), add **Customer Support** 
 The free app is just Alarms, without a tab bar. `Purchases` (`App/Ads`) has two non-consumable in-app purchases: **Remove Ads**
 (`com.nicklitvin.alarm.removeads`, $1.99) and **Extra Tabs** (`com.nicklitvin.alarm.extratabs`, $1.99), which adds the
 Timers, To-Do, Notes and Calculator tabs. Neither includes the other. `ExtraTabsStrip`, a line under New Alarm, opens `ExtraTabsView`,
-which sells the tabs. Without them, links to the other tabs open it too, and the widgets, to-do and weekly reminders leave those tabs out.
+which sells the tabs. Without them, links to the other tabs open it too, the Up Next widget is locked, and to-do and weekly reminders stop.
 `-AlarmieScreenshots -AlarmieFree` shows the free app. `.github/workflows/purchases.yml` checks or creates the purchases.
 
 `AdSlot` (`App/Ads`) puts an AdMob native ad, drawn as a rounded card, above the big button on Alarms, Timers, To-Do and Notes. The small

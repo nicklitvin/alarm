@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.59.2",
+      "build": 127,
+      "date": "2026-12-31",
+      "title": "Up Next Comes with Extra Tabs",
+      "notes": [
+        "The Up Next widget, with your to-dos, notes and timers, is part of Extra Tabs. The Next Alarm widget is still free."
+      ]
+    },
+    {
       "version": "1.59.1",
       "build": 126,
       "date": "2026-12-31",

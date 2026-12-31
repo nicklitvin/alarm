@@ -72,31 +72,59 @@ struct UpNextWidgetView: View {
 
     var body: some View {
         Group {
-            switch family {
-            case .accessoryInline: inline
-            case .accessoryRectangular: rectangular
-            case .systemSmall: small
-            default: if AppSettings.hasExtraTabs { list } else { alarmOnly }
+            if AppSettings.hasExtraTabs {
+                switch family {
+                case .accessoryInline: inline
+                case .accessoryRectangular: rectangular
+                case .systemSmall: small
+                default: list
+                }
+            } else {
+                locked
             }
         }
         // Tapping anywhere else opens the tab of what's on top.
-        .widgetURL((layout.alarm != nil ? DeepLink.alarms : entry.items.first?.deepLink ?? (AppSettings.hasExtraTabs ? .todos : .alarms)).url)
+        .widgetURL(link.url)
+    }
+
+    private var link: DeepLink {
+        guard AppSettings.hasExtraTabs else { return .todos } // without them, the app shows what they are
+        return layout.alarm != nil ? .alarms : entry.items.first?.deepLink ?? .todos
     }
 
     private var layout: UpNext.Layout { UpNext.layout(entry.items, now: entry.date) }
 
-    // Medium / large without Extra Tabs: there are no to-dos, notes or timers, so just the next alarm.
+    /// This widget comes with Extra Tabs (Next Alarm is the free one). iOS lists every widget an app
+    /// has, bought or not, so without them it says so; a tap opens the page about them.
     @ViewBuilder
-    private var alarmOnly: some View {
-        if let alarm = layout.alarm {
-            SmallAlarm(upcoming: alarm, now: entry.date)
-        } else {
-            Image(systemName: "zzz")
-                .font(.system(size: 56, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .widgetAccentable()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Nothing coming up")
+    private var locked: some View {
+        switch family {
+        case .accessoryInline:
+            Label("Needs Extra Tabs", systemImage: "lock.fill")
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Label("Up Next", systemImage: "lock.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .widgetAccentable()
+                Text("Needs Extra Tabs")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            VStack(spacing: 6) {
+                Image(systemName: "lock.fill")
+                    .font(.title2)
+                    .foregroundStyle(.orange)
+                    .widgetAccentable()
+                Text("Up Next needs Extra Tabs")
+                    .font(.headline)
+                Text("Tap to see what's in them. The Next Alarm widget is free.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -564,7 +592,7 @@ struct UpNextWidget: Widget {
                 .widgetBackground()
         }
         .configurationDisplayName("Up Next")
-        .description("Your next alarm with a Skip button, then your to-dos. Tap anything to open it.")
+        .description("Comes with Extra Tabs. Your next alarm with a Skip button, then your to-dos.")
         .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline]) // small: Next Alarm, with Dismiss
     }
 }

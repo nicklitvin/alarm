@@ -313,7 +313,9 @@ private struct AlarmSettingsSection: View {
                 .labelsHidden()
                 .frame(maxWidth: .infinity)
             }
-            WidgetToggleRow(title: "Show Alarms", systemImage: "square.grid.2x2", key: AppSettings.widgetShowsAlarmsKey, event: .settingsWidgetAlarms)
+            if Purchases.shared.hasExtraTabs { // it's about Up Next
+                WidgetToggleRow(title: "Show Alarms", systemImage: "square.grid.2x2", key: AppSettings.widgetShowsAlarmsKey, event: .settingsWidgetAlarms)
+            }
         }
         .onChange(of: widgetHours) {
             AlarmController.shared.refresh()
