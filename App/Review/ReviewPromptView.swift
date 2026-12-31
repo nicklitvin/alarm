@@ -95,20 +95,9 @@ struct ReviewPromptView: View {
     private var feedback: some View {
         VStack(spacing: 16) {
             title("What Could Be Better?", "Tell us what you didn't like.")
-            TextField("What didn't you like?", text: $text, axis: .vertical)
-                .lineLimit(4...8)
-                .focused($isWriting)
-                .padding(14)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(.separator)))
-                .onChange(of: text) {
-                    if text.count > FeedbackText.maxLength { text = String(text.prefix(FeedbackText.maxLength)) }
-                }
-            Text("Sent without your name. Please leave out anything private.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button {
+            MessageBox(placeholder: "What didn't you like?",
+                       note: "Sent without your name. Please leave out anything private.",
+                       text: $text, isWriting: $isWriting) {
                 Analytics.sendFeedback(text)
                 isWriting = false
                 withAnimation(.snappy) { isSent = true }
@@ -116,10 +105,7 @@ struct ReviewPromptView: View {
                     try? await Task.sleep(for: .seconds(2))
                     dismiss()
                 }
-            } label: { label("Send") }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .disabled(FeedbackText.clean(text).isEmpty)
+            }
             // Apple doesn't allow steering unhappy people away from the App Store: it's here too.
             Button("Write an App Store Review") {
                 Analytics.tap(.reviewAppStoreLink)
@@ -130,23 +116,10 @@ struct ReviewPromptView: View {
         }
     }
 
-    private var thanks: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(.orange)
-                .accessibilityHidden(true)
-            title("Thank You", "Your message helps make Skip Alarm better.")
-        }
-    }
+    private var thanks: some View { MessageThanks() }
 
     private func title(_ title: LocalizedStringKey, _ subtitle: LocalizedStringKey) -> some View {
-        VStack(spacing: 6) {
-            Text(title).font(.title2.weight(.bold))
-            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+        MessageTitle(title: title, subtitle: subtitle)
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {

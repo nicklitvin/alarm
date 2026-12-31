@@ -1,7 +1,8 @@
 import SwiftUI
 import WidgetKit
 
-/// Settings for one tab (mostly when to notify), plus About & Updates.
+/// Settings for one tab (mostly when to notify), then what's the same on every tab: theme, your data,
+/// ads, and about. Each part has a heading, and each row an icon and a line that says what it does.
 struct TabSettingsView: View {
     let tab: AppTab
 
@@ -13,15 +14,11 @@ struct TabSettingsView: View {
                 case .timers: TimerSettingsSection()
                 case .todos: TodoSettingsSection()
                 case .notes: NotesSettingsSection()
-                case .calculator: EmptyView() // nothing to set or delete
+                case .calculator: EmptyView() // nothing to set
                 }
 
-                if tab != .calculator {
-                    DeleteAllSection(tab: tab)
-                }
-
-                // The same setting on every tab; it changes the whole app.
                 AppearanceSection()
+                DataSection(tab: tab)
 
                 #if targetEnvironment(macCatalyst)
                 MacLauncherSection()
@@ -29,28 +26,7 @@ struct TabSettingsView: View {
                 RemoveAdsSection() // the Mac app has no ads
                 #endif
 
-                Section {
-                    NavigationLink {
-                        AboutView()
-                            .countsOpening(.settingsAbout)
-                    } label: {
-                        HStack {
-                            Label("About & Updates", systemImage: "info.circle")
-                            Spacer()
-                            if UpdateChecker.shared.updateAvailable {
-                                Text("Update")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Capsule().fill(Color.red))
-                            } else {
-                                Text("Version \(UpdateChecker.shared.installedVersionString)")
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
+                AboutSection()
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -70,6 +46,40 @@ struct TabSettingsView: View {
     }
 }
 
+/// A settings row: an icon, a title, and what it does (or how it's set) in small text below.
+struct SettingsLabel: View {
+    let title: String
+    let subtitle: String?
+    let systemImage: String
+    var isDestructive = false
+
+    init(_ title: String, _ subtitle: String? = nil, systemImage: String, isDestructive: Bool = false) {
+        self.title = title
+        self.subtitle = subtitle
+        self.systemImage = systemImage
+        self.isDestructive = isDestructive
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .foregroundStyle(isDestructive ? Color.red : Color.orange)
+                .frame(width: 26)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundStyle(isDestructive ? Color.red : Color.primary)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(Color.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Theme
 
 /// Light or Dark for the whole app, or follow the iPhone (Mac) setting.
@@ -77,39 +87,120 @@ private struct AppearanceSection: View {
     @AppStorage(AppSettings.appearanceKey, store: AppSettings.store) private var appearance = AppAppearance.system.rawValue
 
     var body: some View {
-        Section {
-            Picker("Theme", selection: $appearance.counting(.settingsAppearance)) {
+        Section("Appearance") {
+            Picker(selection: $appearance.counting(.settingsAppearance)) {
                 ForEach(AppAppearance.allCases) { option in
                     Text(option.title).tag(option.rawValue)
                 }
+            } label: {
+                SettingsLabel("Theme", "For the whole app", systemImage: "circle.lefthalf.filled")
             }
             .pickerStyle(.menu)
-        } footer: {
-            Text(appearance == AppAppearance.system.rawValue
-                 ? "Follows your device's Light or Dark setting. Applies to the whole app."
-                 : "Always \(AppAppearance(rawValue: appearance)?.title ?? ""), whatever your device uses. Applies to the whole app.")
         }
     }
 }
 
-// MARK: - Delete all
+// MARK: - About
+
+private struct AboutSection: View {
+    @Environment(\.openURL) private var openURL
+    @State private var showSupport = false
+
+    private static let privacyPage = URL(string: "https://\(NoteShareLink.host)/privacy.html")!
+
+    var body: some View {
+        Section("About") {
+            NavigationLink {
+                AboutView()
+                    .countsOpening(.settingsAbout)
+            } label: {
+                HStack {
+                    SettingsLabel("About & Updates", "Version \(UpdateChecker.shared.installedVersionString)", systemImage: "info.circle")
+                    Spacer()
+                    if UpdateChecker.shared.updateAvailable {
+                        Text("Update")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(Color.red))
+                    }
+                }
+            }
+            Button {
+                Analytics.tap(.settingsPrivacy)
+                openURL(Self.privacyPage)
+            } label: {
+                SettingsLabel("Privacy Policy", "What stays on your device, and what doesn't", systemImage: "hand.raised")
+            }
+            Button {
+                Analytics.tap(.settingsSupport)
+                showSupport = true
+            } label: {
+                SettingsLabel("Contact Support", "Report a problem or share an idea", systemImage: "envelope")
+            }
+            .sheet(isPresented: $showSupport) { ContactSupportView() }
+        }
+    }
+}
+
+// MARK: - Your data
+
+/// Deleted notes, the backups of everything, and "Delete All" for this tab.
+private struct DataSection: View {
+    let tab: AppTab
+
+    var body: some View {
+        Section("Your Data") {
+            if tab == .notes { RecentlyDeletedRow() }
+            NavigationLink {
+                BackupsView()
+                    .countsOpening(.aboutBackups)
+            } label: {
+                SettingsLabel("Backups", "Everything in the app, for each of the last 14 days", systemImage: "clock.arrow.circlepath")
+            }
+            if tab != .calculator { DeleteAllRow(tab: tab) }
+        }
+    }
+}
+
+/// Deleted notes wait here for 30 days. Opens as its own sheet (swipe down to close).
+private struct RecentlyDeletedRow: View {
+    @State private var notes = NotesController.shared
+    @State private var showRecentlyDeleted = false
+
+    var body: some View {
+        Button {
+            Analytics.tap(.settingsRecentlyDeleted)
+            showRecentlyDeleted = true
+        } label: {
+            HStack {
+                SettingsLabel("Recently Deleted", "Deleted notes can be recovered for 30 days", systemImage: "arrow.uturn.backward")
+                Spacer()
+                if !notes.deletedNotes.isEmpty {
+                    Text("\(notes.deletedNotes.count)")
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+        }
+        .sheet(isPresented: $showRecentlyDeleted) {
+            NavigationStack { RecentlyDeletedView() }
+        }
+    }
+}
 
 /// "Delete All Alarms / Timers / To-Dos / Notes", with a confirmation.
-private struct DeleteAllSection: View {
+private struct DeleteAllRow: View {
     let tab: AppTab
     @State private var confirming = false
 
     var body: some View {
-        Section {
-            Button(role: .destructive) {
-                if let event = tab.deleteAllEvent { Analytics.tap(event) }
-                if count > 0 { confirming = true }
-            } label: {
-                Label(title, systemImage: "trash")
-            }
-            .foregroundStyle(.red) // same red on every tab, even when there's nothing to delete
-        } footer: {
-            Text(footer)
+        Button(role: .destructive) {
+            if let event = tab.deleteAllEvent { Analytics.tap(event) }
+            if count > 0 { confirming = true }
+        } label: {
+            // The same red on every tab, even when there's nothing to delete.
+            SettingsLabel(title, subtitle, systemImage: "trash", isDestructive: true)
         }
         .alert(question, isPresented: $confirming) {
             Button("Delete All", role: .destructive, action: deleteAll)
@@ -150,11 +241,11 @@ private struct DeleteAllSection: View {
         }
     }
 
-    private var footer: String {
+    private var subtitle: String {
         switch tab {
-        case .timers: "Cancels any running timers, resets the stopwatch and clears your recent times."
-        case .notes: "Moves every note to Recently Deleted, where you can recover them for 30 days."
-        default: "Removes everything on this tab."
+        case .timers: "Also resets the stopwatch and clears recent times"
+        case .notes: "Moves every note to Recently Deleted"
+        default: "Removes everything on this tab"
         }
     }
 
@@ -181,33 +272,33 @@ private struct AlarmSettingsSection: View {
     @State private var pickingWidgetHours = false
 
     var body: some View {
-        Section {
-            Toggle("Heads-Up Notification", isOn: $headsUpEnabled.counting(.settingsHeadsUp))
-            Picker("Notify Me", selection: $headsUpMinutes.counting(.settingsNotifyMe)) {
+        Section("Notifications") {
+            Toggle(isOn: $headsUpEnabled.counting(.settingsHeadsUp)) {
+                SettingsLabel("Heads-Up Notification", "Before each alarm, with a button to skip it", systemImage: "bell")
+            }
+            Picker(selection: $headsUpMinutes.counting(.settingsNotifyMe)) {
                 ForEach(AppSettings.alarmHeadsUpChoices, id: \.self) { minutes in
                     Text("\(AppSettings.leadTimeName(minutes)) before").tag(minutes)
                 }
+            } label: {
+                SettingsLabel("Notify Me", systemImage: "clock")
             }
             .disabled(!headsUpEnabled)
-        } header: {
-            Text("Notifications")
-        } footer: {
-            Text(headsUpEnabled
-                 ? "You'll get a notification \(AppSettings.leadTimeName(headsUpMinutes)) before each alarm, with a button to skip that ring."
-                 : "No notification before alarms.")
         }
         .onChange(of: headsUpEnabled) { AlarmController.shared.refresh() }
         .onChange(of: headsUpMinutes) { AlarmController.shared.refresh() }
 
-        Section {
+        Section("Widgets") {
             // Tap to scroll to any number of hours (1–24), right below.
             Button {
                 Analytics.tap(.settingsWidgetHours)
                 withAnimation(.snappy) { pickingWidgetHours.toggle() }
             } label: {
-                LabeledContent("Show Alarm") {
+                LabeledContent {
                     Text(widgetHours == 1 ? "1 hour before" : "\(widgetHours) hours before")
                         .foregroundStyle(pickingWidgetHours ? Color.orange : Color.secondary)
+                } label: {
+                    SettingsLabel("Show Alarm", "When it appears and can be skipped", systemImage: "alarm")
                 }
                 .contentShape(Rectangle())
             }
@@ -222,60 +313,39 @@ private struct AlarmSettingsSection: View {
                 .labelsHidden()
                 .frame(maxWidth: .infinity)
             }
-        } header: {
-            Text("Widgets")
-        } footer: {
-            Text("When your next alarm appears in widgets and can be skipped.")
+            WidgetToggleRow(title: "Show Alarms", systemImage: "square.grid.2x2", key: AppSettings.widgetShowsAlarmsKey, event: .settingsWidgetAlarms)
         }
         .onChange(of: widgetHours) {
             AlarmController.shared.refresh()
             WidgetCenter.shared.reloadAllTimelines()
         }
-
-        WidgetToggles(rows: [
-            ("Show Alarms", AppSettings.widgetShowsAlarmsKey, .settingsWidgetAlarms),
-        ], footer: "Whether alarms appear in the Up Next widget.")
     }
 }
 
-/// "Widget" section: what the Up Next widget includes.
-private struct WidgetToggles: View {
-    let rows: [(title: String, key: String, event: AnalyticsEvent)]
-    let footer: String
-
-    var body: some View {
-        Section {
-            ForEach(rows, id: \.key) { row in
-                WidgetToggleRow(title: row.title, key: row.key, event: row.event)
-            }
-        } header: {
-            Text("Up Next Widget")
-        } footer: {
-            Text(footer)
-        }
-    }
-}
-
+/// A switch for what the Up Next widget includes.
 private struct WidgetToggleRow: View {
     let title: String
+    let systemImage: String
     let event: AnalyticsEvent
     @AppStorage private var isOn: Bool
 
-    init(title: String, key: String, event: AnalyticsEvent) {
+    init(title: String, systemImage: String, key: String, event: AnalyticsEvent) {
         self.title = title
+        self.systemImage = systemImage
         self.event = event
         _isOn = AppStorage(wrappedValue: true, key, store: AppSettings.store)
     }
 
     var body: some View {
-        Toggle(title, isOn: $isOn.counting(event))
-            .onChange(of: isOn) { WidgetCenter.shared.reloadAllTimelines() }
+        Toggle(isOn: $isOn.counting(event)) {
+            SettingsLabel(title, "In the Up Next widget", systemImage: systemImage)
+        }
+        .onChange(of: isOn) { WidgetCenter.shared.reloadAllTimelines() }
     }
 }
 
 // MARK: - Timers
 
-/// Timers have no settings of their own (just Delete All and About below).
 /// The three one-tap times in New Timer, or "Use Recent Times" to show your last three instead.
 /// Tap a time to set it with hour and minute wheels, right below (no extra pop-up).
 private struct TimerSettingsSection: View {
@@ -288,11 +358,14 @@ private struct TimerSettingsSection: View {
 
     var body: some View {
         // One switch: your quick times when on, your last three times when off.
-        Section {
-            Toggle("Use Quick Times", isOn: Binding(get: { !useRecent }, set: { on in
+        Section("New Timer") {
+            Toggle(isOn: Binding(get: { !useRecent }, set: { on in
                 Analytics.tap(.settingsUseQuickTimes)
                 withAnimation { useRecent = !on }
-            }))
+            })) {
+                SettingsLabel("Use Quick Times", useRecent ? "Off: shows the last three times you used" : "Three one-tap times. Tap one to change it",
+                              systemImage: "timer")
+            }
             if !useRecent {
                 HStack(spacing: 8) {
                     ForEach(Array(times.enumerated()), id: \.offset) { index, seconds in
@@ -322,10 +395,6 @@ private struct TimerSettingsSection: View {
                         .transition(.opacity)
                 }
             }
-        } header: {
-            Text("New Timer")
-        } footer: {
-            Text("Three one-tap times in New Timer. Tap one to change it with the wheels. When off, New Timer shows the last three times you used instead.")
         }
     }
 
@@ -353,42 +422,30 @@ private struct TodoSettingsSection: View {
     @AppStorage(AppSettings.weeklyNudgeEnabledKey, store: AppSettings.store) private var weeklyNudge = true
 
     var body: some View {
-        Section {
-            Toggle("At the Deadline", isOn: $dueAlert.counting(.settingsTodoAtDeadline))
-            Picker("Early Reminder", selection: $earlyMinutes.counting(.settingsTodoEarlyReminder)) {
+        Section("Notifications") {
+            Toggle(isOn: $dueAlert.counting(.settingsTodoAtDeadline)) {
+                SettingsLabel("At the Deadline", "When a to-do is due", systemImage: "bell")
+            }
+            Picker(selection: $earlyMinutes.counting(.settingsTodoEarlyReminder)) {
                 ForEach(AppSettings.todoEarlyReminderChoices, id: \.self) { minutes in
                     Text(minutes == 0 ? "None" : "\(AppSettings.leadTimeName(minutes)) before").tag(minutes)
                 }
+            } label: {
+                SettingsLabel("Early Reminder", "Before each deadline", systemImage: "clock")
             }
-        } header: {
-            Text("Notifications")
-        } footer: {
-            Text(footer)
+            Toggle(isOn: $weeklyNudge.counting(.settingsWeeklyReminder)) {
+                SettingsLabel("Weekly Reminder", "Only if you haven't opened the app in a week", systemImage: "calendar")
+            }
         }
         .onChange(of: dueAlert) { TodoController.shared.refreshReminders() }
         .onChange(of: earlyMinutes) { TodoController.shared.refreshReminders() }
-
-        Section {
-            Toggle("Weekly Reminder", isOn: $weeklyNudge.counting(.settingsWeeklyReminder))
-        } footer: {
-            Text("Asks if you have anything new to add, only when you haven't opened the app in a week.")
-        }
         .onChange(of: weeklyNudge) { WeeklyNudge.restart() }
 
         QuickTimesSection()
 
-        WidgetToggles(rows: [
-            ("To-Dos with a Deadline", AppSettings.widgetShowsTimedTodosKey, .settingsWidgetTimedTodos),
-            ("To-Dos without a Deadline", AppSettings.widgetShowsUntimedTodosKey, .settingsWidgetUntimedTodos),
-        ], footer: "Choose which to-dos appear in the Up Next widget.")
-    }
-
-    private var footer: String {
-        switch (dueAlert, earlyMinutes) {
-        case (false, 0): "No notifications for to-dos. Deadlines still show in the app and widget."
-        case (true, 0): "You'll get a notification when a to-do is due."
-        case (false, let m): "You'll get a reminder \(AppSettings.leadTimeName(m)) before each deadline."
-        case (true, let m): "You'll get a reminder \(AppSettings.leadTimeName(m)) before each deadline, and another when it's due."
+        Section("Widgets") {
+            WidgetToggleRow(title: "To-Dos with a Deadline", systemImage: "calendar.badge.clock", key: AppSettings.widgetShowsTimedTodosKey, event: .settingsWidgetTimedTodos)
+            WidgetToggleRow(title: "To-Dos without a Deadline", systemImage: "checklist", key: AppSettings.widgetShowsUntimedTodosKey, event: .settingsWidgetUntimedTodos)
         }
     }
 }
@@ -463,7 +520,6 @@ private struct QuickTimesSection: View {
 
 private struct NotesSettingsSection: View {
     @State private var notes = NotesController.shared
-    @State private var showRecentlyDeleted = false
 
     var body: some View {
         Section {
@@ -482,29 +538,6 @@ private struct NotesSettingsSection: View {
         } footer: {
             Text("Pinned notes always stay on top.")
         }
-
-        // Deleted notes wait here for 30 days. Opens as its own sheet (swipe down to close).
-        Section {
-            Button {
-                Analytics.tap(.settingsRecentlyDeleted)
-                showRecentlyDeleted = true
-            } label: {
-                HStack {
-                    Label("Recently Deleted", systemImage: "trash")
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    if !notes.deletedNotes.isEmpty {
-                        Text("\(notes.deletedNotes.count)")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            .sheet(isPresented: $showRecentlyDeleted) {
-                NavigationStack { RecentlyDeletedView() }
-            }
-        } footer: {
-            Text("Deleted notes can be recovered for 30 days.")
-        }
     }
 }
 
@@ -517,11 +550,13 @@ private struct MacLauncherSection: View {
 
     var body: some View {
         Section {
-            Toggle("Show Quick Launcher", isOn: $showsLauncher.counting(.settingsMacLauncher))
+            Toggle(isOn: $showsLauncher.counting(.settingsMacLauncher)) {
+                SettingsLabel("Show Quick Launcher", "Floats above all your windows", systemImage: "macwindow")
+            }
         } header: {
             Text("Mac")
         } footer: {
-            Text("A small X that floats above all your windows. Drag it anywhere; click an arm to open Alarms, Timers, To-Do or Notes, or click the middle to give it a spin.")
+            Text("Drag the small X anywhere; click an arm to open Alarms, Timers, To-Do or Notes, or click the middle to give it a spin.")
         }
         .onChange(of: showsLauncher) { MenuBarBridge.update() }
     }

@@ -82,6 +82,43 @@ final class ReviewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Thank You"].waitForNonExistence(timeout: 10))
     }
 
+    /// Every tab's settings, and a message written in Contact Support.
+    func testSettings() throws {
+        for (tab, last) in [("timers", "Timer Settings"), ("todos", "To-Do Settings"), ("notes", "Notes Settings"), ("calculator", "Calculator Settings"), ("alarms", "Alarm Settings")] {
+            app = XCUIApplication()
+            app.launchArguments = ["-AlarmieScreenshots", "-AlarmieScreen", tab]
+            app.launch()
+            let gear = app.buttons["Settings"].firstMatch
+            XCTAssertTrue(gear.waitForExistence(timeout: 30), tab)
+            gear.tap()
+            XCTAssertTrue(app.navigationBars[last].waitForExistence(timeout: 10), tab)
+            sleep(1)
+            try shoot("6-settings-\(tab)-top")
+            let support = row("Contact Support")
+            for _ in 0..<5 where !support.exists || !support.isHittable { app.swipeUp() }
+            sleep(1)
+            try shoot("6-settings-\(tab)-bottom")
+            XCTAssertTrue(support.isHittable, tab)
+            XCTAssertTrue(row("Privacy Policy").exists, tab)
+        }
+        row("Contact Support").tap()
+        let box = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Your message")).firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Send"].isEnabled, "nothing to send yet")
+        box.tap()
+        box.typeText("My alarm label is cut off")
+        sleep(1)
+        try shoot("7-support")
+        app.buttons["Send"].tap()
+        XCTAssertTrue(app.staticTexts["Thank You"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Thank You"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(row("Contact Support").exists, "back in settings")
+    }
+
+    private func row(_ start: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
     func testYes() throws {
         launch()
         try waitForQuestion(40)

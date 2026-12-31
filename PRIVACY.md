@@ -1,6 +1,6 @@
 # Skip Alarm privacy policy
 
-_Last updated: December 28, 2026_
+_Last updated: December 31, 2026_
 
 Skip Alarm never collects what you write or set. It counts which buttons are used, and shows ads
 from Google unless you remove them.
@@ -8,7 +8,7 @@ from Google unless you remove them.
 - **Your data stays on your device.** Alarms, timers, to-dos, notes and pictures you add are saved
   only on your device (and in its own backups on that device). They are never sent to us or to
   anyone else, unless you share a note.
-- **No account.** You never sign in or give us your name or email.
+- **No account.** You never sign in, and the app never asks for your name.
 - **Sharing a note.** Only when you choose Share Link in a note, a copy of that note and its
   pictures is encrypted on your device and stored on our server (hosted by Vercel), so the link
   works. The key is only in the link: we can't read the note, but anyone with the link can. The copy is
@@ -18,9 +18,7 @@ from Google unless you remove them.
   the kind of device (such as iPhone) and a random ID made for this installation. It never holds what
   you type, your labels, your notes, or the times you set. The counts are kept by Mixpanel, and we ask
   it not to work out your location from your internet address.
-- **Feedback you send.** The app may ask whether you like it. If you write what you don't like and tap
-  Send, that message goes to Mixpanel the same way, with the same random ID and without your name.
-  Nothing is sent unless you tap Send. Please leave out anything private.
+- **Feedback you send.** If you write to us with Contact Support in settings, or when the app asks whether you like it, and tap Send, that message goes to Mixpanel the same way, with the same random ID and without your name. If you put your email address in the message so we can reply, we use it only for that. Nothing is sent unless you tap Send. Please leave out anything private.
 - **Ads.** The iPhone and iPad app shows ads from Google AdMob. To show them, measure them and prevent
   fraud, Google may collect device identifiers, your internet address (which can give a rough
   location), how you interact with ads, and crash and performance data. The app does not ask for permission to track you across

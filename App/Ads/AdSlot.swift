@@ -54,37 +54,33 @@ struct RemoveAdsSection: View {
     #endif
 
     var body: some View {
-        Section {
+        Section("Ads") {
             if noAds.isUnlocked {
-                Label("Ads Removed", systemImage: "checkmark.circle.fill")
+                SettingsLabel("Ads Removed", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
             } else {
                 Button {
                     Analytics.tap(.noAdsBuyFromSettings)
                     Task { message = await noAds.buy() }
                 } label: {
-                    HStack {
-                        Text("Remove Ads")
-                        Spacer()
-                        if let price = noAds.price { Text(price).foregroundStyle(.secondary) }
-                    }
+                    SettingsLabel("Remove Ads", noAds.price.map { "\($0), one time" } ?? "One-time purchase", systemImage: "nosign")
                 }
-                Button("Restore Purchase") {
+                Button {
                     Analytics.tap(.noAdsRestore)
                     Task { message = await noAds.restore() }
+                } label: {
+                    SettingsLabel("Restore Purchase", "If you've already removed ads", systemImage: "arrow.clockwise")
                 }
                 #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
                 if consent.hasChoices {
-                    Button("Ad Privacy Choices") {
+                    Button {
                         Analytics.tap(.adPrivacyChoices)
                         Task { await consent.change() }
+                    } label: {
+                        SettingsLabel("Ad Privacy Choices", "Change what you agreed to", systemImage: "slider.horizontal.3")
                     }
                 }
                 #endif
             }
-        } header: {
-            Text("Ads")
-        } footer: {
-            Text(noAds.isUnlocked ? "Thank you for supporting Skip Alarm." : "Pay once and ads are gone for good.")
         }
         .disabled(noAds.isWorking)
         .noAdsMessage($message)

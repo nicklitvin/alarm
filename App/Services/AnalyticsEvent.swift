@@ -2,8 +2,8 @@ import Foundation
 
 /// Every button Skip Alarm counts taps on. The name is all that is ever sent about a tap, and it
 /// comes from this fixed list: there is deliberately no way to attach text, a label, a time or a
-/// choice, so nothing you type or set can end up in the counts. The one exception isn't a tap count:
-/// `feedbackSent` carries the message someone wrote to us and sent (see `FeedbackText`).
+/// choice, so nothing you type or set can end up in the counts. The two exceptions aren't tap counts:
+/// `feedbackSent` and `supportSent` carry the message someone wrote to us and sent (see `FeedbackText`).
 ///
 /// Adding a button: add a case ("Screen: Button") and call `Analytics.tap(.yourCase)` in its action.
 /// Renaming a case's text starts a new event in Mixpanel, so leave the existing ones alone.
@@ -157,6 +157,8 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     case settingsConfirmDeleteAll = "Settings: Confirm Delete All"
     case settingsMacLauncher = "Settings: Mac Quick Launcher"
     case settingsAbout = "Settings: About & Updates"
+    case settingsPrivacy = "Settings: Privacy Policy"
+    case settingsSupport = "Settings: Contact Support"
 
     // About, updates and backups
     case aboutCheckForUpdates = "About: Check for Updates"
@@ -188,6 +190,7 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     case reviewClose = "Review: Closed"
     case reviewAppStoreLink = "Review: App Store Link"
     case feedbackSent = "Review: Feedback Sent"
+    case supportSent = "Support: Message Sent"
 
     // Pop-ups
     case alertCancel = "Alert: Cancel"
@@ -264,8 +267,8 @@ struct AnalyticsTap: Codable, Equatable, Sendable {
         feedback = nil
     }
 
-    init(feedback text: String, time: Date = Date(), id: String = UUID().uuidString) {
-        name = AnalyticsEvent.feedbackSent.rawValue
+    init(feedback text: String, _ event: AnalyticsEvent = .feedbackSent, time: Date = Date(), id: String = UUID().uuidString) {
+        name = event.rawValue
         self.time = time
         self.id = id
         feedback = FeedbackText.clean(text)

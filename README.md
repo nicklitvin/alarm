@@ -17,7 +17,7 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 - **Widgets.**
   - **Up Next:** home screen (medium, large) and lock screen. Your next alarm sits on top with a **Skip** button from 12 hours before it rings (change it in Alarm settings → Show Alarm), followed by your to-dos in the To-Do tab's order. Timers aren't listed: they count down on the lock screen and in the Dynamic Island. Tap anything to open its tab, or tap a to-do's circle to check it off. The title shows how many to-dos you have.
   - **Next Alarm:** home screen (small: the next alarm with a full-width **Skip** button) and lock screen (circular, rectangular, inline; zzz until the alarm is within the Show Alarm window). Tap it to open the Alarms tab.
-- **Settings per tab.** The gear next to each tab's title opens that tab's settings: when to get alarm heads-ups and to-do reminders, your to-do quick times, and how to sort notes. Each also has **Delete All** for that tab, **Appearance** (System, Light or Dark; the same setting on every tab, and it changes the whole app) and **About & Updates**.
+- **Settings per tab.** The gear next to each tab's title opens that tab's settings: when to get alarm heads-ups and to-do reminders, your to-do quick times, and how to sort notes. Then come the same headings on every tab: **Appearance** (System, Light or Dark, for the whole app), **Your Data** (backups, and **Delete All** for that tab), **Ads**, and **About** (About & Updates, the privacy policy and Contact Support).
 - **Updates and patch notes.**
   - The app checks the App Store for a newer version and offers to open it there. A copy installed from Xcode isn't on the App Store, so it just says so.
   - Open any tab's settings → **About & Updates** to see your version and the patch notes for every release.
@@ -102,7 +102,7 @@ read too. To make sure an update can never lose it:
 - **Automatic restore**: at launch, if the storage has never been used (no data, not marked) but a
   backup has data, the backup is put back. A reinstall or a copy signed without the App Group would
   otherwise open empty.
-- **Restore by hand**: Settings → About & Updates → Backups lists every backup ("3 alarms · 8 to-dos
+- **Restore by hand**: Settings → Backups lists every backup ("3 alarms · 8 to-dos
   · 5 notes") and restores one (what you have is backed up first).
 - Backups hold the notes' text; pasted pictures are files in the App Group's `NoteImages` folder
   (not in the backups). Pictures no note uses any more are removed at launch.
@@ -207,6 +207,9 @@ nothing open. Not in the first 3 days, at most every 4 months, three times ever,
 Mixpanel as "Review: Feedback Sent" (`message`, plus `message_2`… past Mixpanel's 255 bytes).
 
 App Review Guideline 3 bans filtering who gets to review, so that box also links to the App Store review page: keep it.
+**Contact Support** in every tab's settings opens the same kind of box; its text arrives as "Support: Message Sent". The message can
+hold an email address, if someone wants a reply. To answer, write to that address.
+
 Before the first App Store release with this (1.55.1), add **Customer Support** (analytics, not linked, no tracking) to App Privacy.
 `.github/workflows/review-test.yml` taps through it in the Simulator and keeps the pictures.
 

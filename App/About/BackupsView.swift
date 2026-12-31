@@ -1,24 +1,6 @@
 import SwiftUI
 
-/// Settings → About & Updates → Your Data: every backup
-/// (one per day for two weeks) with a way to put it back.
-struct DataSection: View {
-    var body: some View {
-        Section {
-            NavigationLink {
-                BackupsView()
-                    .countsOpening(.aboutBackups)
-            } label: {
-                Label("Backups", systemImage: "clock.arrow.circlepath")
-            }
-        } header: {
-            Text("Your Data")
-        } footer: {
-            Text("Skip Alarm keeps a backup of your alarms, to-dos, notes and settings for each of the last 14 days.")
-        }
-    }
-}
-
+/// Settings → Your Data → Backups: every backup (one per day for two weeks), with a way to put it back.
 struct BackupsView: View {
     @State private var backups: [DataBackup.Backup] = []
     @State private var chosen: DataBackup.Backup?

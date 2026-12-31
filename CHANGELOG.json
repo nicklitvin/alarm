@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.58.0",
+      "build": 122,
+      "date": "2026-12-31",
+      "title": "Contact Support, and Tidier Settings",
+      "notes": [
+        "Write to us from any tab's settings: tap Contact Support, type your message and tap Send. No email app needed.",
+        "The privacy policy is in settings too.",
+        "Settings are grouped under headings, and each option has an icon and a short explanation.",
+        "Backups moved out of About & Updates: they're in every tab's settings, under Your Data."
+      ]
+    },
+    {
       "version": "1.57.0",
       "build": 121,
       "date": "2026-12-28",

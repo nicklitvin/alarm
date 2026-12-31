@@ -806,6 +806,9 @@ do {
     let body = try AnalyticsPayload.body([stored, AnalyticsTap(.reviewNo)], token: "t", installID: "i", version: "1.0", device: "iPhone")
     let sent = try JSONSerialization.jsonObject(with: body) as? [[String: Any]]
     check(sent?[0]["event"] as? String == "Review: Feedback Sent" && (sent?[0]["properties"] as? [String: Any])?["message"] as? String == "Too loud", "feedback is sent with its message")
+    let support = try AnalyticsPayload.body([AnalyticsTap(feedback: "Help", .supportSent)], token: "t", installID: "i", version: "1.0", device: "iPhone")
+    let sentSupport = try JSONSerialization.jsonObject(with: support) as? [[String: Any]]
+    check(sentSupport?[0]["event"] as? String == "Support: Message Sent" && (sentSupport?[0]["properties"] as? [String: Any])?["message"] as? String == "Help", "a support message is its own event")
     check((sent?[1]["properties"] as? [String: Any])?["message"] == nil, "taps never carry a message")
     let old = try JSONDecoder().decode(AnalyticsTap.self, from: Data(#"{"name":"Tab: Notes","time":0,"id":"x"}"#.utf8))
     check(old.feedback == nil, "taps saved by earlier versions still load")

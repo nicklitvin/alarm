@@ -50,8 +50,8 @@ enum Analytics {
     /// Counts one tap. Returns right away; safe from any thread.
     static func tap(_ event: AnalyticsEvent) { add(AnalyticsTap(event)) }
 
-    /// Sends what someone wrote in the feedback box, after they tapped Send there.
-    static func sendFeedback(_ text: String) { add(AnalyticsTap(feedback: text)) }
+    /// Sends what someone wrote to us (Contact Support, or the feedback box), after they tapped Send there.
+    static func sendFeedback(_ text: String, as event: AnalyticsEvent = .feedbackSent) { add(AnalyticsTap(feedback: text, event)) }
 
     private static func add(_ tap: AnalyticsTap) {
         guard isEnabled else { return }

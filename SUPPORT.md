@@ -1,7 +1,8 @@
 # Skip Alarm support
 
 Need help with Skip Alarm, found a bug, or have an idea?
-Email nicklitvinov23@gmail.com and describe what happened.
+In the app, open any tab's settings (the gear) → Contact Support and write to us there, or email
+nicklitvinov23@gmail.com.
 
 **Common questions**
 
