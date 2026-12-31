@@ -72,8 +72,8 @@ shoot() { # device-id folder
       sign=+; [ "$offset" -lt 0 ] && { sign=-; offset=$((-offset)); }
       # Only for this launch, never exported: a Simulator booted with it keeps it for every app.
       zone=$(printf 'GMT%s%02d%02d' "$sign" $((offset / 60)) $((offset % 60)))
-      xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
-      SIMCTL_CHILD_TZ=$zone xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1" ${4:+"$4"}
+      # Closing it first in a separate step sometimes closed the new launch, and the Home Screen was photographed.
+      SIMCTL_CHILD_TZ=$zone xcrun simctl launch --terminate-running-process "$id" "$bundle" -AlarmieScreenshots -AlarmieScreen "$1" ${4:+"$4"}
       sleep $((10 + try * 4))
       xcrun simctl io "$id" screenshot "$dir/$2.png"
       [ "$(stat -f %z "$dir/$2.png")" -gt 150000 ] && return 0
