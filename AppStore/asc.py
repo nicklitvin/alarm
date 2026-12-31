@@ -168,6 +168,11 @@ def app_store_version(api, app, version):
         api.patch("appStoreVersions", editable["id"], attributes)
         log(f"Using App Store version {version} ({editable['id']}).")
         return editable, True
+    # Apple keeps one version in progress at a time.
+    busy = next((v for v in versions if state(v) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE",
+                                                         "REPLACED_WITH_NEW_VERSION", "REMOVED_FROM_SALE")), None)
+    if busy:
+        sys.exit(f"Version {busy['attributes']['versionString']} is {state(busy)}: {version} can only be made once it's out or withdrawn.")
     v = api.create("appStoreVersions", {"platform": "IOS", "versionString": version, **attributes},
                    {"app": rel("apps", app["id"])})
     log(f"Created App Store version {version}.")
