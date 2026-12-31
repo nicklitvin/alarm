@@ -37,3 +37,8 @@ jobs:
           name: screenshots
           path: AppStore/screenshots
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw
+          path: build/raw
+          if-no-files-found: error

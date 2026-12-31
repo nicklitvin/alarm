@@ -18,6 +18,13 @@ enum ScreenshotDemo {
     /// The sample note the workflow opens (alarmapp://note/<id>).
     static let featuredNoteID = UUID(uuidString: "A1A1E000-0000-4000-8000-000000000001")!
 
+    /// The Calculator screenshot shows a finished sum.
+    static var calculator: Calculator {
+        var calculator = Calculator()
+        if isActive { "86.40÷4=".forEach { character in CalculatorKey(keyboard: String(character)).map { calculator.press($0) } } }
+        return calculator
+    }
+
     /// Puts the samples in place. Call before anything loads.
     static func installIfActive(now: Date = Date()) {
         guard isActive else { return }
@@ -39,9 +46,14 @@ enum ScreenshotDemo {
             AlarmItem(hour: 21, minute: 30, label: "Wind down", weekdays: Set(Weekday.allCases), isEnabled: false, sound: .bells),
         ])
 
+        func timer(_ label: String, minutes: Int, left: TimeInterval) -> TimerItem {
+            TimerItem(id: UUID(), label: label, duration: TimeInterval(minutes * 60), state: .running, fireDate: now.addingTimeInterval(left), remaining: left)
+        }
         TimerStorage.save([
-            TimerItem(id: UUID(), label: "Pasta", duration: 10 * 60, state: .paused, fireDate: now, remaining: 6 * 60 + 42),
-            TimerItem(id: UUID(), label: "Laundry", duration: 45 * 60, state: .paused, fireDate: now, remaining: 31 * 60 + 5),
+            timer("Pasta", minutes: 10, left: 6 * 60 + 42),
+            timer("Laundry", minutes: 45, left: 31 * 60 + 5),
+            timer("Bread in the oven", minutes: 35, left: 12 * 60 + 20),
+            TimerItem(id: UUID(), label: "Focus", duration: 25 * 60, state: .paused, fireDate: now, remaining: 18 * 60),
         ])
         RecentTimerStorage.save([
             RecentTimer(duration: 10 * 60, label: "Pasta"),

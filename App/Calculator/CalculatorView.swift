@@ -4,7 +4,7 @@ import UIKit
 /// The Calculator tab: the expression and number on top, a keypad in the app's cards and orange
 /// below. Hardware keyboards work too (digits, + − * /, Return, Delete, Esc).
 struct CalculatorView: View {
-    @State private var calculator = Calculator()
+    @State private var calculator = ScreenshotDemo.calculator
     @State private var copied = false
     @State private var presses = 0
     @FocusState private var focused: Bool
