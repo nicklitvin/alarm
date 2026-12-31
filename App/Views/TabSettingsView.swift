@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 /// Settings for one tab (mostly when to notify), then what's the same on every tab: theme, your data,
-/// Pro, and about. Each part has a heading, and each row an icon and a line that says what it does.
+/// purchases, and about. Each part has a heading, and each row an icon and a line that says what it does.
 struct TabSettingsView: View {
     let tab: AppTab
 
@@ -21,7 +21,7 @@ struct TabSettingsView: View {
                 DataSection(tab: tab)
 
                 #if targetEnvironment(macCatalyst)
-                if Purchases.shared.hasPro { MacLauncherSection() } // it opens the other tabs
+                if Purchases.shared.hasExtraTabs { MacLauncherSection() } // it opens the other tabs
                 #endif
                 PurchasesSection()
 

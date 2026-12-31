@@ -1,15 +1,15 @@
 {
   "releases": [
     {
-      "version": "1.59.0",
-      "build": 125,
+      "version": "1.59.1",
+      "build": 126,
       "date": "2026-12-31",
-      "title": "Undo a Skip, and Skip Alarm Pro",
+      "title": "Undo a Skip, and Extra Tabs",
       "notes": [
         "Skipped an alarm? It now says so in the list, and Undo brings it back.",
         "Skip Alarm is now just your alarms, with nothing else in the way.",
-        "Timers, To-Do, Notes and the Calculator are part of Skip Alarm Pro, a one-time purchase that also removes the ads. Anything you saved in them is still there when you get Pro.",
-        "You can still buy Remove Ads by itself."
+        "Timers, To-Do, Notes and the Calculator are now Extra Tabs, a one-time purchase. Anything you saved in them is still there when you get them.",
+        "Remove Ads is still its own purchase."
       ]
     },
     {

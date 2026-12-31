@@ -857,10 +857,10 @@ do {
     check(!once.isEnabled, "too late to undo")
 }
 
-// Without Pro, only links to alarms open; and Pro is never part of a backup.
+// Without Extra Tabs, only links to alarms open; and the purchase is never part of a backup.
 check(DeepLink.alarms.isAboutAlarms && DeepLink.alarm(UUID()).isAboutAlarms, "alarm links are free")
-check(![DeepLink.timers, .newTimer, .todos, .notes, .newNote, .calculator].contains(where: \.isAboutAlarms), "the other tabs need Pro")
-check(!AppSettings.hasProKey.hasPrefix("settings."), "Pro isn't in backups")
+check(![DeepLink.timers, .newTimer, .todos, .notes, .newNote, .calculator].contains(where: \.isAboutAlarms), "the other tabs need Extra Tabs")
+check(!AppSettings.hasExtraTabsKey.hasPrefix("settings."), "the purchase isn't in backups")
 
 print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

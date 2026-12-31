@@ -76,16 +76,16 @@ struct UpNextWidgetView: View {
             case .accessoryInline: inline
             case .accessoryRectangular: rectangular
             case .systemSmall: small
-            default: if AppSettings.hasPro { list } else { alarmOnly }
+            default: if AppSettings.hasExtraTabs { list } else { alarmOnly }
             }
         }
         // Tapping anywhere else opens the tab of what's on top.
-        .widgetURL((layout.alarm != nil ? DeepLink.alarms : entry.items.first?.deepLink ?? (AppSettings.hasPro ? .todos : .alarms)).url)
+        .widgetURL((layout.alarm != nil ? DeepLink.alarms : entry.items.first?.deepLink ?? (AppSettings.hasExtraTabs ? .todos : .alarms)).url)
     }
 
     private var layout: UpNext.Layout { UpNext.layout(entry.items, now: entry.date) }
 
-    // Medium / large without Pro: there are no to-dos, notes or timers, so just the next alarm.
+    // Medium / large without Extra Tabs: there are no to-dos, notes or timers, so just the next alarm.
     @ViewBuilder
     private var alarmOnly: some View {
         if let alarm = layout.alarm {

@@ -18,7 +18,7 @@ enum DeepLink: Hashable, Sendable {
 
     static let scheme = "alarmapp"
 
-    /// Opens Alarms, the one tab that doesn't need Pro.
+    /// Opens Alarms, the one tab that doesn't need Extra Tabs.
     var isAboutAlarms: Bool {
         switch self {
         case .alarms, .alarm: true

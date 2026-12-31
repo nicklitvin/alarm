@@ -1,6 +1,6 @@
-# Takes the pictures App Review wants for the Remove Ads and Pro purchases: the sample alarms of the store
+# Takes the pictures App Review wants for the Remove Ads and Extra Tabs purchases: the sample alarms of the store
 # screenshots (so no permission prompt covers it), but with the ad and its Remove Ads button showing. Kept as the "purchase-screenshot"
-# artifact; upload it by hand under In-App Purchases (pro.png for Pro). Never touches App Store Connect.
+# artifact; upload it by hand under In-App Purchases (extra-tabs.png for Extra Tabs). Never touches App Store Connect.
 name: Purchase screenshot
 
 on:
@@ -41,9 +41,9 @@ jobs:
           mkdir -p shots
           xcrun simctl launch "$id" "$bundle" -AlarmieScreenshots -AlarmieFree
           for n in 1 2 3; do sleep 20; xcrun simctl io "$id" screenshot "shots/$n.png"; done
-          # The page about Pro: what opening any other tab shows without it.
+          # The page about Extra Tabs: what opening any other tab shows without it.
           xcrun simctl launch --terminate-running-process "$id" "$bundle" -AlarmieScreenshots -AlarmieFree -AlarmieScreen timers
-          sleep 15; xcrun simctl io "$id" screenshot shots/pro.png
+          sleep 15; xcrun simctl io "$id" screenshot shots/extra-tabs.png
           # The free app after skipping an alarm (evening, so there's one to skip).
           SIMCTL_CHILD_TZ=$(python3 -c 'import datetime; h=datetime.datetime.now(datetime.timezone.utc).hour; o=(21-h+12)%24-12; print("GMT%+03d00" % o)') \
             xcrun simctl launch --terminate-running-process "$id" "$bundle" -AlarmieScreenshots -AlarmieFree -AlarmieSkipNext

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What Pro adds, with Remove Ads as the smaller choice below it.
-struct ProView: View {
+/// What the Extra Tabs purchase adds, and the button to buy it.
+struct ExtraTabsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var purchases = Purchases.shared
     @State private var message: String?
@@ -10,10 +10,10 @@ struct ProView: View {
         ScrollView {
             VStack(spacing: 24) {
                 VStack(spacing: 6) {
-                    Text("Skip Alarm Pro")
+                    Text("Extra Tabs")
                         .font(.largeTitle.weight(.bold))
                         .accessibilityAddTraits(.isHeader)
-                    Text("Four more tabs and no ads. Pay once, keep it.")
+                    Text("Four more tabs beside your alarms. Pay once, keep them.")
                         .foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
@@ -23,19 +23,16 @@ struct ProView: View {
                     feature("To-Do", "With reminders when they're due", "checklist")
                     feature("Notes", "Checklists, pictures and voice typing", "note.text")
                     feature("Calculator", "One tap away", "plus.forwardslash.minus")
-                    #if !targetEnvironment(macCatalyst)
-                    feature("No Ads", "On any tab", "nosign")
-                    #endif
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
 
                 VStack(spacing: 12) {
-                    Text(purchases.price(of: .pro).map { "\($0), one time" } ?? "One-time purchase")
+                    Text(purchases.price(of: .extraTabs).map { "\($0), one time" } ?? "One-time purchase")
                         .font(.headline)
-                    Button { buy(.pro, .proBuy) } label: {
-                        Text("Get Pro")
+                    Button(action: buy) {
+                        Text("Get Extra Tabs")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -43,24 +40,6 @@ struct ProView: View {
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
-
-                    #if !targetEnvironment(macCatalyst)
-                    if !purchases.adsRemoved {
-                        Button { buy(.removeAds, .noAdsBuyFromPro) } label: {
-                            VStack(spacing: 2) {
-                                Text("Just Remove Ads").font(.headline)
-                                Text(purchases.price(of: .removeAds).map { "\($0), one time" } ?? "One-time purchase")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 4)
-                        }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.large)
-                    }
-                    #endif
 
                     Button("Restore Purchase") {
                         Analytics.tap(.noAdsRestore)
@@ -87,12 +66,11 @@ struct ProView: View {
         .task { await purchases.loadProducts() }
     }
 
-    private func buy(_ item: Purchases.Item, _ event: AnalyticsEvent) {
-        Analytics.tap(event)
+    private func buy() {
+        Analytics.tap(.tabsBuy)
         Task {
-            message = await purchases.buy(item)
-            // Bought: the ads are gone, and with Pro the tabs are there.
-            if item == .pro ? purchases.hasPro : purchases.adsRemoved { dismiss() }
+            message = await purchases.buy(.extraTabs)
+            if purchases.hasExtraTabs { dismiss() }
         }
     }
 
@@ -112,8 +90,8 @@ struct ProView: View {
     }
 }
 
-/// One quiet line where the tab bar is with Pro: the four tabs it adds. Tapping it says more.
-struct ProStrip: View {
+/// One quiet line where the tab bar goes once you have the extra tabs: what they are. Tapping it says more.
+struct ExtraTabsStrip: View {
     let action: () -> Void
 
     var body: some View {
@@ -123,7 +101,7 @@ struct ProStrip: View {
                     Image(systemName: icon).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                Text("More with Pro").foregroundStyle(.primary)
+                Text("Extra Tabs").foregroundStyle(.primary)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -138,7 +116,7 @@ struct ProStrip: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 20)
         .padding(.bottom, 4)
-        .accessibilityLabel("More with Pro: timers, to-dos, notes and a calculator")
+        .accessibilityLabel("Extra Tabs: timers, to-dos, notes and a calculator")
     }
 }
 

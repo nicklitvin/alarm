@@ -12,7 +12,7 @@ enum WeeklyNudge {
     static func restart(now: Date = .now) {
         let center = UNUserNotificationCenter.current()
         center.removeDeliveredNotifications(withIdentifiers: ids)
-        guard AppSettings.weeklyNudgeEnabled, AppSettings.hasPro, // it's about to-dos and notes
+        guard AppSettings.weeklyNudgeEnabled, AppSettings.hasExtraTabs, // it's about to-dos and notes
               !ScreenshotMode.isActive else {
             return center.removePendingNotificationRequests(withIdentifiers: ids)
         }

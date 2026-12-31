@@ -33,9 +33,9 @@ enum UpNext {
 
         static var current: Options {
             Options(alarms: AppSettings.widgetShowsAlarms,
-                    // To-dos come with Pro.
-                    todosWithDeadline: AppSettings.hasPro && AppSettings.widgetShowsTimedTodos,
-                    todosWithoutDeadline: AppSettings.hasPro && AppSettings.widgetShowsUntimedTodos)
+                    // To-dos come with Extra Tabs.
+                    todosWithDeadline: AppSettings.hasExtraTabs && AppSettings.widgetShowsTimedTodos,
+                    todosWithoutDeadline: AppSettings.hasExtraTabs && AppSettings.widgetShowsUntimedTodos)
         }
     }
 

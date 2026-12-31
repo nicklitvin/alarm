@@ -133,7 +133,7 @@ final class TodoController {
         let previous = syncTask
         let task = Task { @MainActor in
             await previous?.value
-            await TodoReminders.sync(AppSettings.hasPro ? self.todos : [])
+            await TodoReminders.sync(AppSettings.hasExtraTabs ? self.todos : [])
         }
         syncTask = task
         return task

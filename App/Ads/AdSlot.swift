@@ -5,16 +5,17 @@ import GoogleMobileAds
 #endif
 
 /// A tab's big orange button with an ad card above it (Alarms, Timers, To-Do and Notes). Without
-/// Pro or Remove Ads, a line below it says there's more with Pro.
+/// the extra tabs, a line below it says what they are.
 ///
 /// The card is there from the start, at its final size: the ad fades into it, so nothing on the tab
-/// moves while one loads. The Remove Ads button on it shows both purchases. Bought: this is just the button.
+/// moves while one loads. The Remove Ads button on it buys that right away.
 struct AdSlot<Content: View>: View {
     let tab: AppTab
     @ViewBuilder let button: () -> Content
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var purchases = Purchases.shared
+    @State private var message: String?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -22,73 +23,76 @@ struct AdSlot<Content: View>: View {
             if !purchases.adsRemoved, !ScreenshotMode.isActive {
                 AdCard(loader: .for(tab), isBusy: purchases.isWorking) {
                     Analytics.tap(.noAdsBuyFromAd)
-                    AppNavigation.shared.showsPro = true
+                    Task { message = await purchases.buy(.removeAds) }
                 }
             }
             #endif
             button()
             // Not sideways on an iPhone, where the list needs the room.
-            if !purchases.hasPro, !purchases.adsRemoved, verticalSizeClass != .compact {
-                ProStrip {
-                    Analytics.tap(.proStrip)
-                    AppNavigation.shared.showsPro = true
+            if !purchases.hasExtraTabs, verticalSizeClass != .compact {
+                ExtraTabsStrip {
+                    Analytics.tap(.tabsStrip)
+                    AppNavigation.shared.showsExtraTabs = true
                 }
             }
         }
         .animation(.snappy, value: purchases.adsRemoved)
+        .purchaseMessage($message)
     }
 }
 
-/// Settings, on every tab: Pro, Remove Ads (the Mac app has no ads), or get an earlier purchase back.
+/// Settings, on every tab: Extra Tabs, Remove Ads (the Mac app has no ads), or get an earlier purchase back.
 struct PurchasesSection: View {
     @State private var purchases = Purchases.shared
     @State private var message: String?
-    @State private var showsPro = false
+    @State private var showsExtraTabs = false
     #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
     @State private var consent = AdConsent.shared
     #endif
 
     var body: some View {
-        Section("Pro") {
-            if purchases.hasPro {
-                SettingsLabel("You Have Pro", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
+        Section("Purchases") {
+            if purchases.hasExtraTabs {
+                SettingsLabel("Extra Tabs Added", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
             } else {
                 Button {
-                    Analytics.tap(.proFromSettings)
-                    showsPro = true
+                    Analytics.tap(.tabsFromSettings)
+                    showsExtraTabs = true
                 } label: {
-                    SettingsLabel("Skip Alarm Pro", "Timers, to-dos, notes and a calculator", systemImage: "star")
+                    SettingsLabel("Extra Tabs", "Timers, to-dos, notes and a calculator", systemImage: "square.grid.2x2")
                 }
-                .sheet(isPresented: $showsPro) { ProView() }
-                #if !targetEnvironment(macCatalyst)
-                if purchases.adsRemoved {
-                    SettingsLabel("Ads Removed", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
-                } else {
-                    Button {
-                        Analytics.tap(.noAdsBuyFromSettings)
-                        Task { message = await purchases.buy(.removeAds) }
-                    } label: {
-                        SettingsLabel("Remove Ads", purchases.price(of: .removeAds).map { "\($0), one time" } ?? "One-time purchase", systemImage: "nosign")
-                    }
+                .sheet(isPresented: $showsExtraTabs) { ExtraTabsView() }
+            }
+            #if !targetEnvironment(macCatalyst)
+            if purchases.adsRemoved {
+                SettingsLabel("Ads Removed", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
+            } else {
+                Button {
+                    Analytics.tap(.noAdsBuyFromSettings)
+                    Task { message = await purchases.buy(.removeAds) }
+                } label: {
+                    SettingsLabel("Remove Ads", purchases.price(of: .removeAds).map { "\($0), one time" } ?? "One-time purchase", systemImage: "nosign")
                 }
-                #endif
+            }
+            #endif
+            if !purchases.ownsAll {
                 Button {
                     Analytics.tap(.noAdsRestore)
                     Task { message = await purchases.restore() }
                 } label: {
                     SettingsLabel("Restore Purchase", "If you've already paid", systemImage: "arrow.clockwise")
                 }
-                #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
-                if !purchases.adsRemoved, consent.hasChoices {
-                    Button {
-                        Analytics.tap(.adPrivacyChoices)
-                        Task { await consent.change() }
-                    } label: {
-                        SettingsLabel("Ad Privacy Choices", "Change what you agreed to", systemImage: "slider.horizontal.3")
-                    }
-                }
-                #endif
             }
+            #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+            if !purchases.adsRemoved, consent.hasChoices {
+                Button {
+                    Analytics.tap(.adPrivacyChoices)
+                    Task { await consent.change() }
+                } label: {
+                    SettingsLabel("Ad Privacy Choices", "Change what you agreed to", systemImage: "slider.horizontal.3")
+                }
+            }
+            #endif
         }
         .disabled(purchases.isWorking)
         .purchaseMessage($message)

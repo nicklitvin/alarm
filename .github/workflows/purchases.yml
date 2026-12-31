@@ -1,4 +1,4 @@
-# Shows the in-app purchases in App Store Connect; with "create" checked, adds Pro if it's missing
+# Shows the in-app purchases in App Store Connect; with "create" checked, adds Extra Tabs if it's missing
 # (AppStore/purchases.py). Only runs by hand, and never submits anything for review.
 name: In-app purchases
 
@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       create:
-        description: Add Pro if it isn't there yet
+        description: Add Extra Tabs if it isn't there yet
         type: boolean
         default: false
       picture_run:
-        description: Purchase screenshot run whose pro.png to upload for App Review (optional)
+        description: Purchase screenshot run whose extra-tabs.png to upload for App Review (optional)
         default: ''
 
 permissions:
@@ -38,7 +38,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          OPTIONS: ${{ inputs.create && '--create' || '' }} ${{ inputs.picture_run != '' && '--picture shots/pro.png' || '' }}
+          OPTIONS: ${{ inputs.create && '--create' || '' }} ${{ inputs.picture_run != '' && '--picture shots/extra-tabs.png' || '' }}
         run: |
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/key.p8"
           export ASC_KEY_PATH="$RUNNER_TEMP/key.p8"
