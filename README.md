@@ -174,8 +174,8 @@ The scheduling and date logic can be tested without Xcode:
 
 ### Publishing on the App Store
 
-`.github/workflows/app-store.yml` (Actions → App Store → Run workflow) takes the screenshots in the
-Simulator with sample data and adds captions (`AppStore/screenshots.sh`, `AppStore/frame.py`; the other languages' captions with `AppStore/localize.mjs`), fills in the App Store listing from
+`.github/workflows/app-store.yml` (Actions → App Store → Run workflow) draws the
+screenshots in every language (`AppStore/pictures.mjs`, words in `AppStore/pictures.json`), fills in the App Store listing from
 `AppStore/<language>` (free, all countries, released as soon as Apple approves it) and, with **submit**
 checked, sends the version in `project.yml` to App Review. The privacy policy and support page are
 `PRIVACY.md` and `SUPPORT.md` (the listing links to their web pages, `web/public/privacy.html` and `support.html`: change both). The run summary lists what's left on the App Store Connect website:
@@ -186,8 +186,8 @@ in that country (`https://search.itunes.apple.com/WebObjects/MZSearchHints.woa/w
 an `X-Apple-Store-Front` header). Limits: name and subtitle 30 characters, keywords 100, promotional text 170. When the English
 listing changes, change the others too. The app itself is in English, and each translated description says so.
 
-To only look at the screenshots, `.github/workflows/screenshots.yml` takes them without touching App Store Connect
-(on every push that changes them; download the "screenshots" artifact).
+`.github/workflows/screenshots.yml` photographs the app's real screens in the Simulator (`AppStore/screenshots.sh`; download
+the "raw" artifact): compare them when the app's look changes, so the drawn pictures stay true to it.
 
 `node AppStore/header.mjs` draws the picture for the top of the product page and for search results (iOS 27
 and later), one per language, into `AppStore/header/` (not committed). Nothing uploads it: add it by hand in App Store Connect.

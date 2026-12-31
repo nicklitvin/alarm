@@ -1,0 +1,20 @@
+{
+  "en-US": ["Skip your next alarm", "Off once, then back on", "Many timers at once", "To-dos that remind you", "Notes and checklists", "Calculator built in"],
+  "de-DE": ["Nächsten Wecker überspringen", "Einmal aus, dann wieder an", "Viele Timer gleichzeitig", "To-dos, die dich erinnern", "Notizen und Checklisten", "Mit Taschenrechner"],
+  "es-ES": ["Salta la próxima alarma", "Apagada una vez, luego vuelve", "Varios temporizadores a la vez", "Tareas que te avisan", "Notas y listas", "Calculadora incluida"],
+  "es-MX": ["Salta la próxima alarma", "Apagada una vez, luego vuelve", "Varios temporizadores a la vez", "Pendientes que te avisan", "Notas y listas", "Calculadora incluida"],
+  "fr-FR": ["Sautez la prochaine alarme", "Coupée une fois, puis réactivée", "Plusieurs minuteurs à la fois", "Des tâches avec rappel", "Notes et listes", "Calculatrice incluse"],
+  "fr-CA": ["Sautez la prochaine alarme", "Coupée une fois, puis réactivée", "Plusieurs minuteries à la fois", "Des tâches avec rappel", "Notes et listes", "Calculatrice incluse"],
+  "it": ["Salta la prossima sveglia", "Spenta una volta, poi torna", "Più timer insieme", "Cose da fare con avviso", "Note ed elenchi", "Calcolatrice inclusa"],
+  "pt-BR": ["Pule o próximo alarme", "Desliga uma vez, depois volta", "Vários timers ao mesmo tempo", "Tarefas que avisam você", "Notas e listas", "Calculadora inclusa"],
+  "id": ["Lewati alarm berikutnya", "Mati sekali, lalu aktif lagi", "Banyak timer sekaligus", "Tugas yang mengingatkan", "Catatan dan ceklis", "Ada kalkulatornya"],
+  "tr": ["Sıradaki alarmı atla", "Bir kez susar, sonra yine çalar", "Aynı anda birçok zamanlayıcı", "Hatırlatan yapılacaklar", "Notlar ve listeler", "Hesap makinesi içinde"],
+  "vi": ["Bỏ qua báo thức kế tiếp", "Tắt một lần, rồi lại reo", "Nhiều hẹn giờ cùng lúc", "Việc cần làm có nhắc nhở", "Ghi chú và danh sách", "Có sẵn máy tính"],
+  "ru": ["Пропустите следующий будильник", "Один раз тихо, потом как обычно", "Много таймеров сразу", "Дела с напоминанием", "Заметки и списки", "Есть калькулятор"],
+  "ja": ["次のアラームを\nスキップ", "1回だけ止めて\n次はまた鳴る", "タイマーを\n同時にいくつも", "時間に\n知らせるToDo", "メモと\nチェックリスト", "計算機も\n入ってます"],
+  "ko": ["다음 알람\n건너뛰기", "한 번만 끄고\n다시 켜져요", "여러 타이머를\n동시에", "알려 주는\n할 일", "메모와\n체크리스트", "계산기도\n들어 있어요"],
+  "zh-Hans": ["跳过\n下一次闹钟", "只停一次，\n之后照常响", "多个计时器\n同时跑", "会提醒你的\n待办", "笔记与清单", "内置计算器"],
+  "zh-Hant": ["跳過\n下一次鬧鐘", "只停一次，\n之後照常響", "多個計時器\n同時跑", "會提醒你的\n待辦", "筆記與清單", "內建計算機"],
+  "th": ["ข้ามการปลุก\nครั้งถัดไป", "ปิดครั้งเดียว\nแล้วปลุกต่อ", "จับเวลาหลายตัว\nพร้อมกัน", "สิ่งที่ต้องทำ\nพร้อมเตือน", "โน้ตและ\nเช็กลิสต์", "มีเครื่องคิดเลข\nในตัว"],
+  "ar-SA": ["تخطَّ المنبه التالي", "يتوقف مرة ثم يعود", "عدة مؤقتات معًا", "مهام تذكّرك", "ملاحظات وقوائم", "آلة حاسبة مدمجة"]
+}

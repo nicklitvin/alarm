@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# Takes the App Store screenshots: builds Skip Alarm for the Simulator, runs it with sample data
-# (-AlarmieScreenshots, see App/Services/ScreenshotDemo.swift) on an iPhone 6.9" and an iPad 13",
-# then puts each one under its caption (AppStore/frame.py) in AppStore/screenshots/<device>/NN-name.png.
-# The plain ones stay in build/raw. Needs macOS with Xcode.
+# Photographs the real app, to keep the App Store pictures (AppStore/pictures.mjs) true to it: builds Skip Alarm for the Simulator, runs it with sample data
+# (-AlarmieScreenshots, see App/Services/ScreenshotDemo.swift) on an iPhone 6.9" and an iPad 13".
+# They end up in build/raw/<device>/NN-name.png. Needs macOS with Xcode.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-out=AppStore/screenshots
 raw=build/raw
 bundle=com.nicklitvin.alarm
 note=A1A1E000-0000-4000-8000-000000000001
-rm -rf "$out" "$raw"; mkdir -p "$out" "$raw"
+rm -rf "$raw"; mkdir -p "$raw"
 
 [ -f Config/Signing.local.xcconfig ] || printf 'DEVELOPMENT_TEAM =\nAPP_BUNDLE_ID = %s\n' "$bundle" > Config/Signing.local.xcconfig
 [ -d Alarm.xcodeproj ] || xcodegen generate
@@ -100,10 +98,4 @@ shoot() { # device-id folder
 shoot "$iphone" iphone
 shoot "$ipad" ipad
 
-python3 -m venv build/venv
-build/venv/bin/pip install --quiet pillow
-build/venv/bin/python AppStore/frame.py "$raw" "$out"
-# The same pictures with the other languages' captions, in AppStore/screenshots/<language>/<device>.
-npm install --no-save --prefix build/pw playwright-core
-node AppStore/localize.mjs
-ls -R "$out"
+ls -R "$raw"

@@ -1,5 +1,5 @@
-# Takes the App Store screenshots and keeps them as the "screenshots" artifact, to look at before a
-# release. It never touches App Store Connect: only app-store.yml, run by hand, uploads them.
+# Photographs the real app's screens and keeps them as the "raw" artifact, to check that the App Store
+# pictures (AppStore/pictures.mjs) still match the app. It never touches App Store Connect.
 name: Screenshots
 
 on:
@@ -7,9 +7,6 @@ on:
     branches: ['**']
     paths:
       - 'AppStore/screenshots.sh'
-      - 'AppStore/frame.py'
-      - 'AppStore/localize.mjs'
-      - 'AppStore/*/captions.json'
       - 'App/Services/ScreenshotDemo.swift'
       - '.github/workflows/screenshots.yml'
   workflow_dispatch:
@@ -32,11 +29,6 @@ jobs:
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           ./AppStore/screenshots.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: AppStore/screenshots
-          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: raw

@@ -1,7 +1,7 @@
 # Gets the App Store listing ready and, when asked, submits Skip Alarm for App Review.
 #
-#   1. Screenshots: runs the real app in the iPhone 6.9" and iPad 13" Simulators with sample data
-#      (AppStore/screenshots.sh) and keeps them as the "screenshots" artifact.
+#   1. Screenshots: draws them in every language (AppStore/pictures.mjs) and keeps them as the
+#      "screenshots" artifact.
 #   2. Listing: with the same App Store Connect API key as the TestFlight upload, fills in the
 #      App Store version for the version in project.yml (text from AppStore/<language>, category,
 #      age rating, Free everywhere, build, screenshots, App Review contact) and, if "submit" is
@@ -21,7 +21,7 @@ on:
         type: boolean
         default: false
       screenshots:
-        description: Take new screenshots
+        description: Upload the screenshots too
         type: boolean
         default: true
       contact_first_name:
@@ -43,16 +43,17 @@ concurrency:
 
 jobs:
   screenshots:
-    name: Take the screenshots
+    name: Draw the screenshots
     if: inputs.screenshots
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - name: Build and photograph the app in the Simulator
+      - name: Draw them
         run: |
-          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
-          ./AppStore/screenshots.sh
+          npm install --no-save --prefix build/pw playwright-core @fontsource-variable/{inter-tight,nunito} \
+            @fontsource-variable/noto-sans-{jp,kr,sc,tc,thai,arabic}
+          node AppStore/pictures.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
