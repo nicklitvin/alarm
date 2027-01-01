@@ -20,6 +20,10 @@ on:
         description: Submit for App Review (otherwise just get the listing ready)
         type: boolean
         default: false
+      withdraw:
+        description: Take an older version that's waiting for review out of the queue first
+        type: boolean
+        default: false
       screenshots:
         description: Upload the screenshots too
         type: boolean
@@ -100,6 +104,7 @@ jobs:
           # A push also uploads a new build to TestFlight; give it time to finish processing.
           WAIT_FOR_BUILD_MINUTES: '45'
           SUBMIT: ${{ inputs.submit && '--submit' || '' }}
+          WITHDRAW: ${{ inputs.withdraw && '--withdraw' || '' }}
         run: |
           # Keep the contact details out of the log.
           [ -n "$REVIEW_EMAIL" ] && echo "::add-mask::$REVIEW_EMAIL"
@@ -108,7 +113,7 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/key.p8"
           export ASC_KEY_PATH="$RUNNER_TEMP/keys/key.p8"
           pip install --quiet pyjwt cryptography requests
-          python3 AppStore/asc.py $SUBMIT
+          python3 AppStore/asc.py $SUBMIT $WITHDRAW
       - name: Clean up the key
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"

@@ -6,21 +6,23 @@ Skip Alarm zeigt dir den nächsten Alarm rechtzeitig mit einer Taste zum Übersp
 • Ab 12 Stunden vor dem Alarm, einstellbar von 1 bis 24 Stunden
 • Auch direkt über die Widgets auf dem Home-Bildschirm
 • Mitteilung eine Stunde vorher: gedrückt halten und überspringen
+• Umentschieden? Übersprungenen Alarm wieder aktivieren
 
 WECKER, AUF DIE VERLASS IST
 • Für jede Uhrzeit und beliebige Wochentage oder nur einmal
 • Klingelt auch im Stummmodus und bei aktivem Fokus
 • Eigener Ton für jeden Alarm
 
-TIMER UND STOPPUHR
-• Lieblingszeiten mit einem Tipp starten
+EXTRA-TABS (EINMALIGER KAUF)
+• Timer: Lieblingszeiten mit einem Tipp starten
 • Countdown auf dem Sperrbildschirm und in der Dynamic Island
 • Stoppuhr mit Runden
-
-AUSSERDEM
 • To-dos mit Frist und Erinnerung
 • Notizen mit Checklisten, Bildern und Diktat
-• Taschenrechner, Widgets, heller und dunkler Modus
+• Taschenrechner
+
+AUSSERDEM
+• Widgets, heller und dunkler Modus
 • Alles bleibt auf deinem Gerät, kein Konto nötig
 • Kostenlos mit kleiner Werbung, die du mit einem einmaligen Kauf entfernen kannst
 

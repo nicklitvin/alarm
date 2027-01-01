@@ -12,6 +12,7 @@ Uses the App Store Connect API with the key in ASC_KEY_ID / ASC_ISSUER_ID / ASC_
     and each language's own (<language>/iphone, <language>/ipad); a language without any shows the
     English ones;
   - fills in App Review contact details that are still empty (REVIEW_* environment variables);
+  - with --withdraw, first takes an older version that's still waiting for review out of the queue;
   - with --submit, submits the version for review.
 
 What the API can't do is listed at the end (e.g. App Privacy, which is set on the website).
@@ -39,6 +40,12 @@ LOCALE = "en-US"
 LOCALES = [LOCALE] + sorted(p.parent.name for p in (ROOT / "AppStore").glob("*/name.txt") if p.parent.name != LOCALE)
 SCREENSHOT_TYPES = {"iphone": "APP_IPHONE_67", "iphone-medium": "APP_IPHONE_61", "ipad": "APP_IPAD_PRO_3GEN_129"}
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
+
+OLD_NOTES = ("No account or sign-in. Alarms use AlarmKit: allow alarms when asked, then add one on "
+             "the Alarms tab. The To-Do, Notes and Calculator tabs work without any permissions.")
+NOTES = ("No account or sign-in. Alarms use AlarmKit: allow alarms when asked, then add one. Skip shows on the next "
+         "alarm from 12 hours before it rings. Two one-time purchases, both also in Settings (the gear) > Purchases: "
+         "Extra Tabs (the line under New Alarm; adds Timers, To-Do, Notes and Calculator) and Remove Ads.")
 
 todo = []  # things left for the person to do on the website
 
@@ -152,6 +159,25 @@ def find_app(api):
 
 def state(v):
     return v["attributes"].get("appVersionState") or v["attributes"].get("appStoreState")
+
+
+def withdraw(api, app, version):
+    """Takes an older version that's still waiting out of review, so this one can take its place."""
+    versions = api.all(f"/v1/apps/{app['id']}/appStoreVersions", **{"filter[platform]": "IOS"})
+    waiting = next((v for v in versions if state(v) == "WAITING_FOR_REVIEW" and v["attributes"]["versionString"] != version), None)
+    if not waiting:
+        log("No older version is waiting for review: nothing to withdraw.")
+        return
+    for s in api.all("/v1/reviewSubmissions", **{"filter[app]": app["id"], "filter[platform]": "IOS",
+                                                 "filter[state]": "WAITING_FOR_REVIEW"}):
+        api.patch("reviewSubmissions", s["id"], {"canceled": True})
+    for _ in range(40):
+        now = state(api.get(f"/v1/appStoreVersions/{waiting['id']}")["data"])
+        if now in EDITABLE:
+            log(f"Version {waiting['attributes']['versionString']} is out of review ({now}).")
+            return
+        time.sleep(15)
+    sys.exit(f"Version {waiting['attributes']['versionString']} is still {now}: run again in a few minutes.")
 
 
 def app_store_version(api, app, version):
@@ -374,9 +400,8 @@ def review_details(api, version):
     # Only fill what's empty: anything typed on the website wins.
     attributes = {k: v for k, v in wanted.items() if v and not current.get(k)}
     attributes["demoAccountRequired"] = False
-    if not current.get("notes"):
-        attributes["notes"] = ("No account or sign-in. Alarms use AlarmKit: allow alarms when asked, then add one on "
-                               "the Alarms tab. The To-Do, Notes and Calculator tabs work without any permissions.")
+    if not current.get("notes") or current["notes"] == OLD_NOTES:
+        attributes["notes"] = NOTES
     merged = {**current, **attributes}
     missing = [label for key, label in [("contactFirstName", "first name"), ("contactLastName", "last name"),
                                         ("contactEmail", "email"), ("contactPhone", "phone number")] if not merged.get(key)]
@@ -413,6 +438,8 @@ def main():
     api = ASC()
     version_string = project_version()
     app = find_app(api)
+    if "--withdraw" in sys.argv:
+        withdraw(api, app, version_string)
     version, editable = app_store_version(api, app, version_string)
     if editable:
         locs = listing(api, version)

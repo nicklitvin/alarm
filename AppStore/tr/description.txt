@@ -6,21 +6,23 @@ Skip Alarm bir sonraki alarmını önceden, atlama düğmesiyle birlikte göster
 • Alarmdan 12 saat önce başlar, 1 ile 24 saat arasında ayarlanır
 • Ana Ekran widget'larından da atlayabilirsin
 • Bir saat önce bildirim: basılı tut ve atla
+• Vazgeçtin mi? Atlamayı geri al
 
 GÜVENİLİR ALARMLAR
 • İstediğin saatte, istediğin günlerde ya da yalnızca bir kez
 • Sessiz modda ve Odak açıkken de çalar
 • Her alarma ayrı ses
 
-ZAMANLAYICI VE KRONOMETRE
-• Sık kullandığın süreleri tek dokunuşla başlat
+EK SEKMELER (TEK SEFERLİK SATIN ALMA)
+• Zamanlayıcılar: sık kullandığın süreleri tek dokunuşla başlat
 • Kilitli Ekran'da ve Dynamic Island'da geri sayım
 • Tur özellikli kronometre
-
-DAHASI
 • Son tarihli ve hatırlatmalı yapılacaklar
 • Liste, resim ve sesle yazma destekli notlar
-• Hesap makinesi, widget'lar, açık ve koyu mod
+• Hesap makinesi
+
+DAHASI
+• Widget'lar, açık ve koyu mod
 • Her şey cihazında kalır, hesap gerekmez
 • Küçük reklamlarla ücretsiz; tek seferlik satın almayla reklamları kaldır
 

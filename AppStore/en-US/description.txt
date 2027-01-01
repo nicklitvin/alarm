@@ -7,27 +7,22 @@ SKIP BEFORE IT RINGS
 • Skip from your Home Screen with the widgets, without opening the app.
 • Get a notification an hour before each alarm. Touch and hold it to skip.
 • Only the next ring is skipped. Skip Friday, and next Friday still rings.
+• Changed your mind? Tap Undo and it rings after all.
 
 ALARMS YOU CAN COUNT ON
 • Set an alarm for any time and any days of the week, or just once.
 • Alarms ring through Silent mode and Focus, full screen on the Lock Screen.
 • Choose a sound for each alarm.
 
-TIMERS AND STOPWATCH
-• Start a timer in one tap with your favorite times.
-• Running timers count down on the Lock Screen and in the Dynamic Island, with Pause and Cancel.
-• A stopwatch with laps that keeps counting while the app is closed.
-
-TO-DOS AND NOTES
-• Add a to-do, pick a deadline in one tap, and get a reminder when it's due.
-• Quick, searchable notes with checklists, lists, pictures and links.
-• Share a note with a link, pictures included.
-• Type notes by voice: tap the microphone and talk.
-• Recover deleted notes for 30 days.
+EXTRA TABS (ONE-TIME PURCHASE)
+• Timers: run several at once and start your favorite times in one tap. They count down on the Lock Screen and in the Dynamic Island. Includes a stopwatch with laps.
+• To-Do: pick a deadline in one tap, and get a reminder when it's due.
+• Notes: quick and searchable, with checklists, pictures, links and voice typing. Share one with a link, and recover deleted notes for 30 days.
+• Calculator in the same style.
+• An Up Next widget with your next alarm and to-dos.
 
 AND MORE
-• A calculator in the same style.
-• Home Screen and Lock Screen widgets with your next alarm and to-dos.
+• Home Screen and Lock Screen widgets with your next alarm.
 • Light and Dark mode.
-• Your alarms, to-dos and notes stay on your device unless you share a note. No account needed.
-• Free with small ads. Remove them for good with a one-time purchase.
+• Everything stays on your device unless you share a note. No account needed.
+• Alarms and skipping are free, with small ads. Remove the ads for good with a separate one-time purchase.
