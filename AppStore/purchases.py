@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shows the in-app purchases in App Store Connect and, with --create, adds Extra Tabs if it isn't there yet
+"""Shows the in-app purchases, versions and submissions in App Store Connect and, with --create, adds Extra Tabs if it isn't there yet
 (name, US price that the other countries follow, every country). Submits nothing for review.
 With --picture FILE, also uploads the picture App Review wants for Extra Tabs. Same environment as asc.py."""
 import hashlib
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import requests
 
-from asc import ASC, find_app, log, rel
+from asc import ASC, find_app, log, rel, state
 
 TABS = "com.nicklitvin.alarm.extratabs"
 PRICE = "1.99"
@@ -30,6 +30,12 @@ def main():
         fill_in(api, tabs["id"])
     for product, p in {q["attributes"]["productId"]: q for q in api.all(path)}.items():
         log(f"{product}: {p['attributes']['name']}, {p['attributes']['state']}, ${price(api, p['id'])}")
+    for v in api.all(f"/v1/apps/{app['id']}/appStoreVersions"):
+        log(f"{v['attributes']['platform']} {v['attributes']['versionString']}: {state(v)}")
+    for r in api.all("/v1/reviewSubmissions", **{"filter[app]": app["id"]}):
+        if r["attributes"]["state"] != "COMPLETE":
+            kinds = [k for i in api.all(f"/v1/reviewSubmissions/{r['id']}/items") for k, x in i.get("relationships", {}).items() if x.get("data")]
+            log(f"Submission for {r['attributes'].get('platform')}: {r['attributes']['state']}, {', '.join(kinds) or 'no items shown'}")
 
 
 def price(api, id_):
