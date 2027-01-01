@@ -417,18 +417,35 @@ def review_details(api, version):
     log("App Review contact details set.")
 
 
+def purchases_to_review(api, app):
+    """The newest version of each in-app purchase Apple hasn't approved yet."""
+    found = []
+    for p in api.all(f"/v1/apps/{app['id']}/inAppPurchasesV2"):
+        versions = api.all(f"/v2/inAppPurchases/{p['id']}/versions")
+        newest = max(versions, key=lambda v: v["attributes"].get("version") or 0, default=None)
+        now = newest["attributes"]["state"] if newest else "no version"
+        log(f"Purchase {p['attributes']['name']}: {now}.")
+        if newest and now in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED", "DEVELOPER_REJECTED"):
+            found.append(newest["id"])
+    return found
+
+
 def submit(api, app, version):
     existing = api.all("/v1/reviewSubmissions", **{"filter[app]": app["id"], "filter[platform]": "IOS",
                                                    "filter[state]": "READY_FOR_REVIEW"})
     submission = existing[0] if existing else api.create("reviewSubmissions", {"platform": "IOS"}, {"app": rel("apps", app["id"])})
-    try:
-        api.create("reviewSubmissionItems", relationships={
-            "reviewSubmission": rel("reviewSubmissions", submission["id"]),
-            "appStoreVersion": rel("appStoreVersions", version["id"]),
-        })
-    except APIError as e:
-        if "already" not in str(e).lower():
-            raise
+    # The purchases go along: Apple tries them in the app, and a first one is only reviewed with a version.
+    items = [("appStoreVersion", "appStoreVersions", version["id"])]
+    items += [("inAppPurchaseVersion", "inAppPurchaseVersions", i) for i in purchases_to_review(api, app)]
+    for name, type_, id_ in items:
+        try:
+            api.create("reviewSubmissionItems", relationships={
+                "reviewSubmission": rel("reviewSubmissions", submission["id"]), name: rel(type_, id_)})
+            log(f"Added to the submission: {name}.")
+        except APIError as e:
+            if "already" not in str(e).lower():
+                raise
+            log(f"Already in the submission: {name}.")
     api.patch("reviewSubmissions", submission["id"], {"submitted": True})
     log("Submitted for App Review. It goes live automatically once approved.")
 
