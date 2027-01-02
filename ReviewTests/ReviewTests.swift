@@ -129,9 +129,15 @@ final class ReviewTests: XCTestCase {
         new.tap()
         let toggle = app.switches["Deadline"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         let date = app.buttons["Date"].firstMatch
-        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        // The first tap can land while the sheet and the keyboard are still sliding in.
+        for _ in 0..<3 where !date.exists {
+            sleep(2)
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            _ = date.waitForExistence(timeout: 5)
+        }
+        if !date.exists { try shoot("8-no-date") }
+        XCTAssertTrue(date.exists)
         try pickDays(date, "8-deadline")
 
         // And from a to-do's time in the list, in the small sheet.
