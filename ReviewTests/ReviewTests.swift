@@ -130,19 +130,22 @@ final class ReviewTests: XCTestCase {
         let toggle = app.switches["Deadline"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        let date = app.datePickers.firstMatch
+        let date = app.buttons["Date"].firstMatch
         XCTAssertTrue(date.waitForExistence(timeout: 5))
         if app.keyboards.firstMatch.exists { app.swipeUp() }
         sleep(1)
         try shoot("8-deadline-0")
         for (step, day) in ["28", "29", "30"].enumerated() {
-            date.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)).tap()
-            sleep(1)
-            let cell = app.staticTexts[day].firstMatch
-            if !cell.waitForExistence(timeout: 5) { print("NO DAY", app.debugDescription) }
+            date.tap()
+            let cell = app.datePickers.staticTexts[day].firstMatch
+            if !cell.waitForExistence(timeout: 5) { try shoot("8-no-calendar") }
             cell.tap()
             sleep(1)
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap() // closes the calendar
+            try shoot("8-deadline-\(step + 1)-open")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap() // closes the calendar
+            XCTAssertTrue(cell.waitForNonExistence(timeout: 5))
+            let value = date.value as? String ?? ""
+            XCTAssertTrue(value.contains(day) && value.contains("20") && !value.contains("/"), value)
             sleep(1)
             try shoot("8-deadline-\(step + 1)")
         }

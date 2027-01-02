@@ -507,7 +507,39 @@ struct DueSheet: View {
     }
 }
 
-/// "Date" and "Time" rows with the system's compact pickers (time in 5-minute steps).
+/// The deadline's date, like "Jan 28, 2027": tap it for the calendar. Looks like the system's compact date
+/// picker, which switches to "1/28/27" once another day is picked.
+private struct DeadlineDateButton: View {
+    @Binding var date: Date
+    @State private var showCalendar = false
+
+    var body: some View {
+        let text = date.formatted(date: .abbreviated, time: .omitted)
+        Button { showCalendar = true } label: {
+            Text(text)
+                .lineLimit(1)
+                .foregroundStyle(showCalendar ? Color.orange : Color.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color(.tertiarySystemFill)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Date")
+        .accessibilityValue(text)
+        .popover(isPresented: $showCalendar) {
+            DatePicker("Date", selection: $date, in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .tint(.orange)
+                .frame(width: 320)
+                .padding(8)
+                .presentationCompactAdaptation(.popover)
+                .onChange(of: date) { Analytics.tap(.deadlineDate) }
+        }
+    }
+}
+
+/// "Date" and "Time" rows; the time is the system's compact picker, in 5-minute steps.
 struct DeadlineDateTimeRows: View {
     @Binding var date: Date
 
@@ -515,8 +547,7 @@ struct DeadlineDateTimeRows: View {
         HStack {
             Text("Date")
             Spacer()
-            IntervalDatePicker(selection: $date, mode: .date, style: .compact,
-                               minimumDate: Calendar.current.startOfDay(for: .now), event: .deadlineDate)
+            DeadlineDateButton(date: $date)
         }
         HStack {
             Text("Time")
