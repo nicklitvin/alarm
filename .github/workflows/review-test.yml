@@ -44,7 +44,7 @@ jobs:
           id=$(xcrun simctl list devices available | grep -m1 "${{ matrix.device }}" | grep -oE '[0-9A-F-]{36}')
           xcodebuild test -project Alarm.xcodeproj -scheme ReviewTests -destination "id=$id" \
             -derivedDataPath build/review ${ONLY:+"-only-testing:ReviewTests/ReviewTests/$ONLY"} CODE_SIGNING_ALLOWED=NO > test.log 2>&1 && status=0 || status=$?
-          grep -E "error:|Test Case.*(passed|failed)|TEST (SUCCEEDED|FAILED)" test.log | sort -u | head -60
+          grep -E "error:|Test Case.*(passed|failed)|^STUCK|TEST (SUCCEEDED|FAILED)" test.log | sort -u | head -60
           [ "$status" = 0 ] || { tail -n 40 test.log; exit "$status"; }
       - uses: actions/upload-artifact@v4
         if: always()

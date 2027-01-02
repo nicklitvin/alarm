@@ -161,9 +161,20 @@ final class ReviewTests: XCTestCase {
             let value = date.value as? String ?? ""
             XCTAssertTrue(value.contains(day) && value.contains("20") && !value.contains("/"), value)
         }
-        if !date.isHittable { app.swipeDown() }
+        // Closes and opens with each tap, also when they come right after one another.
+        for round in 1...6 {
+            let closes = !round.isMultiple(of: 2)
+            date.tap()
+            let calendar = app.datePickers.staticTexts["28"].firstMatch
+            let ok = closes ? calendar.waitForNonExistence(timeout: 8) : calendar.waitForExistence(timeout: 8)
+            if !ok {
+                try shoot("\(name)-stuck-\(round)")
+                print("STUCK", name, round, "date", date.frame, date.isHittable, "calendar", calendar.exists ? "\(calendar.frame) \(calendar.isHittable)" : "gone")
+            }
+            XCTAssertTrue(ok, "tap \(round) didn't \(closes ? "close" : "open") the calendar")
+        }
         date.tap()
-        XCTAssertTrue(app.datePickers.staticTexts["28"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.datePickers.staticTexts["28"].firstMatch.waitForNonExistence(timeout: 8))
         sleep(1)
         try shoot("\(name)-closed")
     }
