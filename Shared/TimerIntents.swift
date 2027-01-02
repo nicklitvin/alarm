@@ -1,6 +1,4 @@
-#if !targetEnvironment(macCatalyst)
 import AlarmKit
-#endif
 import AppIntents
 import Foundation
 
@@ -23,14 +21,12 @@ enum TimerIntentRunner {
                 handler(action, id)
                 return
             }
-            #if !targetEnvironment(macCatalyst)
             switch action {
             case .pause: try? AlarmManager.shared.pause(id: id)
             case .resume: try? AlarmManager.shared.resume(id: id)
             case .cancel: try? AlarmManager.shared.cancel(id: id)
             case .extend: break // needs the app's timer list (the handler is always set once it runs)
             }
-            #endif
         }
     }
 }

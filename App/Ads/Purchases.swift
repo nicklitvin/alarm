@@ -32,13 +32,9 @@ final class Purchases {
         adsRemoved = !ScreenshotMode.isActive && UserDefaults.standard.bool(forKey: Self.adsRemovedKey)
     }
 
-    /// Nothing left to buy or restore (the Mac app has no ads).
+    /// Nothing left to buy or restore.
     var ownsAll: Bool {
-        #if targetEnvironment(macCatalyst)
-        hasExtraTabs
-        #else
         hasExtraTabs && adsRemoved
-        #endif
     }
 
     /// "$1.99" in the buyer's own currency; nil until the App Store answers.

@@ -27,7 +27,6 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 
 - Xcode 26 or later
 - iOS 26 or later on a real iPhone (AlarmKit alarms don't ring in the Simulator)
-- For the Mac app: macOS 26 or later on an Apple silicon Mac (pick **My Mac (Mac Catalyst)** as the run destination)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) to generate the Xcode project
 
 ## Getting started
@@ -80,8 +79,7 @@ A simple, clean iPhone alarm app built with SwiftUI and **AlarmKit**, so alarms 
 | Alarm sounds (made by `Tools/make_sounds.py`) | `Shared/AlarmSound.swift`, `App/Sounds/` |
 
 **Opening a tab from another app.** Skip Alarm opens `alarmapp://alarms`, `alarmapp://timers`,
-`alarmapp://todos` and `alarmapp://notes` (plus `alarmapp://new-note` and `alarmapp://new-timer`),
-e.g. from a Mac app with `NSWorkspace.shared.open(URL(string: "alarmapp://notes")!)`.
+`alarmapp://todos` and `alarmapp://notes` (plus `alarmapp://new-note` and `alarmapp://new-timer`).
 
 **Skipping one ring of a repeating alarm.** Each weekday of an alarm is its own weekly system alarm. AlarmKit can't skip a single occurrence, so when you dismiss Friday's ring, only Friday is touched: it's swapped for a one-time alarm next Friday, and Mon–Thu are left alone. The weekly Friday alarm comes back the first time any app code runs after the dismissed time:
 
@@ -112,35 +110,13 @@ read too. To make sure an update can never lose it:
 When building for TestFlight or the App Store, keep the same bundle ID, team and App Group
 (`group.<bundle ID>`), or the new build can't see the data saved by the old one.
 
-## Mac and iPad
+## iPad
 
-The same target runs on iPad and, through Mac Catalyst, as a Mac app (same bundle ID and App Group,
-so it shares data with its own widgets). In a wide window the tab bar becomes a sidebar
+The same target runs on iPad. In a wide window the tab bar becomes a sidebar
 (`.sidebarAdaptable`) and each tab switches to a wide layout when the horizontal size class is
 regular: Alarms as a grid of cards, Timers with the stopwatch in its own column and timers as cards,
 To-Do in two columns (your to-dos and Completed | Deadlines), Notes with the list beside the open
-note. The Mac window has a minimum size of 820 × 560
-(`MacWindow` in `App/RootView.swift`). The Mac build uses its own entitlements
-(`App/Alarm-Mac.entitlements`, `Widget/AlarmWidget-Mac.entitlements`) for the sandbox and network.
-
-**Menu bar item.** On the Mac, Skip Alarm puts a ⏰ in the menu bar (next to the battery). Its menu
-shows the next alarm and how many to-dos are open, and opens any tab. Mac Catalyst
-can't use AppKit, so the item is a small AppKit bundle (`MenuBar/AlarmieMenuBar.swift`, target
-`AlarmieMenuBar`) embedded in the Mac build's PlugIns folder and loaded at launch by
-`App/Services/MenuBarBridge.swift`; its items open Skip Alarm's own `alarmapp://` links.
-
-**Quick launcher.** Settings → Mac → Show Quick Launcher puts a small round blob above every window,
-other apps included (an `NSPanel` at the status-bar level, on all Spaces and over full-screen apps,
-brought back to the front when Skip Alarm goes to the background; `MenuBar/QuickLauncher.swift`). Drag
-it anywhere (the spot is remembered); its four icons open Alarms, Timers, Notes or To-Do, and the
-hub in the middle spins it.
-
-**Alarms and timers on the Mac.** AlarmKit and ActivityKit don't build for Mac Catalyst, so that
-code is compiled out of the Mac build (`#if !targetEnvironment(macCatalyst)`). On the Mac,
-`AlarmKitScheduler` schedules each planned alarm (same `AlarmPlan`, including a dismissed ring) as a
-time-sensitive notification with the alarm's sound, and timers end with a notification
-(`MacTimers` in `TimerController.swift`); there are no Live Activities. A sleeping Mac won't wake up
-for these, so the iPhone remains the alarm clock.
+note.
 
 ## Website
 
@@ -218,7 +194,7 @@ which sells the tabs. Without them, links to the other tabs open it too, the Up 
 `AdSlot` (`App/Ads`) puts an AdMob native ad, drawn as a rounded card, above the big button on Alarms, Timers, To-Do and Notes. The small
 **Remove Ads** button on it opens the payment sheet.
 The AdMob app and native ad unit IDs are in `App/Info.plist`. Debug and TestFlight builds show Google's test ads, since
-tapping your own live ads can get an AdMob account suspended. The Mac app has no ads.
+tapping your own live ads can get an AdMob account suspended.
 
 App Privacy (set December 26, 2026) covers both the ads and the button counts, from the SDK's own privacy manifest:
 Coarse Location, Device ID, Product Interaction and Advertising Data are linked to the user; Crash, Performance and Other

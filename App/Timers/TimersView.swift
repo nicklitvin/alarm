@@ -12,7 +12,7 @@ struct TimersView: View {
     var body: some View {
         NavigationStack {
             Group {
-                // iPad and the Mac: the stopwatch in its own column, timers as a grid of cards.
+                // iPad: the stopwatch in its own column, timers as a grid of cards.
                 if horizontalSizeClass == .regular { grid } else { list }
             }
             .background(Color(.systemGroupedBackground))

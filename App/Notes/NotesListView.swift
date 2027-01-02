@@ -4,7 +4,7 @@ struct NotesListView: View {
     @Environment(NotesController.self) private var controller
     @State private var path: [UUID] = []
     @State private var query = ""
-    /// The note open beside the list (iPad and the Mac).
+    /// The note open beside the list (iPad).
     @State private var selection: UUID?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -27,7 +27,7 @@ struct NotesListView: View {
     var body: some View {
         Group {
             if horizontalSizeClass == .regular {
-                // iPad and the Mac: the notes on the left, the open note beside them.
+                // iPad: the notes on the left, the open note beside them.
                 HStack(spacing: 0) {
                     notesColumn
                         .frame(width: 340)
@@ -52,7 +52,7 @@ struct NotesListView: View {
         .tint(.orange)
     }
 
-    /// Opens a note: pushed on iPhone, shown beside the list on iPad and the Mac.
+    /// Opens a note: pushed on iPhone, shown beside the list on iPad.
     private func open(_ id: UUID) {
         if horizontalSizeClass == .regular { selection = id } else { path = [id] }
     }

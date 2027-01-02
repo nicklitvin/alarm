@@ -100,7 +100,6 @@ struct RootView: View {
         }
         .tint(.orange)
         .sheet(isPresented: $navigation.showsExtraTabs) { ExtraTabsView() }
-        .onAppear(perform: MacWindow.configure)
         // Light or Dark from settings, for every window (sheets and alerts included).
         .onAppear { AppearanceStyle.apply(appearance) }
         .onChange(of: appearance) { _, value in AppearanceStyle.apply(value) }
@@ -166,27 +165,13 @@ struct RootView: View {
                 CalculatorView()
             }
         }
-        // A tab bar on iPhone; a sidebar on iPad and the Mac, where there's room for one.
+        // A tab bar on iPhone; a sidebar on iPad, where there's room for one.
         .tabViewStyle(.sidebarAdaptable)
     }
 }
 
-/// The Mac app's window: big enough for the wide layouts (sidebar plus two columns), and the
-/// iPhone-style title bar hidden since every tab draws its own header.
-enum MacWindow {
-    static func configure() {
-        #if targetEnvironment(macCatalyst)
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            scene.sizeRestrictions?.minimumSize = CGSize(width: 820, height: 560)
-            scene.titlebar?.titleVisibility = .hidden
-            scene.titlebar?.toolbar = nil
-        }
-        #endif
-    }
-}
-
 /// Applies the Appearance setting to all of the app's windows. Setting it on the window (not just
-/// SwiftUI's preferred color scheme) covers sheets, alerts, menus and the Mac's extra windows,
+/// SwiftUI's preferred color scheme) covers sheets, alerts, menus and extra windows on iPad,
 /// and going back to System really follows the system again.
 enum AppearanceStyle {
     @MainActor

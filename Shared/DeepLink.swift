@@ -1,7 +1,7 @@
 import Foundation
 
 /// A place in the app, as a URL (alarmapp://alarm/<id>, alarmapp://todos, …).
-/// Widgets, notifications and the Mac menu bar use it to open exactly what was tapped.
+/// Widgets and notifications use it to open exactly what was tapped.
 enum DeepLink: Hashable, Sendable {
     case alarms
     case alarm(UUID)

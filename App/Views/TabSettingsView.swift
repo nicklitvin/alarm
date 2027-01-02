@@ -20,9 +20,6 @@ struct TabSettingsView: View {
                 AppearanceSection()
                 DataSection(tab: tab)
 
-                #if targetEnvironment(macCatalyst)
-                if Purchases.shared.hasExtraTabs { MacLauncherSection() } // it opens the other tabs
-                #endif
                 PurchasesSection()
 
                 AboutSection()
@@ -81,7 +78,7 @@ struct SettingsLabel: View {
 
 // MARK: - Theme
 
-/// Light or Dark for the whole app, or follow the iPhone (Mac) setting.
+/// Light or Dark for the whole app, or follow the iPhone setting.
 private struct AppearanceSection: View {
     @AppStorage(AppSettings.appearanceKey, store: AppSettings.store) private var appearance = AppAppearance.system.rawValue
 
@@ -543,24 +540,3 @@ private struct NotesSettingsSection: View {
     }
 }
 
-#if targetEnvironment(macCatalyst)
-// MARK: - Mac
-
-/// Mac: the floating quick launcher. In every tab's settings, since it isn't about one tab.
-private struct MacLauncherSection: View {
-    @AppStorage(AppSettings.macShowsLauncherKey, store: AppSettings.store) private var showsLauncher = false
-
-    var body: some View {
-        Section {
-            Toggle(isOn: $showsLauncher.counting(.settingsMacLauncher)) {
-                SettingsLabel("Show Quick Launcher", "Floats above all your windows", systemImage: "macwindow")
-            }
-        } header: {
-            Text("Mac")
-        } footer: {
-            Text("Drag the small X anywhere; click an arm to open Alarms, Timers, To-Do or Notes, or click the middle to give it a spin.")
-        }
-        .onChange(of: showsLauncher) { MenuBarBridge.update() }
-    }
-}
-#endif

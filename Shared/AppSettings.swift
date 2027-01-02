@@ -11,7 +11,7 @@ enum AppSettings {
 
     // MARK: Appearance
 
-    /// Light, Dark or System (follow the iPhone/Mac), from any tab's settings; applies to the whole app.
+    /// Light, Dark or System (follow the iPhone), from any tab's settings; applies to the whole app.
     static let appearanceKey = "settings.appearance"
     static var appearance: AppAppearance { AppAppearance(rawValue: store.string(forKey: appearanceKey) ?? "") ?? .system }
 
@@ -104,10 +104,6 @@ enum AppSettings {
     static let widgetShowsTimedTodosKey = "settings.widget.timedTodos"
     static let widgetShowsUntimedTodosKey = "settings.widget.untimedTodos"
     static var widgetShowsAlarms: Bool { bool(widgetShowsAlarmsKey, default: true) }
-
-    /// Mac: the floating quick launcher (an X above all windows that opens a tab).
-    static let macShowsLauncherKey = "settings.mac.launcher"
-    static var macShowsLauncher: Bool { bool(macShowsLauncherKey, default: false) }
     static var widgetShowsTimedTodos: Bool { bool(widgetShowsTimedTodosKey, default: true) }
     static var widgetShowsUntimedTodos: Bool { bool(widgetShowsUntimedTodosKey, default: true) }
 

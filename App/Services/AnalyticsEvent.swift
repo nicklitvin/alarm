@@ -156,7 +156,6 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     case settingsDeleteAllTodos = "Settings: Delete All To-Dos"
     case settingsDeleteAllNotes = "Settings: Delete All Notes"
     case settingsConfirmDeleteAll = "Settings: Confirm Delete All"
-    case settingsMacLauncher = "Settings: Mac Quick Launcher"
     case settingsAbout = "Settings: About & Updates"
     case settingsPrivacy = "Settings: Privacy Policy"
     case settingsSupport = "Settings: Contact Support"
@@ -212,14 +211,13 @@ enum AnalyticsEvent: String, CaseIterable, Sendable {
     case notificationTodoDone = "Notification: To-Do Done"
     case notificationTodoLater = "Notification: To-Do Remind Me Later"
     case notificationTodoTomorrow = "Notification: To-Do Tomorrow"
-    case notificationExtendTimer = "Notification: Extend Timer"
     case liveActivityPause = "Live Activity: Pause Timer"
     case liveActivityResume = "Live Activity: Resume Timer"
     case liveActivityCancel = "Live Activity: Cancel Timer"
     case liveActivityExtend = "Live Activity: Extend Timer"
     case widgetDismissAlarm = "Widget: Dismiss Alarm"
     case widgetTodoCheckbox = "Widget: To-Do Checkbox"
-    /// A widget, a Live Activity or the Mac's menu bar opened this tab.
+    /// A widget or a Live Activity opened this tab. (The names are from when a Mac menu bar item did too.)
     case shortcutAlarms = "Widget or Menu Bar: Open Alarms"
     case shortcutTimers = "Widget or Menu Bar: Open Timers"
     case shortcutTodos = "Widget or Menu Bar: Open To-Do"

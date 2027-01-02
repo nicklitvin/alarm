@@ -4,7 +4,7 @@ import UIKit
 /// Counts taps on buttons, so we can see which features get used, and sends the counts to Mixpanel.
 ///
 /// What a tap contains: the button's name (from the fixed list in `AnalyticsEvent`), when it was
-/// tapped, the app version, iPhone/iPad/Mac, and a random ID for this install. Never anything you
+/// tapped, the app version, iPhone/iPad, and a random ID for this install. Never anything you
 /// typed, named, set or said, and no location (`ip=0`). The one text it sends is feedback you write
 /// for us and send yourself (`sendFeedback`).
 ///
@@ -39,11 +39,7 @@ enum Analytics {
     /// Call once at launch.
     @MainActor
     static func start() {
-        #if targetEnvironment(macCatalyst)
-        let name = "Mac"
-        #else
         let name = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
-        #endif
         queue.async { device = name }
     }
 

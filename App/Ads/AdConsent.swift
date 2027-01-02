@@ -1,4 +1,4 @@
-#if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+#if canImport(GoogleMobileAds)
 import Foundation
 import Observation
 import UIKit

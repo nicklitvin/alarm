@@ -30,7 +30,6 @@ on:
       - 'App/**'
       - 'Shared/**'
       - 'Widget/**'
-      - 'MenuBar/**'
       - 'Config/**'
       - 'project.yml'
       - 'CHANGELOG.json'

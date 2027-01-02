@@ -197,9 +197,7 @@ struct AlarmWidgetBundle: WidgetBundle {
     var body: some Widget {
         NextAlarmWidget()
         UpNextWidget()
-        #if !targetEnvironment(macCatalyst)
-        TimerLiveActivity() // AlarmKit timers' Live Activity: not on the Mac
-        #endif
+        TimerLiveActivity() // AlarmKit timers' Live Activity
     }
 }
 

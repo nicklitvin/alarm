@@ -80,7 +80,7 @@ struct TodoListView: View {
     @ViewBuilder
     private func list(now: Date) -> some View {
         if horizontalSizeClass == .regular {
-            // iPad and the Mac: your to-dos (and Completed) on the left, Deadlines on the right.
+            // iPad: your to-dos (and Completed) on the left, Deadlines on the right.
             HStack(spacing: 0) {
                 styled(List {
                     undatedRows(now: now)

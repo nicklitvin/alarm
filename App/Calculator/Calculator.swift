@@ -20,7 +20,7 @@ enum CalculatorKey: Hashable, Sendable {
     case percent
     case backspace
 
-    /// A key typed on a hardware keyboard (iPad, Mac), or nil if it isn't a calculator key.
+    /// A key typed on a hardware keyboard (iPad), or nil if it isn't a calculator key.
     init?(keyboard characters: String) {
         switch characters {
         case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9": self = .digit(Int(characters)!)

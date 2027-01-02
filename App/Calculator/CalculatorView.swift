@@ -27,7 +27,7 @@ struct CalculatorView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
-            // iPad and the Mac: a calculator-sized column, not keys the width of the window.
+            // iPad: a calculator-sized column, not keys the width of the window.
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
             .background(Color(.systemGroupedBackground))

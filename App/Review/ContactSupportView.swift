@@ -33,7 +33,7 @@ struct ContactSupportView: View {
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color(.systemGroupedBackground))
-        .presentationSizing(.form.fitted(horizontal: false, vertical: true)) // iPad and the Mac
+        .presentationSizing(.form.fitted(horizontal: false, vertical: true)) // iPad
         .tint(.orange)
         .onAppear { isWriting = true }
     }

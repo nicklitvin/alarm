@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-#if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+#if canImport(GoogleMobileAds)
 import GoogleMobileAds
 #endif
 
@@ -19,7 +19,7 @@ struct AdSlot<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+            #if canImport(GoogleMobileAds)
             if !purchases.adsRemoved, !ScreenshotMode.isActive {
                 AdCard(loader: .for(tab), isBusy: purchases.isWorking) {
                     Analytics.tap(.noAdsBuyFromAd)
@@ -41,12 +41,12 @@ struct AdSlot<Content: View>: View {
     }
 }
 
-/// Settings, on every tab: Extra Tabs, Remove Ads (the Mac app has no ads), or get an earlier purchase back.
+/// Settings, on every tab: Extra Tabs, Remove Ads, or get an earlier purchase back.
 struct PurchasesSection: View {
     @State private var purchases = Purchases.shared
     @State private var message: String?
     @State private var showsExtraTabs = false
-    #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+    #if canImport(GoogleMobileAds)
     @State private var consent = AdConsent.shared
     #endif
 
@@ -63,7 +63,6 @@ struct PurchasesSection: View {
                 }
                 .sheet(isPresented: $showsExtraTabs) { ExtraTabsView() }
             }
-            #if !targetEnvironment(macCatalyst)
             if purchases.adsRemoved {
                 SettingsLabel("Ads Removed", "Thank you for supporting Skip Alarm", systemImage: "checkmark.circle")
             } else {
@@ -74,7 +73,6 @@ struct PurchasesSection: View {
                     SettingsLabel("Remove Ads", purchases.price(of: .removeAds).map { "\($0), one time" } ?? "One-time purchase", systemImage: "nosign")
                 }
             }
-            #endif
             if !purchases.ownsAll {
                 Button {
                     Analytics.tap(.noAdsRestore)
@@ -83,7 +81,7 @@ struct PurchasesSection: View {
                     SettingsLabel("Restore Purchase", "If you've already paid", systemImage: "arrow.clockwise")
                 }
             }
-            #if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+            #if canImport(GoogleMobileAds)
             if !purchases.adsRemoved, consent.hasChoices {
                 Button {
                     Analytics.tap(.adPrivacyChoices)
@@ -99,7 +97,7 @@ struct PurchasesSection: View {
     }
 }
 
-#if canImport(GoogleMobileAds) && !targetEnvironment(macCatalyst)
+#if canImport(GoogleMobileAds)
 
 /// The ad as a card that sits with the tab's own: same margins, color and rounded corners. The orange
 /// "Ad" tag stays on it at all times (Google requires ads to be marked).

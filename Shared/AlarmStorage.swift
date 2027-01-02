@@ -12,9 +12,7 @@ enum AlarmStorage {
         var candidates = [configured].compactMap { $0 }.filter { !$0.isEmpty && !$0.contains("$(") }
         if let bundleID = Bundle.main.bundleIdentifier {
             // The widget's ID is "<app ID>.widget": the group is named after the app.
-            let appID = [".widget", ".menubar"].reduce(bundleID) { id, suffix in
-                id.hasSuffix(suffix) ? String(id.dropLast(suffix.count)) : id
-            }
+            let appID = bundleID.hasSuffix(".widget") ? String(bundleID.dropLast(".widget".count)) : bundleID
             candidates.append("group.\(appID)")
         }
         #if canImport(Darwin)

@@ -127,7 +127,6 @@ final class TodoController {
     private func commit(reloadWidget: Bool = true) -> Task<Void, Never> {
         TodoStorage.save(todos)
         if reloadWidget { WidgetCenter.shared.reloadAllTimelines() }
-        MenuBarBridge.update()
         Backups.scheduleBackup()
 
         let previous = syncTask

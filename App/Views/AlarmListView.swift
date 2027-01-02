@@ -70,7 +70,7 @@ struct AlarmListView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.systemGroupedBackground))
         } else if verticalSizeClass == .compact || horizontalSizeClass == .regular {
-            // iPhone sideways, iPad and the Mac: a grid of cards that uses the width.
+            // iPhone sideways, iPad: a grid of cards that uses the width.
             landscape(now: now)
         } else {
             List {
@@ -129,7 +129,7 @@ struct AlarmListView: View {
 // MARK: - Landscape
 
 extension AlarmListView {
-    /// Sideways (and on iPad and the Mac), a long list wastes the width. Instead: a grid of cards
+    /// Sideways (and on iPad), a long list wastes the width. Instead: a grid of cards
     /// with big times, the dismiss card(s) across the top.
     fileprivate func landscape(now: Date) -> some View {
         ScrollView {

@@ -182,7 +182,6 @@ final class AlarmController {
     private func commit() -> Task<Void, Never> {
         AlarmStorage.save(alarms)
         WidgetCenter.shared.reloadAllTimelines()
-        MenuBarBridge.update()
         Backups.scheduleBackup()
         BackgroundRefresh.schedule(at: AlarmPlan.nextRestoreDate(for: alarms, now: .now))
 

@@ -73,7 +73,7 @@ final class ChecklistTextView: LinkTextView {
     private var swipe: (index: Int, frame: CGRect, cover: UIView, card: UIView)?
     private var swipeDelegate: SectionSwipeDelegate?
 
-    /// Swiping a section left deletes it (a finger, or two fingers on a trackpad on the Mac).
+    /// Swiping a section left deletes it (a finger, or two fingers on a trackpad).
     func installSectionSwipe() {
         let delegate = SectionSwipeDelegate(view: self)
         swipeDelegate = delegate
@@ -640,7 +640,7 @@ struct NoteBodyEditor: UIViewRepresentable {
         }
 
         /// Tapping a section's border area (not its text) selects the whole section, so Delete
-        /// removes it (on the Mac, click it and press Delete).
+        /// removes it.
         func selectSection(at index: Int) {
             guard let textView else { return }
             let sections = NoteSections.sections(in: textView.text ?? "")

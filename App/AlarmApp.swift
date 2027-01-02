@@ -55,8 +55,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             Analytics.tap(.widgetDismissAlarm)
             await AlarmController.shared.dismissNextRing(of: id)
         }
-        // The Mac app's menu bar item (does nothing on iPhone and iPad).
-        MenuBarBridge.install()
         return true
     }
 
@@ -96,12 +94,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             guard let id = (userInfo[TodoReminders.todoIDKey] as? String).flatMap(UUID.init(uuidString:)) else { return }
             Analytics.tap(.notificationTodoTomorrow)
             await TodoController.shared.snoozeToNextDay(id)
-
-        case let action where TimerExtendActions.minutesByAction[action] != nil:
-            guard let id = (userInfo[TimerExtendActions.timerIDKey] as? String).flatMap(UUID.init(uuidString:)),
-                  let minutes = TimerExtendActions.minutesByAction[action] else { return }
-            Analytics.tap(.notificationExtendTimer)
-            await TimerController.shared.extend(id, by: TimeInterval(minutes * 60))
 
         case UNNotificationDefaultActionIdentifier:
             Analytics.tap(.notificationOpen)
