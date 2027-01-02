@@ -378,6 +378,7 @@ private struct NewTodoSheet: View {
     @State private var details = ""
     @State private var hasDeadline = false
     @State private var deadline = QuickTime.nextDefault().roundedToMinutes(5)
+    @State private var calendarOpen = false
     @FocusState private var titleFocused: Bool
 
     private var canAdd: Bool { !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -401,7 +402,7 @@ private struct NewTodoSheet: View {
                     if hasDeadline {
                         TimeOfDayChips(date: $deadline)
                             .padding(.vertical, 4)
-                        DeadlineDateTimeRows(date: $deadline)
+                        DeadlineDateTimeRows(date: $deadline, calendarOpen: $calendarOpen)
                     }
                 } footer: {
                     if hasDeadline {
@@ -409,6 +410,8 @@ private struct NewTodoSheet: View {
                     }
                 }
             }
+            .scrollsToCalendar(calendarOpen)
+            .onChange(of: hasDeadline) { calendarOpen = false }
             .navigationTitle("New To-Do")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
@@ -551,6 +554,24 @@ struct DeadlineDateTimeRows: View {
             Text("Time")
             Spacer()
             IntervalDatePicker(selection: $date, mode: .time, style: .compact, minuteInterval: 5, event: .deadlineTime)
+        }
+        .id(Self.timeRow)
+    }
+
+    static let timeRow = "deadline-time"
+}
+
+extension View {
+    /// Brings the whole calendar into view when it opens: its last week would be under the button at the bottom.
+    func scrollsToCalendar(_ open: Bool) -> some View {
+        ScrollViewReader { proxy in
+            onChange(of: open) { _, isOpen in
+                guard isOpen else { return }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(400)) // once the keyboard is gone and the calendar is in
+                    withAnimation(.snappy) { proxy.scrollTo(DeadlineDateTimeRows.timeRow, anchor: .bottom) }
+                }
+            }
         }
     }
 }

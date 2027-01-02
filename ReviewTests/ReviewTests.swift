@@ -153,7 +153,8 @@ final class ReviewTests: XCTestCase {
             let cell = app.datePickers.staticTexts[day].firstMatch
             XCTAssertTrue(cell.waitForExistence(timeout: 5))
             sleep(1)
-            if !cell.isHittable { app.swipeUp() }
+            let add = app.buttons["Add To-Do"].firstMatch
+            if add.exists { XCTAssertLessThan(cell.frame.maxY + 30, add.frame.minY, "under the Add button") }
             cell.tap()
             sleep(1)
             try shoot("\(name)-\(day)")
