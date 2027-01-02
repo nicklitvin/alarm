@@ -6,7 +6,8 @@
       "date": "2027-01-01",
       "title": "Steady Deadline Dates",
       "notes": [
-        "A to-do's deadline keeps its date format, like Jan 28, 2027, when you pick another day."
+        "A to-do's deadline keeps its date format, like Jan 28, 2027, when you pick another day.",
+        "The deadline's calendar now opens right under its date."
       ]
     },
     {
