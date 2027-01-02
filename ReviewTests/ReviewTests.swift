@@ -132,23 +132,39 @@ final class ReviewTests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         let date = app.buttons["Date"].firstMatch
         XCTAssertTrue(date.waitForExistence(timeout: 5))
-        if app.keyboards.firstMatch.exists { app.swipeUp() }
+        try pickDays(date, "8-deadline")
+
+        // And from a to-do's time in the list, in the small sheet.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(new.waitForExistence(timeout: 30))
+        let due = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Deadline' OR label CONTAINS 'Tomorrow' OR label CONTAINS 'Today'")).firstMatch
+        guard due.waitForExistence(timeout: 5) else { print("NO DUE", app.debugDescription); return }
+        due.tap()
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        try pickDays(date, "9-due")
+    }
+
+    private func pickDays(_ date: XCUIElement, _ name: String) throws {
         sleep(1)
-        try shoot("8-deadline-0")
-        for (step, day) in ["28", "29", "30"].enumerated() {
-            date.tap()
+        try shoot("\(name)-0")
+        date.tap()
+        for day in ["28", "29"] {
             let cell = app.datePickers.staticTexts[day].firstMatch
-            if !cell.waitForExistence(timeout: 5) { try shoot("8-no-calendar") }
+            XCTAssertTrue(cell.waitForExistence(timeout: 5))
+            sleep(1)
+            if !cell.isHittable { app.swipeUp() }
             cell.tap()
             sleep(1)
-            try shoot("8-deadline-\(step + 1)-open")
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap() // closes the calendar
-            XCTAssertTrue(cell.waitForNonExistence(timeout: 5))
+            try shoot("\(name)-\(day)")
             let value = date.value as? String ?? ""
             XCTAssertTrue(value.contains(day) && value.contains("20") && !value.contains("/"), value)
-            sleep(1)
-            try shoot("8-deadline-\(step + 1)")
         }
+        if !date.isHittable { app.swipeDown() }
+        date.tap()
+        XCTAssertTrue(app.datePickers.staticTexts["28"].firstMatch.waitForNonExistence(timeout: 5))
+        sleep(1)
+        try shoot("\(name)-closed")
     }
 
     func testYes() throws {

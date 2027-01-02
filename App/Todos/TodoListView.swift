@@ -55,7 +55,6 @@ struct TodoListView: View {
             }
             .sheet(item: $editingDue) { todo in
                 DueSheet(todo: todo)
-                    .presentationDetents([.height(todo.due == nil ? 400 : 460)])
                     .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $addingNew) {
@@ -458,6 +457,7 @@ struct DueSheet: View {
     }
     let todo: TodoItem
     @State private var date: Date
+    @State private var calendarOpen = false
 
     init(todo: TodoItem) {
         self.todo = todo
@@ -469,7 +469,7 @@ struct DueSheet: View {
             Section {
                 TimeOfDayChips(date: $date)
                     .padding(.vertical, 4)
-                DeadlineDateTimeRows(date: $date)
+                DeadlineDateTimeRows(date: $date, calendarOpen: $calendarOpen)
             }
             // Remind me later, like the reminder's notification buttons.
             Section {
@@ -498,6 +498,7 @@ struct DueSheet: View {
             }
         }
         .contentMargins(.top, 8, for: .scrollContent)
+        .presentationDetents(calendarOpen ? [.large] : [.height(todo.due == nil ? 400 : 460)])
         .tint(.orange)
         .onChange(of: date) { _, newDate in
             guard var current = controller.todos.first(where: { $0.id == todo.id }) else { return }
@@ -507,47 +508,44 @@ struct DueSheet: View {
     }
 }
 
-/// The deadline's date, like "Jan 28, 2027": tap it for the calendar. Looks like the system's compact date
-/// picker, which switches to "1/28/27" once another day is picked.
-private struct DeadlineDateButton: View {
+/// "Date" and "Time" rows. The date opens a calendar under it: the system's compact date picker would do that
+/// by itself, but switches from "Jan 2, 2027" to "1/28/27" once another day is picked. The time is the system's
+/// compact picker, in 5-minute steps.
+struct DeadlineDateTimeRows: View {
     @Binding var date: Date
+    /// Whether the calendar is open, for a sheet that has to grow for it.
+    var calendarOpen: Binding<Bool>? = nil
     @State private var showCalendar = false
 
     var body: some View {
         let text = date.formatted(date: .abbreviated, time: .omitted)
-        Button { showCalendar = true } label: {
-            Text(text)
-                .lineLimit(1)
-                .foregroundStyle(showCalendar ? Color.orange : Color.primary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(Color(.tertiarySystemFill)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Date")
-        .accessibilityValue(text)
-        .popover(isPresented: $showCalendar) {
-            DatePicker("Date", selection: $date, in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .tint(.orange)
-                .frame(width: 320)
-                .padding(8)
-                .presentationCompactAdaptation(.popover)
-                .onChange(of: date) { Analytics.tap(.deadlineDate) }
-        }
-    }
-}
-
-/// "Date" and "Time" rows; the time is the system's compact picker, in 5-minute steps.
-struct DeadlineDateTimeRows: View {
-    @Binding var date: Date
-
-    var body: some View {
         HStack {
             Text("Date")
             Spacer()
-            DeadlineDateButton(date: $date)
+            Button {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                withAnimation(.snappy) {
+                    showCalendar.toggle()
+                    calendarOpen?.wrappedValue = showCalendar
+                }
+            } label: {
+                Text(text)
+                    .lineLimit(1)
+                    .foregroundStyle(showCalendar ? Color.orange : Color.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color(.tertiarySystemFill)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Date")
+            .accessibilityValue(text)
+            .accessibilityHint(showCalendar ? "Closes the calendar" : "Opens the calendar")
+        }
+        if showCalendar {
+            DatePicker("Date", selection: $date, in: Calendar.current.startOfDay(for: min(date, .now))..., displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .tint(.orange)
+                .onChange(of: Calendar.current.startOfDay(for: date)) { Analytics.tap(.deadlineDate) }
         }
         HStack {
             Text("Time")
