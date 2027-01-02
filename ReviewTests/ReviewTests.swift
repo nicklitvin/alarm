@@ -119,6 +119,35 @@ final class ReviewTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
     }
 
+    /// The deadline keeps reading "Jan 28, 2027" when another day is picked, not "1/28/27".
+    func testDeadlineDate() throws {
+        app = XCUIApplication()
+        app.launchArguments = ["-AlarmieScreenshots", "-AlarmieScreen", "todos"]
+        app.launch()
+        let new = app.buttons["New To-Do"].firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: 30))
+        new.tap()
+        let toggle = app.switches["Deadline"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        let date = app.datePickers.firstMatch
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        if app.keyboards.firstMatch.exists { app.swipeUp() }
+        sleep(1)
+        try shoot("8-deadline-0")
+        for (step, day) in ["28", "29", "30"].enumerated() {
+            date.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)).tap()
+            sleep(1)
+            let cell = app.staticTexts[day].firstMatch
+            if !cell.waitForExistence(timeout: 5) { print("NO DAY", app.debugDescription) }
+            cell.tap()
+            sleep(1)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap() // closes the calendar
+            sleep(1)
+            try shoot("8-deadline-\(step + 1)")
+        }
+    }
+
     func testYes() throws {
         launch()
         try waitForQuestion(40)
