@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.59.3",
+      "build": 128,
+      "date": "2027-01-01",
+      "title": "Steady Deadline Dates",
+      "notes": [
+        "A to-do's deadline keeps its date format, like Jan 28, 2027, when you pick another day."
+      ]
+    },
+    {
       "version": "1.59.2",
       "build": 127,
       "date": "2026-12-31",
